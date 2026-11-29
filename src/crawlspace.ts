@@ -19,6 +19,7 @@ import { registerBossBar } from './apps/boss-bar'
 import { markPartyInDirectory, openParties, registerParty } from './actors/party'
 import { calibrateGrid, registerGridCalibration } from './apps/grid-calibration'
 import { registerSceneConfigTweaks } from './apps/scene-config'
+import { registerItemCreateGroups } from './apps/item-create'
 import { registerAchievementRewards } from './actors/achievement-rewards'
 import { registerCooldownIcons } from './effects/cooldowns'
 import { registerConditionDrops } from './effects/use-conditions'
@@ -156,6 +157,7 @@ Hooks.once('init', () => {
     weapon: items.WeaponData,
     equipment: items.EquipmentData,
     consumable: items.ConsumableData,
+    ammunition: items.AmmunitionData,
     tattoo: items.TattooData,
     loot: items.LootData,
     lootBox: items.LootBoxData,
@@ -275,6 +277,7 @@ Hooks.once('init', () => {
   registerTriggers()
   registerGridCalibration()
   registerSceneConfigTweaks()
+  registerItemCreateGroups()
   registerAchievementRewards()
   registerAreas()
   registerUpkeep()

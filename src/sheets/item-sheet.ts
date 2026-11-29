@@ -22,8 +22,9 @@ const { ItemSheetV2 } = foundry.applications.sheets
 
 import { CONDITION_TYPES, DAMAGE_MODES, damageEffectSettings, damageModeOf, effectMultiplier } from '../rules/damage-effects'
 import { rankNumber, tierValue } from '../rules/rank-values'
+import { AMMO_TYPES } from '../rules/ammunition'
 
-const PHYSICAL = ['weapon', 'equipment', 'consumable', 'tattoo', 'loot', 'material', 'craftingTable']
+const PHYSICAL = ['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot', 'material', 'craftingTable']
 
 /** An item's History tab: the GM, or an owner with Determine Value 5 (actors/item-value.ts). */
 const hasHistory = (item: any) => PHYSICAL.includes(item.type) && valuePerk(item, 'history')
@@ -157,8 +158,9 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       auraKinds: { '': 'CRAWLSPACE.Aura.Kind.none', aura: 'CRAWLSPACE.Aura.Kind.aura', dread: 'CRAWLSPACE.Aura.Kind.dread' },
       auraTargets: { allies: 'CRAWLSPACE.Aura.Targets.allies', enemies: 'CRAWLSPACE.Aura.Targets.enemies', everyone: 'CRAWLSPACE.Aura.Targets.everyone' },
       isPhysical: PHYSICAL.includes(item.type),
-      hasDamage: ['skill', 'spell', 'weapon', 'consumable', 'trap'].includes(item.type),
-      damageLegend: item.type === 'weapon' ? 'CRAWLSPACE.Item.DamageBonus' : 'CRAWLSPACE.Item.Damage',
+      // Ammunition has damage only when it is special: it adds to the weapon's.
+      hasDamage: ['skill', 'spell', 'weapon', 'consumable', 'trap'].includes(item.type) || (item.type === 'ammunition' && !!system.special),
+      damageLegend: item.type === 'weapon' ? 'CRAWLSPACE.Item.DamageBonus' : item.type === 'ammunition' ? 'CRAWLSPACE.Ammo.Damage' : 'CRAWLSPACE.Item.Damage',
       hasBenefits: item.type === 'race' || item.type === 'class',
       statChoices: Object.fromEntries(Object.values(STATS).map((stat) => [stat.code, stat.label])),
       checkTypes: Object.fromEntries(CHECK_TYPES.map((type) => [type, type])),
@@ -178,7 +180,12 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
           : Object.fromEntries(['childhood', 'adolescence', 'career', 'hobby'].map((s) => [s, `CRAWLSPACE.Crawler.${s[0].toUpperCase()}${s.slice(1)}`])),
       // Weapon Skill / Ammunition: free text, with the owner's skills and items offered as suggestions.
       skillSuggestions: actorItems.filter((i: any) => i.type === 'skill').map((i: any) => i.name),
-      ammoSuggestions: actorItems.filter((i: any) => i.type === 'consumable' || (i.type === 'weapon' && i.system.weaponType === 'ammunition')).map((i: any) => i.name),
+      // Kinds of ammunition: the usual ones and any the world's or the owner's ammunition names.
+      ammoSuggestions: [
+        ...new Set(
+          [...AMMO_TYPES, ...[...game.items, ...actorItems].filter((i: any) => i.type === 'ammunition').map((i: any) => String(i.system.ammoType ?? '').trim())].filter(Boolean),
+        ),
+      ].sort(),
       tags: this.#tags(),
       upgradeRows: ['rank5', 'rank10', 'rank15'].map((key) => ({
         key,
@@ -232,6 +239,10 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       if (system.isShield) add(game.i18n.localize('CRAWLSPACE.Item.IsShield'))
     }
     if (item.type === 'consumable') add(system.consumableType)
+    if (item.type === 'ammunition') {
+      add(system.ammoType || (system.special ? game.i18n.localize('CRAWLSPACE.Ammo.Any') : ''))
+      if (system.special) add(game.i18n.localize('CRAWLSPACE.Ammo.Special'))
+    }
     if (item.type === 'material' && system.liquid) add(game.i18n.localize('CRAWLSPACE.Craft.Liquid'))
     if (item.type === 'spell') add(game.i18n.localize(`CRAWLSPACE.Usage.${system.usage}`))
     if (item.type === 'skill' || item.type === 'spell') {
@@ -278,7 +289,8 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         }
         const multiplier = effectMultiplier(system)
         if (multiplier !== null) row('CRAWLSPACE.DamageEffect.Multiplier', `×${multiplier}`)
-        else if (system.damage?.formula || system.damage?.atRank) row(context.damageLegend, system.damage.atRank || system.damage.formula)
+        else if (system.damage?.formula || system.damage?.atRank)
+          row(item.type === 'ammunition' ? 'CRAWLSPACE.Item.Damage' : context.damageLegend, system.damage.atRank || system.damage.formula)
         if (context.isRanked) row('CRAWLSPACE.Item.Healing', system.healing?.atRank)
         if (item.type === 'consumable') {
           row('CRAWLSPACE.Item.Healing', system.healing?.formula)
@@ -290,7 +302,10 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         if (item.type === 'weapon') {
           row('CRAWLSPACE.Item.Skill', system.skill)
           row('CRAWLSPACE.Item.Ammunition', system.ammunition)
+          const loaded = system.ammunition && item.actor ? item.actor.items.get(system.loadedAmmo) : null
+          row('CRAWLSPACE.Ammo.LoadedShort', loaded?.name)
         }
+        if (item.type === 'ammunition') row('CRAWLSPACE.Ammo.Kind', system.ammoType || (system.special ? game.i18n.localize('CRAWLSPACE.Ammo.Any') : ''))
         if (item.type === 'ability') row('CRAWLSPACE.Item.Cooldown', system.cooldown)
         if (item.type === 'lootBox') row('CRAWLSPACE.Item.Tier', system.tier)
         if (item.type === 'craftingTable') {

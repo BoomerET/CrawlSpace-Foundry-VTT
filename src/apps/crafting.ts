@@ -29,7 +29,7 @@ import { ITEM_SIZES, benchMatches, benchSignature } from '../rules/crafting'
 
 const t = (key: string, data?: Record<string, unknown>) => (data ? game.i18n.format(`CRAWLSPACE.Craft.${key}`, data) : game.i18n.localize(`CRAWLSPACE.Craft.${key}`))
 
-const DESIRED_TYPES = ['weapon', 'equipment', 'consumable', 'tattoo', 'loot', 'material']
+const DESIRED_TYPES = ['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot', 'material']
 
 export class CraftingApp extends ActorPopup {
   static DEFAULT_OPTIONS: any = {

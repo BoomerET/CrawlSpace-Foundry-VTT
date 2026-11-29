@@ -8,7 +8,7 @@ import { HIGHER_TIERS, getPath, linkEntry, moveEntry, noteEntry, partsOf, setPat
 export const t = (key: string, data?: Record<string, unknown>) => (data ? game.i18n.format(`CRAWLSPACE.Journal.${key}`, data) : game.i18n.localize(`CRAWLSPACE.Journal.${key}`))
 export const esc = (value: unknown) => foundry.utils.escapeHTML(String(value ?? ''))
 
-const ITEM_TYPES = ['weapon', 'equipment', 'consumable', 'tattoo', 'loot']
+const ITEM_TYPES = ['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot']
 
 /** Each map tier's icon. */
 export const TIER_ICONS: Record<string, string> = { neighborhood: 'fa-solid fa-city', borough: 'fa-solid fa-landmark', city: 'fa-solid fa-tree-city', province: 'fa-solid fa-mountain-city', country: 'fa-solid fa-flag', floor: 'fa-solid fa-layer-group' }

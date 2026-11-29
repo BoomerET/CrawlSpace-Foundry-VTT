@@ -39,6 +39,27 @@
               <button type="button" data-action="attackDamage" data-tier="normal" data-tooltip="{{attack.types}}"><i class="fa-solid fa-burst"></i> {{#if attack.damage}}{{attack.damage}}{{else}}{{localize "CRAWLSPACE.Attack.Damage"}}{{/if}}</button>
               <button type="button" data-action="attackDamage" data-tier="critical"><i class="fa-solid fa-star"></i> {{localize "CRAWLSPACE.Attack.Critical"}}</button>
             </div>
+            {{#if attack.ammo}}
+            <div class="ammo-picker">
+              <button type="button" class="ammo-loaded {{#unless attack.ammo.loaded}}empty{{/unless}}" data-action="toggleAmmo" data-tooltip="{{localize 'CRAWLSPACE.Ammo.Choose'}}" {{#unless @root.editable}}disabled{{/unless}}>
+                {{#with attack.ammo.loaded}}
+                <img src="{{img}}" alt=""><span class="ammo-name">{{name}}</span>{{#if special}}<i class="fa-solid fa-star ammo-special" data-tooltip="{{localize 'CRAWLSPACE.Ammo.Special'}}"></i>{{/if}}<span class="ammo-count {{#unless quantity}}none{{/unless}}"><i class="fa-solid fa-bars-staggered"></i> {{quantity}}</span>
+                {{else}}
+                <i class="fa-solid fa-triangle-exclamation"></i><span class="ammo-name">{{localize "CRAWLSPACE.Ammo.None" type=attack.ammo.takes}}</span>
+                {{/with}}
+                <i class="fa-solid fa-caret-down"></i>
+              </button>
+              <ul class="ammo-menu">
+                {{#each attack.ammo.choices}}
+                <li><button type="button" class="{{#if loaded}}loaded{{/if}}" data-action="loadAmmo" data-ammo-id="{{id}}">
+                  <i class="fa-regular {{#if loaded}}fa-square-check{{else}}fa-square{{/if}}"></i><img src="{{img}}" alt=""><span class="ammo-name">{{name}}</span>{{#if special}}<span class="pf-tag">{{localize "CRAWLSPACE.Ammo.Special"}}</span>{{/if}}<span class="ammo-count">×{{quantity}}</span>
+                </button></li>
+                {{else}}
+                <li class="hint">{{localize "CRAWLSPACE.Ammo.NoneHint" type=attack.ammo.takes}}</li>
+                {{/each}}
+              </ul>
+            </div>
+            {{/if}}
           </div>
           <span class="row-controls">
             <a data-action="attackToChat" data-tooltip="{{localize 'CRAWLSPACE.Item.ToChat'}}"><i class="fa-solid fa-comment"></i></a>

@@ -17,7 +17,7 @@ import {
   type ValuePerk,
 } from '../rules/item-value'
 
-export const PHYSICAL_TYPES = ['weapon', 'equipment', 'consumable', 'tattoo', 'loot', 'material', 'craftingTable']
+export const PHYSICAL_TYPES = ['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot', 'material', 'craftingTable']
 export const HISTORY_FLAG = 'history'
 export const ORIGIN_FLAG = 'lootOrigin'
 

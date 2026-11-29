@@ -44,6 +44,7 @@
       "weapon": { "htmlFields": ["description"] },
       "equipment": { "htmlFields": ["description"] },
       "consumable": { "htmlFields": ["description"] },
+      "ammunition": { "htmlFields": ["description"] },
       "tattoo": { "htmlFields": ["description"] },
       "loot": { "htmlFields": ["description"] },
       "lootBox": { "htmlFields": ["description"] },

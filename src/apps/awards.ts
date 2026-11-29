@@ -190,7 +190,7 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       Object.assign(this.loot, { on: true, source: 'prepared', prepared: item.uuid })
       return this.render()
     }
-    if (!['weapon', 'equipment', 'consumable', 'tattoo', 'loot'].includes(item.type)) return
+    if (!['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot'].includes(item.type)) return
     this.preview ??= { settings: { ...this.settings }, entries: [], gold: 0, confirmGold: true, manual: true }
     this.preview.entries.push({ item: inventoryFromFoundry(item), kind: 'database', checked: true, index: 0, rolls: [] })
     if (this.actor) this.loot.on = true

@@ -24,10 +24,10 @@ export const QUEST_LINK_SECTIONS = [
   { key: 'mobs', documentName: 'Actor', types: ['mob'], boss: false },
   { key: 'bosses', documentName: 'Actor', types: ['mob'], boss: true },
   { key: 'traps', documentName: 'Item', types: ['trap'] },
-  { key: 'items', documentName: 'Item', types: ['weapon', 'equipment', 'consumable', 'loot', 'tattoo', 'lootBox'] },
-  { key: 'questItems', documentName: 'Item', types: ['weapon', 'equipment', 'consumable', 'loot', 'tattoo', 'lootBox'] },
+  { key: 'items', documentName: 'Item', types: ['weapon', 'equipment', 'consumable', 'ammunition', 'loot', 'tattoo', 'lootBox'] },
+  { key: 'questItems', documentName: 'Item', types: ['weapon', 'equipment', 'consumable', 'ammunition', 'loot', 'tattoo', 'lootBox'] },
   { key: 'achievements', documentName: 'Item', types: ['achievement'] },
-  { key: 'rewards', documentName: 'Item', types: ['lootBox', 'loot', 'weapon', 'equipment', 'consumable', 'tattoo'] },
+  { key: 'rewards', documentName: 'Item', types: ['lootBox', 'loot', 'weapon', 'equipment', 'consumable', 'ammunition', 'tattoo'] },
   { key: 'npcs', documentName: 'Actor', types: ['npc'] },
 ] as const
 export type QuestLinkKey = (typeof QUEST_LINK_SECTIONS)[number]['key']

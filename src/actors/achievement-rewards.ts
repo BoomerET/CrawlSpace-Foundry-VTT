@@ -6,7 +6,7 @@
 const esc = (value: unknown) => foundry.utils.escapeHTML(String(value ?? ''))
 
 /** Kinds of item an achievement can give: gear, consumables, loot and loot boxes. */
-export const REWARD_TYPES = ['weapon', 'equipment', 'consumable', 'tattoo', 'loot', 'material', 'lootBox']
+export const REWARD_TYPES = ['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot', 'material', 'lootBox']
 
 /** Give a crawler the rewards linked to an achievement they just received. */
 export async function grantAchievementRewards(actor: any, achievement: any) {

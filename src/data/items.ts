@@ -260,7 +260,10 @@ export class WeaponData extends foundry.abstract.TypeDataModel {
       hand: new fields.StringField({ required: true, blank: true, initial: '', choices: ['', 'main', 'off'] }),
       /** Name of the skill used to attack with this weapon. */
       skill: text(),
+      /** The kind of ammunition it takes ("Arrow"): blank takes none (rules/ammunition.ts). */
       ammunition: text(),
+      /** The id of the owner's ammunition item it has loaded (picked on the Actions tab). */
+      loadedAmmo: text(),
       damage: damageSchema(),
       armorDr: integer(0),
     }
@@ -295,6 +298,27 @@ export class ConsumableData extends foundry.abstract.TypeDataModel {
       damage: damageSchema(),
       healing: new fields.SchemaField({ formula: text(), slots: new fields.BooleanField({ initial: true }) }),
       manaRestore: text(),
+    }
+  }
+}
+
+/**
+ * Ammunition: one item per round (a quantity, no magazines). Its kind matches what a weapon takes; special
+ * ammunition adds damage, changes the damage types and gives its Rules tab's conditions on a hit (rules/ammunition.ts).
+ */
+export class AmmunitionData extends foundry.abstract.TypeDataModel {
+  [key: string]: any
+  static defineSchema() {
+    const fields = f()
+    return {
+      ...physical(),
+      /** "Arrow", "Bolt", "Bullet"…; blank special ammunition fits any weapon that takes ammunition. */
+      ammoType: text(),
+      special: new fields.BooleanField(),
+      /** Special ammunition's extra damage and its types. */
+      damage: damageSchema(),
+      /** Its damage types replace the weapon's instead of joining them. */
+      replaceTypes: new fields.BooleanField(),
     }
   }
 }

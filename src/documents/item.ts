@@ -1,3 +1,4 @@
+import { CREATE_ITEM_CLASS } from '../apps/item-create'
 import { applyCastEffects } from '../effects/use-conditions'
 import { openLootBoxes } from '../loot/boxes'
 import { recordUse } from '../actors/item-value'
@@ -21,6 +22,12 @@ const healTargets = (actor: any): string[] => {
 }
 
 export class CrawlItem extends Item {
+  /** The Create Item dialog is marked so its types can be listed in groups (apps/item-create.ts). */
+  static async createDialog(data: any = {}, createOptions: any = {}, options: any = {}, ...rest: any[]) {
+    const classes = [...(options.classes ?? []), CREATE_ITEM_CLASS]
+    return (super.createDialog as any)(data, createOptions, { ...options, classes }, ...rest)
+  }
+
   get isRanked() {
     return this.type === 'skill' || this.type === 'spell'
   }

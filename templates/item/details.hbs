@@ -43,7 +43,7 @@
     <label>{{localize "CRAWLSPACE.Item.WeaponType"}}<select name="system.weaponType">{{selectOptions weaponTypeChoices selected=systemSource.weaponType localize=true}}</select></label>
     <label>{{localize "CRAWLSPACE.Item.Skill"}}<input type="text" name="system.skill" value="{{systemSource.skill}}" list="skills-{{item.id}}" placeholder="{{localize 'CRAWLSPACE.Item.SkillHint'}}"></label>
     <datalist id="skills-{{item.id}}">{{#each skillSuggestions}}<option value="{{this}}"></option>{{/each}}</datalist>
-    <label>{{localize "CRAWLSPACE.Item.Ammunition"}}<input type="text" name="system.ammunition" value="{{systemSource.ammunition}}" list="ammo-{{item.id}}"></label>
+    <label data-tooltip="{{localize 'CRAWLSPACE.Ammo.WeaponTypeHint'}}">{{localize "CRAWLSPACE.Ammo.WeaponType"}}<input type="text" name="system.ammunition" value="{{systemSource.ammunition}}" list="ammo-{{item.id}}" placeholder="—"></label>
     <datalist id="ammo-{{item.id}}">{{#each ammoSuggestions}}<option value="{{this}}"></option>{{/each}}</datalist>
     <label class="check"><input type="checkbox" name="system.twoHanded" {{checked systemSource.twoHanded}}> {{localize "CRAWLSPACE.Item.TwoHanded"}}</label>
   {{/if}}
@@ -64,6 +64,12 @@
     <label>{{localize "CRAWLSPACE.Item.Healing"}}<input type="text" name="system.healing.formula" value="{{systemSource.healing.formula}}"></label>
     <label class="check"><input type="checkbox" name="system.healing.slots" {{checked systemSource.healing.slots}}> {{localize "CRAWLSPACE.Item.HealSlots"}}</label>
     <label>{{localize "CRAWLSPACE.Item.ManaRestore"}}<input type="text" name="system.manaRestore" value="{{systemSource.manaRestore}}"></label>
+  {{/if}}
+
+  {{#if (eq type "ammunition")}}
+    <label data-tooltip="{{localize 'CRAWLSPACE.Ammo.TypeHint'}}">{{localize "CRAWLSPACE.Ammo.Type"}}<input type="text" name="system.ammoType" value="{{systemSource.ammoType}}" list="ammo-{{item.id}}" placeholder="{{#if systemSource.special}}{{localize 'CRAWLSPACE.Ammo.Any'}}{{/if}}"></label>
+    <datalist id="ammo-{{item.id}}">{{#each ammoSuggestions}}<option value="{{this}}"></option>{{/each}}</datalist>
+    <label class="check" data-tooltip="{{localize 'CRAWLSPACE.Ammo.SpecialHint'}}"><input type="checkbox" name="system.special" {{checked systemSource.special}}> {{localize "CRAWLSPACE.Ammo.Special"}}</label>
   {{/if}}
 
   {{#if (eq type "lootBox")}}
@@ -245,14 +251,18 @@
       {{#if damageEffect.multiplies}}
       <label data-tooltip="{{localize 'CRAWLSPACE.DamageEffect.MultiplierHint'}}">{{localize "CRAWLSPACE.DamageEffect.Multiplier"}}<input type="text" name="system.damage.formula" value="{{systemSource.damage.formula}}" placeholder="2"></label>
       {{else}}
-      <label>{{localize "CRAWLSPACE.Item.Formula"}}<input type="text" name="system.damage.formula" value="{{systemSource.damage.formula}}" placeholder="{{#if (eq type 'weapon')}}+2{{else}}1d6+F{{/if}}"></label>
+      <label {{#if (eq type 'ammunition')}}data-tooltip="{{localize 'CRAWLSPACE.Ammo.DamageHint'}}"{{/if}}>{{localize "CRAWLSPACE.Item.Formula"}}<input type="text" name="system.damage.formula" value="{{systemSource.damage.formula}}" placeholder="{{#if (eq type 'weapon')}}+2{{else if (eq type 'ammunition')}}1d6{{else}}1d6+F{{/if}}"></label>
       {{/if}}
       {{#if damageEffect.trigger}}<label data-tooltip="{{localize 'CRAWLSPACE.DamageEffect.ConditionHint'}}">{{localize "CRAWLSPACE.DamageEffect.Threshold"}}<input type="text" name="system.damageEffect.condition.value" value="{{damageEffect.condition.value}}" placeholder="10"></label>{{/if}}
       {{#unless damageEffect.multiplies}}
       <label class="damage-types" data-tooltip="{{localize 'CRAWLSPACE.Item.DamageTypesHint'}}">{{localize "CRAWLSPACE.Item.DamageTypes"}}<multi-select name="system.damage.types">{{selectOptions damageTypeChoices selected=systemSource.damage.types}}</multi-select></label>
       <label class="check"><input type="checkbox" name="system.damage.armorPiercing" {{checked systemSource.damage.armorPiercing}}> {{localize "CRAWLSPACE.Item.ArmorPiercing"}}</label>
       <label class="check"><input type="checkbox" name="system.damage.magic" {{checked systemSource.damage.magic}}> {{localize "CRAWLSPACE.Item.Magic"}}</label>
+      {{#if (eq type "ammunition")}}
+      <label class="check"><input type="checkbox" name="system.replaceTypes" {{checked systemSource.replaceTypes}}> {{localize "CRAWLSPACE.Ammo.ReplaceTypes"}}</label>
+      {{else}}
       <label class="check" data-tooltip="{{localize 'CRAWLSPACE.Item.AreaHint'}}"><input type="checkbox" name="system.damage.area" {{checked systemSource.damage.area}}> {{localize "CRAWLSPACE.Item.Area"}}</label>
+      {{/if}}
       {{/unless}}
     </div>
   </fieldset>

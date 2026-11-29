@@ -14,6 +14,7 @@
       "weapon": "Weapon",
       "equipment": "Equipment",
       "consumable": "Consumable",
+      "ammunition": "Ammunition",
       "tattoo": "Tattoo",
       "loot": "Loot",
       "lootBox": "Loot Box",
@@ -383,6 +384,29 @@
       "RewardGone": "This linked item can't be found any more.",
       "RewardMissing": "{name} (no longer found, not given)",
       "RewardsFor": "{name} receives the rewards for {achievement}"
+    },
+    "ItemGroup": {
+      "physical": "Physical Items",
+      "character": "Character Building",
+      "other": "Other"
+    },
+    "Ammo": {
+      "Type": "Ammunition Type",
+      "TypeHint": "The kind of ammunition this is. A weapon that takes this kind can load it. Special ammunition with no kind fits any weapon that takes ammunition.",
+      "WeaponType": "Takes Ammunition",
+      "WeaponTypeHint": "The kind of ammunition this weapon takes (Arrow, Bolt, Bullet…). Each attack spends one. Leave it blank if the weapon takes none.",
+      "Special": "Special Ammunition",
+      "SpecialHint": "Special ammunition can add damage, change the damage types, and give the conditions on its Rules tab when it hits.",
+      "Damage": "Special Ammunition Damage",
+      "DamageHint": "Damage added to the weapon's, and its types. The types join the weapon's unless they replace them.",
+      "ReplaceTypes": "Replaces the weapon's damage types",
+      "Any": "Any",
+      "Loaded": "Loaded ammunition",
+      "LoadedShort": "Loaded",
+      "Kind": "Kind",
+      "None": "No {type}",
+      "NoneHint": "This weapon takes {type}. Add some to the inventory to load it.",
+      "Choose": "Choose the ammunition to load"
     },
     "CastOption": {
       "Title": "Cast options",

@@ -1,4 +1,5 @@
 import { spellCastChoices } from './cast-options'
+import { loadedAmmo, withAmmoDamage } from '../rules/ammunition'
 import { recordUse } from './item-value'
 import { applyCastEffects, itemCardDetails } from '../effects/use-conditions'
 import { orderRows } from '../rules/row-order'
@@ -194,12 +195,7 @@ export function resolveAttack(actor: any, row: AttackRow): AttackSource & { toHi
   const sourceDamage = source?.system?.damage ?? skill?.system?.damage ?? {}
   const types = row.damageTypes?.length ? row.damageTypes : sourceDamage.types?.length ? sourceDamage.types : (skill?.system?.damage?.types ?? [])
 
-  const ammunitionName = String(source?.system?.ammunition ?? '').trim().toLowerCase()
-  const ammunition = row.ammunitionId
-    ? items.get(row.ammunitionId)
-    : ammunitionName
-      ? items.find((item: any) => item.name.toLowerCase() === ammunitionName && item.id !== source?.id)
-      : null
+  const ammunition = rowAmmunition(actor, row)
   const pay = async () => {
     if (spell && !(await spell.payMana())) return false
     if (ammunition && !(await ammunition.spendOne())) return false
@@ -208,7 +204,8 @@ export function resolveAttack(actor: any, row: AttackRow): AttackSource & { toHi
   }
   return {
     label: row.name,
-    subtitle: skill && skill.name !== row.name ? skill.name : '',
+    // The skill, and the ammunition spent (special ammunition changes the attack).
+    subtitle: [skill && skill.name !== row.name ? skill.name : '', ammunition?.name ?? ''].filter(Boolean).join(' · '),
     img: row.img || source?.img || 'icons/svg/sword.svg',
     modifiers,
     toHit: modifiers.filter((modifier) => modifier.enabled !== false).reduce((total, modifier) => total + (Number(modifier.value) || 0), 0),
@@ -219,18 +216,21 @@ export function resolveAttack(actor: any, row: AttackRow): AttackSource & { toHi
     item: source ?? skill ?? null,
     damage: withEffectBonuses(
       actor,
+      withAmmoDamage(
+        {
+          formula,
+          rankDice,
+          types: [...types],
+          armorPiercing: !!(row.armorPiercing || sourceDamage.armorPiercing),
+          magic: !!(row.magic || sourceDamage.magic || spell),
+          area: !!(row.area || sourceDamage.area),
+          // Wisp Armor caps magic damage at the spell's Rank 1 base damage.
+          baseFormula: spell?.system?.damage?.formula ?? '',
+        },
+        ammunition,
+      ),
       {
-        formula,
-        rankDice,
-        types: [...types],
-        armorPiercing: !!(row.armorPiercing || sourceDamage.armorPiercing),
-        magic: !!(row.magic || sourceDamage.magic || spell),
-        area: !!(row.area || sourceDamage.area),
-        // Wisp Armor caps magic damage at the spell's Rank 1 base damage.
-        baseFormula: spell?.system?.damage?.formula ?? '',
-      },
-      {
-        names: [row.name, source?.name, skill?.name, ...(row.id === UNARMED_ID ? ['Unarmed'] : [])],
+        names: [row.name, source?.name, skill?.name, ammunition?.name, ...(row.id === UNARMED_ID ? ['Unarmed'] : [])],
         itemIds: [source?.id, skill?.id],
         weapon,
         kind,
@@ -239,6 +239,18 @@ export function resolveAttack(actor: any, row: AttackRow): AttackSource & { toHi
     ),
     pay,
   }
+}
+
+/**
+ * The ammunition a row's attack spends: the one its row names (set in the row's settings), else the one its weapon
+ * has loaded, else the first of the weapon's kind that is left (rules/ammunition.ts).
+ */
+export function rowAmmunition(actor: any, row: AttackRow) {
+  const items = actor.items
+  const source = row.sourceId ? items.get(row.sourceId) : null
+  const named = row.ammunitionId ? items.get(row.ammunitionId) : null
+  if (named) return named
+  return source?.type === 'weapon' ? loadedAmmo(source, [...items], source.system.loadedAmmo) : null
 }
 
 /** The damage formula with the attacker's numbers filled in, for display on buttons. */
@@ -261,7 +273,7 @@ export async function attackWithRow(actor: any, row: AttackRow, options: { fast?
   const skill = actor.items.get(row.skillId) ?? (['weapon', 'consumable'].includes(source?.type) ? source.weaponSkill() : null)
   const uses = [source, skill].filter((item) => item && ['skill', 'spell'].includes(item.type)).map(itemCooldown)
   // The card offers what the weapon and its skill give at their Rank (a Rank 5 poison), as using the skill does.
-  const givers = [...new Set([source, skill].filter(Boolean))]
+  const givers = [...new Set([source, skill, rowAmmunition(actor, row)].filter(Boolean))]
   const details = (await Promise.all(givers.map((item: any) => itemCardDetails(item, { attack: true })))).filter(Boolean).join('')
   return withCooldowns(actor, uses, async () => {
     const result = await rollAttack(actor, { ...resolveAttack(actor, row), details }, options)

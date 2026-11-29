@@ -15,7 +15,8 @@ import { openUpkeep } from '../apps/upkeep'
 import { gmActorAction, upkeepAction } from '../socket'
 import { createFollower, followerKind, followersOf, linkFollower, unlinkFollower } from '../actors/companions'
 import { pendingStatPoints } from '../rules/upkeep'
-import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, resolveAttack, UNARMED_ID, unarmedRow } from '../actors/attacks'
+import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, resolveAttack, rowAmmunition, UNARMED_ID, unarmedRow } from '../actors/attacks'
+import { compatibleAmmo } from '../rules/ammunition'
 import { castInherent, inherentSpellRows } from '../actors/inherent'
 import { CrawlRowConfig, type RowKind } from '../apps/row-config'
 import { fillActorDamage } from '../import/fill-damage'
@@ -40,7 +41,7 @@ const STAT_CODES = STAT_KEYS.map((key) => STATS[key].code)
 const INVENTORY_CATEGORIES = [
   { id: 'weapon', types: ['weapon'], subtypes: ['melee', 'ranged'] },
   { id: 'equipment', types: ['equipment'], subtypes: Object.keys(GEAR_SLOTS) },
-  { id: 'consumable', types: ['consumable'], subtypes: ['potion', 'scroll', 'ammunition', 'explosives', 'other'] },
+  { id: 'consumable', types: ['consumable', 'ammunition'], subtypes: ['potion', 'scroll', 'ammunition', 'explosives', 'other'] },
   { id: 'tattoo', types: ['tattoo'], subtypes: [] },
   // Loot boxes aren't listed: the count beside the gold shows them, as in CrawlSpace.
   { id: 'crafting', types: ['material', 'craftingTable'], subtypes: ['material', 'craftingTable'] },
@@ -54,6 +55,8 @@ function inventorySubtype(item: any) {
       return ['ranged', 'thrown', 'ammunition'].includes(item.system.weaponType) ? 'ranged' : 'melee'
     case 'equipment':
       return item.system.slot
+    case 'ammunition':
+      return 'ammunition'
     case 'consumable': {
       const kind = String(item.system.consumableType ?? '').toLowerCase()
       if (kind.includes('potion')) return 'potion'
@@ -202,7 +205,7 @@ class CrawlActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         .flatMap((item: any) => item.effects.filter((e: any) => e.transfer).map((effect: any) => rows(effect, item)))
     // A spell's own effects show up as buffs or debuffs once it is cast (the copies are the actor's).
     const groups = [
-      { label: 'CRAWLSPACE.Effect.FromItems', types: ['weapon', 'equipment', 'tattoo', 'consumable', 'loot', 'lootBox', 'trap'] },
+      { label: 'CRAWLSPACE.Effect.FromItems', types: ['weapon', 'equipment', 'tattoo', 'consumable', 'ammunition', 'loot', 'lootBox', 'trap'] },
       { label: 'CRAWLSPACE.Effect.FromAbilities', types: ['ability'] },
       { label: 'CRAWLSPACE.Effect.FromSkills', types: ['skill'] },
       { label: 'CRAWLSPACE.Effect.FromBuild', types: ['race', 'class', 'background'] },
@@ -515,6 +518,8 @@ export class CrawlerSheet extends CrawlActorSheet {
       addClub: CrawlerSheet.#onAddClub,
       removeClub: CrawlerSheet.#onRemoveClub,
       attackRoll: CrawlerSheet.#onAttackRoll,
+      toggleAmmo: CrawlerSheet.#onToggleAmmo,
+      loadAmmo: CrawlerSheet.#onLoadAmmo,
       attackDamage: CrawlerSheet.#onAttackDamage,
       addAttack: CrawlerSheet.#onAddAttack,
       editAttack: CrawlerSheet.#onEditAttack,
@@ -726,9 +731,30 @@ export class CrawlerSheet extends CrawlActorSheet {
           expanded: this.expanded.has(key),
           expandKey: key,
           notes: await this.enrich(row.notes ?? ''),
+          ammo: this.#ammoContext(row),
         }
       }),
     )
+  }
+
+  /** A weapon that takes ammunition: what is loaded, and the ammunition it can load instead (like PF2e's). */
+  #ammoContext(row: any) {
+    const actor = this.actor
+    const weapon = row.sourceId ? actor.items.get(row.sourceId) : null
+    const takes = weapon?.type === 'weapon' ? String(weapon.system.ammunition ?? '').trim() : ''
+    if (!takes && !row.ammunitionId) return null
+    const loaded = rowAmmunition(actor, row)
+    const entry = (item: any) => ({
+      id: item.id,
+      name: item.name,
+      img: item.img,
+      quantity: Number(item.system.quantity) || 0,
+      special: item.type === 'ammunition' && !!item.system.special,
+      loaded: item.id === loaded?.id,
+    })
+    const choices = compatibleAmmo(weapon, [...actor.items])
+    if (loaded && !choices.some((item: any) => item.id === loaded.id)) choices.unshift(loaded)
+    return { takes, loaded: loaded ? entry(loaded) : null, choices: choices.map(entry) }
   }
 
   async #actionContext() {
@@ -854,6 +880,29 @@ export class CrawlerSheet extends CrawlActorSheet {
   #attackFrom(target: HTMLElement) {
     const id = target.closest<HTMLElement>('[data-attack-id]')?.dataset.attackId
     return id ? findAttackRow(this.actor, id) : null
+  }
+
+  /** Open or close a weapon's ammunition list. */
+  static #onToggleAmmo(this: CrawlerSheet, _event: PointerEvent, target: HTMLElement) {
+    const picker = target.closest<HTMLElement>('.ammo-picker')
+    const open = !picker?.classList.contains('open')
+    for (const other of this.element.querySelectorAll('.ammo-picker.open')) other.classList.remove('open')
+    picker?.classList.toggle('open', open)
+  }
+
+  /** Load the picked ammunition: into the row when its settings name one, else into the weapon. */
+  static async #onLoadAmmo(this: CrawlerSheet, _event: PointerEvent, target: HTMLElement) {
+    const row = this.#attackFrom(target)
+    const id = target.dataset.ammoId ?? ''
+    if (!row || !this.isEditable) return
+    const saved = this.actor.system.toObject().attacks ?? []
+    const index = saved.findIndex((entry: any) => entry.id === row.id)
+    if (index >= 0 && saved[index].ammunitionId) {
+      saved[index].ammunitionId = id
+      return this.actor.update({ 'system.attacks': saved })
+    }
+    const weapon = row.sourceId ? this.actor.items.get(row.sourceId) : null
+    if (weapon) return weapon.update({ 'system.loadedAmmo': id })
   }
 
   static async #onAttackRoll(this: CrawlerSheet, event: PointerEvent, target: HTMLElement) {

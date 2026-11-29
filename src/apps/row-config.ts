@@ -102,7 +102,7 @@ export class CrawlRowConfig extends HandlebarsApplicationMixin(ApplicationV2) {
       damageTypeList: DAMAGE_TYPES.join(', '),
       sources: items.filter((item: any) => ['weapon', 'skill', 'spell', 'consumable', 'ability', 'equipment', 'tattoo'].includes(item.type)).map(option),
       skills: items.filter((item: any) => item.type === 'skill' || item.type === 'spell').map(option),
-      ammunition: items.filter((item: any) => item.type === 'consumable' || (item.type === 'weapon' && item.system.weaponType === 'ammunition')).map(option),
+      ammunition: items.filter((item: any) => item.type === 'ammunition' || item.type === 'consumable' || (item.type === 'weapon' && item.system.weaponType === 'ammunition')).map(option),
       kindChoices: { action: 'CRAWLSPACE.Actions.action', interrupt: 'CRAWLSPACE.Actions.interrupt' },
       checkTypes: CHECK_TYPES,
     }

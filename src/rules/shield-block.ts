@@ -48,7 +48,7 @@ export function damageShields(shields: { id: string; dr: number; lost: number; b
   return changes
 }
 
-const PHYSICAL_ITEMS = ['weapon', 'equipment', 'consumable', 'tattoo', 'loot']
+const PHYSICAL_ITEMS = ['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot']
 
 /** The Repair skill (by name). */
 export const isRepairSkill = (name: string) => normalize(String(name ?? '')) === 'repair'

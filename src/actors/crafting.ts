@@ -38,7 +38,7 @@ const t = (key: string, data?: Record<string, unknown>) => (data ? game.i18n.for
 const esc = (value: unknown) => foundry.utils.escapeHTML(String(value ?? ''))
 const slug = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-export const PHYSICAL_TYPES = ['weapon', 'equipment', 'consumable', 'tattoo', 'loot', 'material', 'craftingTable']
+export const PHYSICAL_TYPES = ['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot', 'material', 'craftingTable']
 
 /** The standard categories plus any the GM named in the settings. */
 export function craftCategories(): CraftCategory[] {
@@ -464,7 +464,7 @@ export function registerCrafting() {
   Hooks.on('createItem', onItemCreate)
 }
 
-const ITEM_TYPE_CHOICES = ['weapon', 'equipment', 'consumable', 'tattoo', 'loot', 'material', 'craftingTable', 'skill', 'spell', 'ability']
+const ITEM_TYPE_CHOICES = ['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot', 'material', 'craftingTable', 'skill', 'spell', 'ability']
 
 /** The GM's auto-approve rules: crafts of these item types, tags or rarities skip the GM in "mixed" mode. */
 export async function editApprovalRules() {
