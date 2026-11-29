@@ -471,7 +471,8 @@
   .crawlspace .upgrade-row.with-trigger {
     grid-template-columns: 4rem repeat(3, minmax(0, 1fr));
   }
-  .crawlspace .upgrade-row > .rank-label { grid-row: 1 / span 2; }
+  /* The Rank label sits beside the first row (its damage and cooldown), not centred on the whole block. */
+  .crawlspace .upgrade-row > .rank-label { grid-row: 1 / span 2; align-self: start; line-height: var(--input-height, 28px); }
   .crawlspace .upgrade-row > .upgrade-text { grid-column: 2 / -1; grid-row: 2; }
   .crawlspace .upgrade-row:has(> .upgrade-types) > .rank-label { grid-row: 1 / span 3; }
   .crawlspace .upgrade-row > .upgrade-types { grid-column: 2 / -1; grid-row: 3; display: flex; align-items: center; gap: 0.35rem; font-size: var(--font-size-12, 12px); }
@@ -3894,6 +3895,7 @@
 @layer system {
   /* ---------- Abilities tab: a feats-style list (sections with a title rule and Browse, nested grants) ---------- */
   .crawlspace .tab.abilities.active { display: flex; flex-direction: column; gap: 18px; padding: 6px 4px 12px; }
+  .crawlspace .tab.biography > .feature-section { margin-bottom: 12px; }
   .crawlspace .feature-section { display: flex; flex-direction: column; gap: 6px; }
   .crawlspace .feature-head {
     display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;

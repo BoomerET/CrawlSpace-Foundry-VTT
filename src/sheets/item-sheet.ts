@@ -1,4 +1,4 @@
-import { areaEditorContext, bindAreaEditor } from '../effects/areas'
+import { areaEditorContext, bindAreaEditor, hasAreas } from '../effects/areas'
 import { CHECK_TYPES, DAMAGE_TYPES, GEAR_SLOTS, STATS } from '../config'
 import { prepareLootBox } from '../apps/awards'
 import { boxSummary, databaseRows, inventoryFromFoundry, rowKey } from '../loot/database'
@@ -153,7 +153,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       type: item.type,
       typeLabel: game.i18n.localize(`TYPES.Item.${item.type}`),
       isRanked: item.type === 'skill' || item.type === 'spell',
-      area: item.type === 'skill' || item.type === 'spell' ? areaEditorContext(item) : null,
+      area: hasAreas(item) ? areaEditorContext(item) : null,
       areaTypes: { circle: 'CRAWLSPACE.Area.Type.circle', cone: 'CRAWLSPACE.Area.Type.cone', rectangle: 'CRAWLSPACE.Area.Type.rectangle', ray: 'CRAWLSPACE.Area.Type.ray' },
       auraKinds: { '': 'CRAWLSPACE.Aura.Kind.none', aura: 'CRAWLSPACE.Aura.Kind.aura', dread: 'CRAWLSPACE.Aura.Kind.dread' },
       auraTargets: { allies: 'CRAWLSPACE.Aura.Targets.allies', enemies: 'CRAWLSPACE.Aura.Targets.enemies', everyone: 'CRAWLSPACE.Aura.Targets.everyone' },
@@ -618,7 +618,9 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   }
 
   static async #onCreateEffect(this: CrawlItemSheet) {
-    await this.item.createEmbeddedDocuments('ActiveEffect', [{ name: this.item.name, img: this.item.img, transfer: true }])
+    // Ammunition's effects are for whoever it hits: a new one starts On target, not on the crawler carrying it.
+    const transfer = this.item.type !== 'ammunition'
+    await this.item.createEmbeddedDocuments('ActiveEffect', [{ name: this.item.name, img: this.item.img, transfer }])
   }
   static #effect(sheet: CrawlItemSheet, target: HTMLElement) {
     return sheet.item.effects.get(target.closest<HTMLElement>('[data-effect-id]')?.dataset.effectId)

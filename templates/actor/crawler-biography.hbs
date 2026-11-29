@@ -1,4 +1,5 @@
 <section class="tab biography {{tab.cssClass}}" data-group="{{tab.group}}" data-tab="{{tab.id}}">
+  {{#if achievementSection}}{{> "systems/crawlspace/templates/actor/feature-section.hbs" section=achievementSection editable=editable}}{{/if}}
   <h3>{{localize "CRAWLSPACE.Crawler.Biography"}}</h3>
   {{#if editable}}<prose-mirror name="system.biography" value="{{systemSource.biography}}" toggled>{{{enriched.biography}}}</prose-mirror>{{else}}{{{enriched.biography}}}{{/if}}
   <h3>{{localize "CRAWLSPACE.Crawler.PastTrauma"}}</h3>

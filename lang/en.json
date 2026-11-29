@@ -315,7 +315,7 @@
       "Create": "Create effect",
       "AtRank": "Rank {rank}+",
       "OnTarget": "On target",
-      "ApplyHint": "Not applied to the owner. Drag it onto a target's sheet or token to apply it.",
+      "ApplyHint": "Click to switch. On self: the owner has it while holding the item. On target: it is listed on the item's attack or use card (a weapon's, its ammunition's, a skill's or a spell's), to apply to the targets or drag onto a token.",
       "ItemHint": "Effects that apply to the owner are active while the item is held (weapons, equipment and tattoos must be equipped). Effects with a rank requirement switch on when the skill or spell reaches that rank.",
       "Buff": "Buff",
       "Debuff": "Debuff",

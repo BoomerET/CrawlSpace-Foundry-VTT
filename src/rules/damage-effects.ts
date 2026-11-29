@@ -65,11 +65,19 @@ export function automaticAttackItems<T extends { id: string; type: string; name:
 
 /** Join formula parts with +, dropping empty parts and a part's own leading + ("+1d2" from a Rank upgrade). */
 export const joinFormula = (...parts: (string | undefined | null)[]) =>
-  parts
-    .map((part) => String(part ?? '').trim().replace(/^\+\s*/, ''))
-    .filter(Boolean)
-    .join('+')
-    .replace(/\+\s*-/g, '-')
+  spaceDataMinus(
+    parts
+      .map((part) => String(part ?? '').trim().replace(/^\+\s*/, ''))
+      .filter(Boolean)
+      .join('+')
+      .replace(/\+\s*-/g, '-'),
+  )
+
+/**
+ * Foundry reads a hyphen as part of a data path ("@intMod-2" looks up "intMod-2", which is missing, so 0): a minus
+ * after a data reference gets spaces ("@intMod - 2").
+ */
+export const spaceDataMinus = (formula: string) => formula.replace(/(@[\w.]+)-/g, '$1 - ')
 
 /** Explicit settings win; Aiming supplies its established defaults (its Rank on the roll, keep lower). */
 export function damageEffectSettings(skill: { name: string; addRank?: boolean | null; mode?: string | null }) {
@@ -195,7 +203,7 @@ export function damageRollFormula(
   if (options.tier === 'amazing' && floor) formula = `${formula}+${floor}`
   const totalTimes = Math.floor(Number(damage.totalMultiplier ?? 1))
   if (totalTimes !== 1 && Number.isFinite(totalTimes)) formula = `(${formula})*${totalTimes}`
-  return formula
+  return spaceDataMinus(formula)
 }
 
 /** A multiplying damage effect skill's multiplier at its Rank (its damage formula for that Rank tier); null otherwise. */

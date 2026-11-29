@@ -319,6 +319,8 @@ export class AmmunitionData extends foundry.abstract.TypeDataModel {
       damage: damageSchema(),
       /** Its damage types replace the weapon's instead of joining them. */
       replaceTypes: new fields.BooleanField(),
+      /** Special ammunition's area (explosive rounds), placed from the attack card like a spell's (effects/areas.ts). */
+      areas: new fields.ObjectField(),
     }
   }
 }

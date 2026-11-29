@@ -97,6 +97,7 @@ const TEMPLATES = [
   'actor/item-row',
   'actor/paper-doll',
   'actor/feature-row',
+  'actor/feature-section',
   'actor/filter-bar',
   'actor/mob-sidebar',
   'actor/mob-header',

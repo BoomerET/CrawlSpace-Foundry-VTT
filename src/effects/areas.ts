@@ -40,16 +40,23 @@ function statTotals(actor: any) {
   )
 }
 
-/** The item's own template fields, falling back to the published ones for its name. */
+/** Special ammunition has an area of its own (an explosive round): one, with no Rank tiers. */
+const isAreaAmmo = (item: any) => item?.type === 'ammunition' && !!item.system?.special
+
+/** Items that can have an area: skills, spells and special ammunition. */
+export const hasAreas = (item: any) => ['skill', 'spell'].includes(item?.type) || isAreaAmmo(item)
+
+/** The item's own template fields, falling back to the published ones for its name (skills and spells). */
 export function areaFields(item: any): AbilityTemplateFields {
-  if (!['skill', 'spell'].includes(item?.type)) return {}
+  if (!hasAreas(item)) return {}
   const own = (item.system?.areas ?? {}) as AbilityTemplateFields
+  if (isAreaAmmo(item)) return { ...own }
   return withPublishedAbilityTemplates({ name: item.name, ...own }, item.type)
 }
 
 /** The area this item has at its current Rank, or null. */
 export function itemArea(item: any): AbilityTemplate | null {
-  if (!['skill', 'spell'].includes(item?.type)) return null
+  if (!hasAreas(item)) return null
   const rank = Math.floor(Number(item.system?.rank?.total) || 0)
   return withAreaAura(item.name, rankAbilityTemplate(areaFields(item), rank, statTotals(item.actor)))
 }
@@ -400,7 +407,8 @@ export function areaEditorContext(item: any) {
   for (const tier of TIERS) if (rank >= tier.rank && fields[tier.key] !== undefined) current = tier.key
   return {
     enabled: fields.areaTemplatesEnabled !== false,
-    tiers: TIERS.map((tier) => ({
+    // Ammunition has no Rank: just its base area.
+    tiers: TIERS.filter((tier) => !isAreaAmmo(item) || tier.rank === 0).map((tier) => ({
       key: tier.key,
       label: tier.rank ? game.i18n.localize(`CRAWLSPACE.Item.Upgrade${tier.rank}`) : game.i18n.localize('CRAWLSPACE.Area.Base'),
       current: tier.key === current,

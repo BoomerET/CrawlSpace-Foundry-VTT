@@ -13,7 +13,7 @@ import { cooldownFor, cooldownLabel, itemCooldown, startCooldowns, withCooldowns
 import { penaltyModifiers, rollAttack, rollDamage, type AttackSource, type Modifier } from '../dice/rolls'
 import { resolveFormulaTokens } from '../rules/core'
 import { damageBonuses, piercesArmor, type DamageKind } from '../effects/specials'
-import { automaticAttackItems, healthPercent, joinFormula, linkedDamageEffects, usableAlone } from '../rules/damage-effects'
+import { automaticAttackItems, healthPercent, joinFormula, linkedDamageEffects, spaceDataMinus, usableAlone } from '../rules/damage-effects'
 
 export type AttackRow = {
   id: string
@@ -259,7 +259,7 @@ export function displayFormula(actor: any, formula: string) {
   const floor = Number(actor.system.details?.floor ?? actor.system.floor) || 0
   const resolved = resolveFormulaTokens(formula, { floor })
   try {
-    return Roll.replaceFormulaData(resolved, actor.getRollData(), { missing: '0' }).replace(/\+\s*-/g, '-')
+    return Roll.replaceFormulaData(spaceDataMinus(resolved), actor.getRollData(), { missing: '0' }).replace(/\+\s*-/g, '-')
   } catch {
     return resolved
   }

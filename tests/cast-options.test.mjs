@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { applyCastChange, castChoices, isAdjustment, manaNumber, normalizeCastOptions } from '../src/rules/cast-options.ts'
 import { damageTypesAtRank } from '../src/rules/rank-values.ts'
+import { joinFormula, spaceDataMinus } from '../src/rules/damage-effects.ts'
 import { applyDamageResponses } from '../src/rules/core.ts'
 
 const missile = [
@@ -35,9 +36,17 @@ test('open options sort by Mana with the usual cast among them', () => {
 test('a change goes on top of the damage; Rank dice join the Rank dice', () => {
   assert.equal(isAdjustment('−4'), true)
   assert.equal(isAdjustment('3d4'), false)
-  assert.deepEqual(applyCastChange({ formula: '2d4+@intMod', rankDice: '' }, '−4', 5), { formula: '2d4+@intMod-4', rankDice: '' })
+  assert.deepEqual(applyCastChange({ formula: '2d4+@intMod', rankDice: '' }, '−4', 5), { formula: '2d4+@intMod - 4', rankDice: '' })
   assert.deepEqual(applyCastChange({ formula: '2d4+@intMod', rankDice: '' }, '+RANK_DIE', 5), { formula: '2d4+@intMod', rankDice: '(1d4)' })
   assert.deepEqual(applyCastChange({ formula: '2d4', rankDice: '(1d4)' }, '+RANK_DIE', 5), { formula: '2d4', rankDice: '(1d4)+(1d4)' })
+})
+
+test('a minus after a data reference is spaced, so Foundry does not read it as part of the name', () => {
+  // Foundry looks "@intMod-2" up as the key "intMod-2" (missing, so 0): Magic Missile's 4 Mana cast rolled 3d4 + 0.
+  assert.equal(spaceDataMinus('3d4+@intMod-2'), '3d4+@intMod - 2')
+  assert.equal(spaceDataMinus('1d6+@abilities.str.mod-1'), '1d6+@abilities.str.mod - 1')
+  assert.equal(spaceDataMinus('2d4-1'), '2d4-1')
+  assert.equal(joinFormula('3d4+@intMod', '-2'), '3d4+@intMod - 2')
 })
 
 test('a formula of its own replaces the damage, RANK filled in', () => {

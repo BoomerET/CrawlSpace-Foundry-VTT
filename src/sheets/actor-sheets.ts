@@ -687,10 +687,12 @@ export class CrawlerSheet extends CrawlActorSheet {
         context.packs = ITEM_PACKS
         break
       }
+      // Achievements are listed on the Biography tab, the rest on Abilities.
       case 'abilities':
-        context.featureSections = await this.#featureSections(items)
+        context.featureSections = (await this.#featureSections(items)).filter((section) => section.key !== 'achievement')
         break
       case 'biography':
+        context.achievementSection = (await this.#featureSections(items)).find((section) => section.key === 'achievement')
         context.enriched = {
           biography: await this.enrich(system.biography),
           notes: await this.enrich(system.notes),
@@ -781,7 +783,8 @@ export class CrawlerSheet extends CrawlActorSheet {
   }
 
   /**
-   * The abilities tab, laid out like a feats list: Race, Class, Backgrounds, Other Abilities and Achievements.
+   * The abilities tab, laid out like a feats list: Race, Class, Backgrounds and Other Abilities (Achievements go on the
+   * Biography tab).
    * Abilities a race or class granted sit under it; a detriment and a background's stage get a badge.
    */
   async #featureSections(items: any[]) {
