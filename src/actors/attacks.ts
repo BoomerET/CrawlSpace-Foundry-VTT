@@ -209,7 +209,8 @@ export function resolveAttack(actor: any, row: AttackRow): AttackSource & { toHi
     img: row.img || source?.img || 'icons/svg/sword.svg',
     modifiers,
     toHit: modifiers.filter((modifier) => modifier.enabled !== false).reduce((total, modifier) => total + (Number(modifier.value) || 0), 0),
-    sources: [...(weapon ? ['Weapon'] : []), row.name, ...(source ? [source.name] : []), ...(skill ? [skill.name] : []), ...(row.id === UNARMED_ID ? ['Unarmed'] : [])],
+    // The ammunition spent counts too: its roll triggers fire for attacks with it.
+    sources: [...(weapon ? ['Weapon'] : []), row.name, ...(source ? [source.name] : []), ...(skill ? [skill.name] : []), ...(ammunition ? [ammunition.name] : []), ...(row.id === UNARMED_ID ? ['Unarmed'] : [])],
     ranged,
     skills: skill ? [{ name: skill.name, rank: Number(skill.system?.rank?.total) || 0 }] : [],
     // The weapon, spell or consumable used (or the skill for an unarmed attack): animation modules key on its name.

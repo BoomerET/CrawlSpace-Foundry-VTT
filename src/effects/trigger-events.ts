@@ -98,7 +98,7 @@ export type TriggerEntry = {
 }
 
 /** Item types whose rolls are their own: their roll triggers only count for rolls made with them. */
-const ROLLING_ITEMS = ['weapon', 'skill', 'spell', 'consumable']
+const ROLLING_ITEMS = ['weapon', 'skill', 'spell', 'consumable', 'ammunition']
 
 /**
  * The entries that fire for these events. `afterPhase` says the event has a second moment (damage applied

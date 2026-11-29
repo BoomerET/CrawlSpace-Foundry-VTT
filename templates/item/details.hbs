@@ -343,9 +343,15 @@
         <select data-area-field="type">
           {{selectOptions @root.areaTypes selected=area.type localize=true}}
         </select>
-        <input type="number" data-area-field="distance" value="{{area.distance}}" min="1" step="any" data-tooltip="{{localize 'CRAWLSPACE.Area.Distance'}}">
-        <input type="number" data-area-field="width" value="{{area.width}}" min="1" step="any" data-tooltip="{{localize 'CRAWLSPACE.Area.Width'}}">
-        <input type="number" data-area-field="angle" value="{{area.angle}}" min="1" max="360" data-tooltip="{{localize 'CRAWLSPACE.Area.Angle'}}">
+        {{!-- One size: a circle's radius, a line's length (5 ft wide), a cone's widest point (60°, as long as it is wide); a rectangle has length and width. --}}
+        {{#if (eq area.type "rectangle")}}
+        <input type="number" data-area-field="distance" value="{{area.distance}}" min="1" step="any" placeholder="L" data-tooltip="{{localize 'CRAWLSPACE.Area.Size.length'}}">
+        <span class="area-times">×</span>
+        <input type="number" data-area-field="width" value="{{area.width}}" min="1" step="any" placeholder="W" data-tooltip="{{localize 'CRAWLSPACE.Area.Size.width'}}">
+        {{else}}
+        <input type="number" data-area-field="distance" value="{{area.distance}}" min="1" step="any" data-tooltip="{{localize (concat 'CRAWLSPACE.Area.Size.' area.type)}}">
+        {{/if}}
+        <span class="area-unit">ft</span>
         <input type="text" data-area-field="label" value="{{area.label}}" placeholder="{{localize 'CRAWLSPACE.Area.Label'}}">
         <label data-tooltip="{{localize 'CRAWLSPACE.Area.AtEndHint'}}"><input type="checkbox" data-area-field="atEnd" {{checked area.atEnd}}> {{localize "CRAWLSPACE.Area.AtEnd"}}</label>
         <select data-area-field="auraKind">
@@ -362,7 +368,7 @@
       {{/each}}
     </div>
     {{/each}}
-    <p class="hint">{{localize "CRAWLSPACE.Area.Hint"}}</p>
+    {{#if (ne type "ammunition")}}<p class="hint">{{localize "CRAWLSPACE.Area.Hint"}}</p>{{/if}}
   </fieldset>
   {{/if}}
 

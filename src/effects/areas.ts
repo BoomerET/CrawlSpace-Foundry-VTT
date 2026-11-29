@@ -439,11 +439,13 @@ async function saveAreas(item: any, root: HTMLElement, change?: (fields: Ability
       }
       const kind = value('auraKind')?.value
       const label = value('label')?.value?.trim()
+      const type = (value('type')?.value ?? 'circle') as AbilityTemplateArea['type']
+      // One size per shape: lines are 5 ft wide and cones 60°; only a rectangle has its own width.
       return {
-        type: (value('type')?.value ?? 'circle') as AbilityTemplateArea['type'],
+        type,
         distance: number('distance', 5),
-        width: number('width', 5),
-        angle: Math.min(360, number('angle', 60)),
+        width: type === 'rectangle' ? number('width', 5) : 5,
+        angle: 60,
         ...(value('atEnd')?.checked ? { atEnd: true } : {}),
         ...(label ? { label } : {}),
         ...(kind === 'aura' || kind === 'dread'

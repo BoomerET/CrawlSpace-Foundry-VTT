@@ -2016,9 +2016,13 @@
       "Add": "Add an area",
       "Remove": "Remove this area",
       "Clear": "Back to the published area",
-      "Distance": "Distance (ft): radius, length or cone reach",
-      "Width": "Width (ft): rectangle depth or line width",
-      "Angle": "Cone angle (degrees)",
+      "Size": {
+        "circle": "Radius (ft)",
+        "ray": "Length (ft). Lines are 5 ft wide.",
+        "cone": "Width at the widest point (ft). Cones are 60°, so they are as long as they are wide.",
+        "length": "Length (ft)",
+        "width": "Width (ft)"
+      },
       "Label": "Label (Splash, Blast)",
       "AtEnd": "At end",
       "AtEndHint": "Placed at the far end of the first area (a fireball at the end of its line)",

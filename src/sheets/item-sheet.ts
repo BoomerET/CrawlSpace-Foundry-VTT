@@ -618,9 +618,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   }
 
   static async #onCreateEffect(this: CrawlItemSheet) {
-    // Ammunition's effects are for whoever it hits: a new one starts On target, not on the crawler carrying it.
-    const transfer = this.item.type !== 'ammunition'
-    await this.item.createEmbeddedDocuments('ActiveEffect', [{ name: this.item.name, img: this.item.img, transfer }])
+    await this.item.createEmbeddedDocuments('ActiveEffect', [{ name: this.item.name, img: this.item.img, transfer: true }])
   }
   static #effect(sheet: CrawlItemSheet, target: HTMLElement) {
     return sheet.item.effects.get(target.closest<HTMLElement>('[data-effect-id]')?.dataset.effectId)

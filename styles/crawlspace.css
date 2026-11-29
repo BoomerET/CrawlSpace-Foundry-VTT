@@ -3430,6 +3430,7 @@
   .crawlspace.item .area-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .crawlspace.item .area-row select { width: auto; flex: 0 1 100px; }
   .crawlspace.item .area-row input[type="number"] { width: 54px; flex: none; }
+  .crawlspace.item .area-row .area-unit, .crawlspace.item .area-row .area-times { flex: none; font-size: 12px; opacity: 0.8; }
   .crawlspace.item .area-row input[type="text"] { flex: 1 1 80px; min-width: 60px; }
   .crawlspace.item .area-editor .area-row label, .crawlspace.item .area-editor legend label { display: flex; flex-direction: row; align-items: center; gap: 4px; white-space: nowrap; font-size: 12px; margin: 0; }
   .crawlspace.item .area-editor input[type="checkbox"] { flex: none; width: auto; margin: 0; }
