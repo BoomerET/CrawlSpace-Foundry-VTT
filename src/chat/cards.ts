@@ -102,6 +102,11 @@ async function onAction(message: any, button: HTMLElement) {
     }
     case 'undo-award':
       return undoAward(message)
+    case 'cast-option': {
+      const item = await fromUuid(button.dataset.itemUuid ?? '')
+      if (!item?.actor?.isOwner) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NotYours'))
+      return item.use({ castOption: Number(button.dataset.option) })
+    }
     case 'upkeep-approve':
     case 'upkeep-decline':
       return answerUpkeepRequest(message, action === 'upkeep-approve')

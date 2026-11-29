@@ -272,6 +272,7 @@
       "Upgrades": "Rank upgrades",
       "UpgradeText": "What changes at this rank",
       "RankCooldownHint": "The cooldown from this Rank on (blank keeps the one before)",
+      "RankDamageTypesHint": "The damage types from this Rank on (empty keeps the ones before). Several types split the damage between them for resistances.",
       "Name": "Name",
       "Notes": "Notes",
       "Description": "Description",
@@ -372,7 +373,31 @@
       "Inherent": "Inherent Spells",
       "GrantedBy": "Granted by {source}",
       "NotFound": "No spell with this name was found in the world or compendia.",
-      "CastInherent": "Cast (no mana)"
+      "CastInherent": "Cast (no mana)",
+      "CastAs": "{label} ({mana} Mana)"
+    },
+    "Achievement": {
+      "Rewards": "Linked rewards",
+      "RewardsHint": "Drop items or loot boxes here (or on Reward or Contains) to link them. A crawler who receives this achievement receives them too.",
+      "WrongReward": "Only items and loot boxes can be an achievement's reward.",
+      "RewardGone": "This linked item can't be found any more.",
+      "RewardMissing": "{name} (no longer found, not given)",
+      "RewardsFor": "{name} receives the rewards for {achievement}"
+    },
+    "CastOption": {
+      "Title": "Cast options",
+      "Hint": "Other ways to cast this spell for more or less Mana. When an option is open at the caster's Rank, casting asks which to use (a chat card or a popup: the Spell cast options setting).",
+      "Add": "Add cast option",
+      "Remove": "Remove this option",
+      "Label": "Name (blank: its Mana)",
+      "MinRank": "From Rank",
+      "MinRankHint": "The spell's Rank before this option can be chosen",
+      "DamageHint": "Blank keeps the spell's. Starting with + or − changes the spell's at its Rank (−4, +RANK_DIE); anything else replaces it (3d4+INT).",
+      "TypesHint": "Damage types for this option; empty keeps the spell's at its Rank",
+      "Details": "What this option does",
+      "Usual": "Usual cast",
+      "Choose": "Cast {name}",
+      "ChooseHint": "Choose how to cast it."
     },
     "Mob": {
       "Kind": "Kind",
@@ -854,6 +879,12 @@
       "Failed": "Import failed: {error}"
     },
     "Settings": {
+      "CastOptions": {
+        "Name": "Spell cast options",
+        "Hint": "How a caster picks a spell's Mana option (Magic Missile from Rank 5): a chat card with a button for each option, or a popup before the cast.",
+        "chat": "Chat card",
+        "dialog": "Popup before casting"
+      },
       "TooltipDelay": "Tooltip delay (milliseconds)",
       "TooltipDelayHint": "How long the cursor rests on something before its tooltip appears. Tooltips hide as soon as you move away. Foundry's own default is 500.",
       "AnimationDefaults": "Automated Animations defaults",
@@ -1634,6 +1665,8 @@
       "Remove": "Remove",
       "Details": "Details",
       "DropItems": "Drop items from a compendium or the sidebar to add them.",
+      "WrongDrop": "Only weapons, equipment, consumables, tattoos, loot and materials go in a loot box.",
+      "DropOnSheet": "Drop items here to seal them in the box. Removing every item and the Gold makes the box roll its contents when opened.",
       "SealedHint": "Items and Gold stay sealed until the box is opened.",
       "PreparedHint": "These exact contents are awarded later; nothing is rerolled.",
       "GoldToAward": "Gold to award",

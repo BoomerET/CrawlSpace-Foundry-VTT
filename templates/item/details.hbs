@@ -72,9 +72,25 @@
     <label>{{localize "CRAWLSPACE.Item.BoxType"}}<input type="text" name="system.boxType" value="{{systemSource.boxType}}"></label>
         <label class="check"><input type="checkbox" name="system.sealed" {{checked systemSource.sealed}}> {{localize "CRAWLSPACE.Item.Sealed"}}</label>
     <label class="wide">{{localize "CRAWLSPACE.Item.Contents"}}<textarea name="system.contents">{{systemSource.contents}}</textarea></label>
-    <div class="wide loot-box-contents">
+    <div class="wide loot-box-contents" {{#if lootEdit}}data-loot-drop{{/if}}>
       <strong>{{localize "CRAWLSPACE.Loot.Sealed"}}</strong>
+      {{#if lootEdit}}
+        {{#if lootContents}}
+        <ul class="loot-box-items">
+          {{#each lootContents.items}}
+          <li data-loot-index="{{index}}">
+            <span class="loot-box-item-name">{{name}}</span>
+            <label class="loot-box-item-quantity" data-tooltip="{{localize 'CRAWLSPACE.Item.Quantity'}}">×<input type="number" data-loot-quantity value="{{quantity}}" min="1" step="1"></label>
+            <button type="button" class="icon" data-action="removeLootItem" data-tooltip="{{localize 'CRAWLSPACE.Loot.Remove'}}" aria-label="{{localize 'CRAWLSPACE.Loot.Remove'}}"><i class="fa-solid fa-trash"></i></button>
+          </li>
+          {{/each}}
+        </ul>
+        <label class="loot-box-gold">{{localize "CRAWLSPACE.Crawler.Gold"}}<input type="number" data-loot-gold value="{{lootContents.gold}}" min="0" step="1"></label>
+        {{else}}<p class="hint">{{localize "CRAWLSPACE.Loot.RollsOnOpen"}}</p>{{/if}}
+        <p class="loot-drop hint"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.Loot.DropOnSheet"}}</p>
+      {{else}}
       {{#if lootSummary.length}}<ul>{{#each lootSummary}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="hint">{{localize "CRAWLSPACE.Loot.RollsOnOpen"}}</p>{{/if}}
+      {{/if}}
       <div class="card-buttons">
         {{#if isGM}}<button type="button" data-action="prepareLoot"><i class="fa-solid fa-dice"></i> {{localize "CRAWLSPACE.Loot.Prepare"}}</button>{{/if}}
         {{#if item.actor}}<button type="button" data-action="openBox"><i class="fa-solid fa-box-open"></i> {{localize "CRAWLSPACE.Loot.Open"}}</button>{{/if}}
@@ -105,8 +121,25 @@
   {{/if}}
 
   {{#if (eq type "achievement")}}
-    <label class="wide">{{localize "CRAWLSPACE.Item.Reward"}}<input type="text" name="system.reward" value="{{systemSource.reward}}"></label>
-    <label class="wide">{{localize "CRAWLSPACE.Item.Contents"}}<textarea name="system.contents">{{systemSource.contents}}</textarea></label>
+    <label class="wide" data-reward-drop>{{localize "CRAWLSPACE.Item.Reward"}}<input type="text" name="system.reward" value="{{systemSource.reward}}"></label>
+    <label class="wide" data-reward-drop>{{localize "CRAWLSPACE.Item.Contents"}}<textarea name="system.contents">{{systemSource.contents}}</textarea></label>
+    <div class="wide achievement-rewards" data-reward-drop>
+      <strong>{{localize "CRAWLSPACE.Achievement.Rewards"}}</strong>
+      {{#if achievementRewards.length}}
+      <ul class="achievement-reward-list">
+        {{#each achievementRewards}}
+        <li data-reward-index="{{index}}">
+          <img src="{{img}}" alt="">
+          {{#if uuid}}<a class="content-link" draggable="true" data-link data-uuid="{{uuid}}" data-tooltip="{{uuid}}">{{name}}</a>{{else}}<span>{{name}}</span>{{/if}}
+          {{#if missing}}<i class="fa-solid fa-triangle-exclamation" data-tooltip="{{localize 'CRAWLSPACE.Achievement.RewardGone'}}"></i>{{/if}}
+          <label class="achievement-reward-quantity" data-tooltip="{{localize 'CRAWLSPACE.Item.Quantity'}}">×<input type="number" data-reward-quantity value="{{quantity}}" min="1" step="1" {{#unless @root.editable}}disabled{{/unless}}></label>
+          {{#if @root.editable}}<button type="button" class="icon" data-action="removeReward" data-tooltip="{{localize 'CRAWLSPACE.Loot.Remove'}}" aria-label="{{localize 'CRAWLSPACE.Loot.Remove'}}"><i class="fa-solid fa-trash"></i></button>{{/if}}
+        </li>
+        {{/each}}
+      </ul>
+      {{/if}}
+      <p class="hint"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.Achievement.RewardsHint"}}</p>
+    </div>
   {{/if}}
 
   {{#if (eq type "trap")}}
@@ -225,6 +258,25 @@
   </fieldset>
   {{/if}}
 
+  {{#if (eq type "spell")}}
+  <fieldset class="cast-options">
+    <legend data-tooltip="{{localize 'CRAWLSPACE.CastOption.Hint'}}">{{localize "CRAWLSPACE.CastOption.Title"}}</legend>
+    {{#each castOptions as |option|}}
+    <div class="cast-option-row">
+      <input type="text" name="system.castOptions.{{option.index}}.label" value="{{option.label}}" placeholder="{{localize 'CRAWLSPACE.CastOption.Label'}}" aria-label="{{localize 'CRAWLSPACE.CastOption.Label'}}">
+      <label>{{localize "CRAWLSPACE.Stat.Mana"}}<input type="text" name="system.castOptions.{{option.index}}.mana" value="{{option.mana}}" placeholder="{{@root.systemSource.mana}}"></label>
+      <label data-tooltip="{{localize 'CRAWLSPACE.CastOption.MinRankHint'}}">{{localize "CRAWLSPACE.CastOption.MinRank"}}<input type="number" name="system.castOptions.{{option.index}}.minRank" value="{{option.minRank}}" min="0" step="1"></label>
+      <button type="button" class="icon" data-action="deleteBuildRow" data-list="castOptions" data-index="{{option.index}}" data-tooltip="{{localize 'CRAWLSPACE.CastOption.Remove'}}" aria-label="{{localize 'CRAWLSPACE.CastOption.Remove'}}"><i class="fa-solid fa-trash"></i></button>
+      <label class="cast-option-wide" data-tooltip="{{localize 'CRAWLSPACE.CastOption.DamageHint'}}">{{localize "CRAWLSPACE.Item.Damage"}}<input type="text" name="system.castOptions.{{option.index}}.damage" value="{{option.damage}}" placeholder="−4 · +RANK_DIE · 3d4+INT"></label>
+      <label class="cast-option-wide" data-tooltip="{{localize 'CRAWLSPACE.CastOption.DamageHint'}}">{{localize "CRAWLSPACE.Item.Healing"}}<input type="text" name="system.castOptions.{{option.index}}.healing" value="{{option.healing}}"></label>
+      <label class="cast-option-full damage-types" data-tooltip="{{localize 'CRAWLSPACE.CastOption.TypesHint'}}">{{localize "CRAWLSPACE.Item.DamageTypes"}}<multi-select name="system.castOptions.{{option.index}}.types">{{selectOptions @root.damageTypeChoices selected=option.types}}</multi-select></label>
+      <textarea class="cast-option-full" name="system.castOptions.{{option.index}}.details" placeholder="{{localize 'CRAWLSPACE.CastOption.Details'}}" rows="2">{{option.details}}</textarea>
+    </div>
+    {{/each}}
+    <button type="button" data-action="addBuildRow" data-list="castOptions"><i class="fa-solid fa-plus"></i> {{localize "CRAWLSPACE.CastOption.Add"}}</button>
+  </fieldset>
+  {{/if}}
+
   {{#if isRanked}}
   <fieldset class="healing">
     <legend data-tooltip="{{localize 'CRAWLSPACE.Item.HealingHint'}}">{{localize "CRAWLSPACE.Item.Healing"}}{{#if system.healing.atRank}} <span class="hint">{{system.healing.atRank}}</span>{{/if}}</legend>
@@ -257,6 +309,9 @@
       {{/if}}
       {{#if @root.damageEffect.trigger}}<input type="text" name="system.damageEffect.condition.{{row.key}}" value="{{row.trigger}}" placeholder="{{localize 'CRAWLSPACE.DamageEffect.Threshold'}}" data-tooltip="{{localize 'CRAWLSPACE.DamageEffect.RankTriggerHint'}}">{{/if}}
       <input type="text" name="system.upgrades.{{row.key}}Cooldown" value="{{row.cooldown}}" placeholder="{{localize 'CRAWLSPACE.Item.Cooldown'}}" data-tooltip="{{localize 'CRAWLSPACE.Item.RankCooldownHint'}}">
+      {{#unless @root.damageEffect.multiplies}}
+      <label class="upgrade-types" data-tooltip="{{localize 'CRAWLSPACE.Item.RankDamageTypesHint'}}">{{localize "CRAWLSPACE.Item.DamageTypes"}}<multi-select name="system.upgrades.{{row.key}}DamageTypes">{{selectOptions @root.damageTypeChoices selected=row.types}}</multi-select></label>
+      {{/unless}}
     </div>
     {{/each}}
   </fieldset>

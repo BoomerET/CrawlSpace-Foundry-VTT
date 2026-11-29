@@ -18,6 +18,8 @@ import { registerRewardTables } from './loot/reward-tables'
 import { registerBossBar } from './apps/boss-bar'
 import { markPartyInDirectory, openParties, registerParty } from './actors/party'
 import { calibrateGrid, registerGridCalibration } from './apps/grid-calibration'
+import { registerSceneConfigTweaks } from './apps/scene-config'
+import { registerAchievementRewards } from './actors/achievement-rewards'
 import { registerCooldownIcons } from './effects/cooldowns'
 import { registerConditionDrops } from './effects/use-conditions'
 import { registerTriggers } from './effects/triggers'
@@ -230,6 +232,16 @@ Hooks.once('init', () => {
 
   CONFIG.Combat.initiative = { formula: '1d20', decimals: 0 }
 
+  game.settings.register('crawlspace', 'spellCastOptions', {
+    name: 'CRAWLSPACE.Settings.CastOptions.Name',
+    hint: 'CRAWLSPACE.Settings.CastOptions.Hint',
+    scope: 'world',
+    config: true,
+    type: String,
+    choices: { chat: 'CRAWLSPACE.Settings.CastOptions.chat', dialog: 'CRAWLSPACE.Settings.CastOptions.dialog' },
+    default: 'chat',
+  })
+
   game.settings.register('crawlspace', 'autoAdvancePhase', {
     name: 'CRAWLSPACE.Settings.AutoAdvance.Name',
     hint: 'CRAWLSPACE.Settings.AutoAdvance.Hint',
@@ -262,6 +274,8 @@ Hooks.once('init', () => {
   registerConditionDrops()
   registerTriggers()
   registerGridCalibration()
+  registerSceneConfigTweaks()
+  registerAchievementRewards()
   registerAreas()
   registerUpkeep()
   registerCarlControls()

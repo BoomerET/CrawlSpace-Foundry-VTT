@@ -473,6 +473,29 @@
   }
   .crawlspace .upgrade-row > .rank-label { grid-row: 1 / span 2; }
   .crawlspace .upgrade-row > .upgrade-text { grid-column: 2 / -1; grid-row: 2; }
+  .crawlspace .upgrade-row:has(> .upgrade-types) > .rank-label { grid-row: 1 / span 3; }
+  .crawlspace .upgrade-row > .upgrade-types { grid-column: 2 / -1; grid-row: 3; display: flex; align-items: center; gap: 0.35rem; font-size: var(--font-size-12, 12px); }
+  .crawlspace .upgrade-row > .upgrade-types multi-select { flex: 1; }
+  /* A spell's cast options: name, Mana, Rank and remove; then damage and healing; then types and what it does. */
+  .crawlspace .cast-option-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 0.25rem 0.35rem;
+    align-items: end;
+    padding: 0.35rem 0;
+    border-bottom: 1px dashed var(--crawl-border);
+  }
+  .crawlspace .cast-option-row > label { display: flex; flex-direction: column; font-size: var(--font-size-11, 11px); }
+  .crawlspace .cast-option-row > .cast-option-wide { grid-column: span 2; }
+  .crawlspace .cast-option-row > .cast-option-full { grid-column: 1 / -1; }
+  .crawlspace .cast-option-row > button.icon { width: 26px; height: 26px; min-height: 26px; padding: 0; }
+  .crawlspace .cast-options > button { margin-top: 0.35rem; width: auto; }
+  .crawl-card .cast-choices { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+  .crawl-card .cast-choices button { display: flex; flex-direction: column; align-items: center; height: auto; min-height: 28px; padding: 3px 6px; line-height: 1.25; }
+  .crawl-card .cast-choices button small { font-size: 11px; opacity: 0.85; white-space: normal; }
+  .crawlspace.cast-option-dialog .cast-choice-details { margin: 0 0 4px; font-size: 12px; }
+  .crawlspace.cast-option-dialog .form-footer { flex-direction: column; }
+  .crawlspace.cast-option-dialog .form-footer button { width: 100%; }
   .crawlspace .upgrade-row.upgrade-head { margin-bottom: 0; font-size: var(--font-size-11, 11px); opacity: 0.8; }
   .crawlspace .benefit-row {
     display: grid;
@@ -2685,6 +2708,8 @@
   .crawlspace.crawler-awards .loot-entry-head { display: flex; align-items: center; gap: 4px; }
   .crawlspace.crawler-awards .loot-entry-name { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; font-weight: 700; }
   .crawlspace.crawler-awards .loot-entry-name input { flex: none; width: 16px; margin: 0; }
+  .crawlspace.crawler-awards .loot-entry-quantity { display: flex; flex: none; align-items: center; gap: 2px; font-weight: 700; }
+  .crawlspace.crawler-awards .loot-entry-quantity input { width: 56px; height: 24px; }
   .crawlspace.crawler-awards button.icon { flex: none; width: 26px; height: 26px; min-height: 26px; padding: 0; }
   .crawlspace.crawler-awards .loot-tags { display: flex; flex-wrap: wrap; gap: 3px; margin: 3px 0 0; }
   .crawlspace.crawler-awards .loot-entry-details { margin: 4px 0 0; font-size: 12px; white-space: pre-wrap; }
@@ -2695,6 +2720,24 @@
   .crawlspace.crawler-awards .form-footer { padding: 8px 10px; border-top: 1px solid var(--crawl-border); }
   .crawlspace .loot-box-contents { grid-column: 1 / -1; }
   .crawlspace .loot-box-contents ul { margin: 4px 0; padding-left: 18px; }
+  .crawlspace .loot-box-contents[data-loot-drop] { padding: 6px; border: 1px dashed var(--crawl-border); }
+  .crawlspace .loot-box-contents ul.loot-box-items { display: flex; flex-direction: column; gap: 3px; padding: 0; list-style: none; }
+  .crawlspace .loot-box-items li { display: flex; align-items: center; gap: 6px; }
+  .crawlspace .loot-box-item-name { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crawlspace .loot-box-item-quantity { display: flex; flex: none; align-items: center; gap: 2px; }
+  .crawlspace .loot-box-contents input[type='number'] { width: 64px; height: 24px; }
+  .crawlspace .loot-box-items button.icon { flex: none; width: 26px; height: 26px; min-height: 26px; padding: 0; }
+  .crawlspace .loot-box-gold { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+  /* Inline count and Gold boxes sit beside their captions (the item sheet otherwise stacks a label's parts). */
+  .crawlspace.item .loot-box-gold, .crawlspace.item .loot-box-item-quantity, .crawlspace.item .achievement-reward-quantity, .crawlspace.item .upgrade-types, .crawlspace.crawler-awards .loot-entry-quantity { flex-direction: row; }
+  .crawlspace .achievement-rewards { grid-column: 1 / -1; padding: 6px; border: 1px dashed var(--crawl-border); }
+  .crawlspace .achievement-reward-list { display: flex; flex-direction: column; gap: 3px; margin: 4px 0; padding: 0; list-style: none; }
+  .crawlspace .achievement-reward-list li { display: flex; align-items: center; gap: 6px; }
+  .crawlspace .achievement-reward-list img { flex: none; width: 24px; height: 24px; border: none; }
+  .crawlspace .achievement-reward-list .content-link { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px; border: 1px solid var(--crawl-border); border-radius: 4px; background: var(--crawl-accent-soft); color: var(--color-text-primary, #f2fcff); font-weight: 600; }
+  .crawlspace .achievement-reward-quantity { display: flex; flex: none; align-items: center; gap: 2px; }
+  .crawlspace .achievement-reward-quantity input { width: 56px; height: 24px; }
+  .crawlspace .achievement-reward-list button.icon { flex: none; width: 26px; height: 26px; min-height: 26px; padding: 0; }
   .crawlspace .loot-box-contents .card-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
   .crawlspace .loot-box-contents .card-buttons button { flex: 0 0 auto; width: auto; white-space: nowrap; padding: 0 12px; }
   .crawl-card .system-ai { font-style: italic; }
@@ -3984,6 +4027,30 @@
   .journal-edit .journal-row-main { display: flex; align-items: center; gap: 6px; }
   .journal-edit .journal-row-main > input[type='text'] { flex: 1; }
   .journal-edit .journal-row-main .journal-link { flex: 1; }
+  /*
+   * Linked entries (traps, mobs, items…) in the system's blue: the same look in light and dark interface themes, where
+   * Foundry's own content links are grey chips that light text can't be read on.
+   */
+  .crawl-journal-content .journal-edit a.content-link.journal-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 3px 8px;
+    border: 1px solid var(--crawl-border);
+    border-radius: 4px;
+    background: var(--crawl-accent-soft);
+    color: var(--color-text-primary, #f2fcff);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .crawl-journal-content .journal-edit a.content-link.journal-link i { flex: none; color: var(--crawl-accent); }
+  .crawl-journal-content .journal-edit a.content-link.journal-link:hover { border-color: var(--crawl-accent); background: rgb(140 255 246 / 28%); text-shadow: none; }
+  .crawl-journal-content .journal-edit .journal-row-buttons a { color: var(--color-text-primary, #f2fcff); }
+  /* The page sheet's editor scrolls inside its window, header and footer staying put. */
+  .crawl-journal-page .window-content > .crawl-journal-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
   .journal-edit .journal-roll { flex: 0 0 70px !important; }
   .journal-edit .journal-number { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
   .journal-edit .journal-number input { width: 48px; }

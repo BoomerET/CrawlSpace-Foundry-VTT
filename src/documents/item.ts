@@ -10,7 +10,9 @@ import { playItemAnimation } from '../tokens/animations'
 import { STATS, statKeyFromCode } from '../config'
 import { attackWithRow, resolveAttack, rowForItem, withEffectBonuses } from '../actors/attacks'
 import { conditionRows, itemCardDetails } from '../effects/use-conditions'
-import { advancementPick } from '../rules/damage-effects'
+import { advancementPick, joinFormula } from '../rules/damage-effects'
+import { applyCastChange, type CastChoice } from '../rules/cast-options'
+import { castOptionAt, choiceLabel, chooseCastOption, spellCastChoices } from '../actors/cast-options'
 
 /** Targeted tokens, or the user themself when nothing is targeted. */
 const healTargets = (actor: any): string[] => {
@@ -52,10 +54,10 @@ export class CrawlItem extends Item {
     return contained[0] ?? null
   }
 
-  /** Spend mana for a spell; refuses when there is not enough (spellCasting.ts). */
-  async payMana(): Promise<boolean> {
+  /** Spend mana for a spell (a cast option's cost when given); refuses when there is not enough (spellCasting.ts). */
+  async payMana(manaCost?: number): Promise<boolean> {
     const actor = this.actor
-    const cost = Number(this.system.manaCost) || 0
+    const cost = Math.floor(Number(manaCost ?? this.system.manaCost) || 0)
     if (!actor || this.type !== 'spell' || cost <= 0 || this.system.usage === 'inherent') return true
     if (actor.statuses.has('muted')) {
       ui.notifications.warn(game.i18n.format('CRAWLSPACE.Warn.Muted', { name: actor.name }))
@@ -81,15 +83,29 @@ export class CrawlItem extends Item {
     return true
   }
 
-  /** Main "use" action from sheets, hotbar macros and the hotlist. */
-  async use(options: { fast?: boolean } = {}) {
+  /**
+   * Main "use" action from sheets, hotbar macros and the hotlist. A spell with cast options open at its Rank asks
+   * which to use first (actors/cast-options.ts); `castOption` is the choice (−1 the usual cast).
+   */
+  async use(options: { fast?: boolean; castOption?: number } = {}) {
     const actor = this.actor
     if (!actor) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NoActor'))
     // Broken gear can't be used until it is repaired.
     if (this.system?.broken) return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Warn.Broken', { name: this.name }))
     switch (this.type) {
       case 'skill':
-      case 'spell':
+      case 'spell': {
+        let choice: CastChoice | null = null
+        if (this.type === 'spell') {
+          const choices = spellCastChoices(this)
+          if (choices.length > 1) {
+            const index = options.castOption ?? (await chooseCastOption(this, choices))
+            if (index === null) return null
+            choice = choices.find((entry) => entry.index === index) ?? null
+            if (!choice) return null
+          }
+        }
+        options = { ...options, castOption: choice?.index }
         return withCooldowns(actor, [itemCooldown(this)], async () => {
           const result = await this.#useRanked(options)
           // A Passive skill only posts its card; anything rolled (or any spell cast) counts toward advancement.
@@ -99,6 +115,7 @@ export class CrawlItem extends Item {
           if (result && !this.system.isAttack) playItemAnimation(actor, this)
           return result
         })
+      }
       case 'weapon':
         return this.#useWeapon(options)
       case 'consumable':
@@ -114,16 +131,30 @@ export class CrawlItem extends Item {
     }
   }
 
-  async #useRanked(options: { fast?: boolean }) {
+  async #useRanked(options: { fast?: boolean; castOption?: number }) {
     const system = this.system
-    const pay = this.type === 'spell' ? () => this.payMana() : undefined
+    // A cast option changes the Mana paid, the damage or healing and its types, and names itself on the card.
+    const option = this.type === 'spell' ? castOptionAt(this, options.castOption) : null
+    const choice = option ? spellCastChoices(this).find((entry) => entry.index === options.castOption) : null
+    const cost = choice ? choice.mana : undefined
+    const rank = Number(system.rank?.total) || 0
+    const pay = this.type === 'spell' ? () => this.payMana(cost) : undefined
     const kind = this.type as 'skill' | 'spell'
     // One card per use: attacks show the roll and its buttons; other skills and spells add their description.
-    const details = await itemCardDetails(this, { attack: system.isAttack })
+    const optionLine = choice
+      ? `<p class="cast-option-used"><strong>${foundry.utils.escapeHTML(choiceLabel(choice))}</strong>${choice.details ? `: ${foundry.utils.escapeHTML(choice.details)}` : ''}</p>`
+      : ''
+    const details = optionLine + (await itemCardDetails(this, { attack: system.isAttack }))
     if (system.isAttack) {
       // The same attack the attacks table makes (its saved row, if any): modifiers, damage effect options, ranks.
       const saved = (this.actor.system.attacks ?? []).find((row: any) => row.sourceId === this.id)
       const attack = resolveAttack(this.actor, saved ?? rowForItem(this))
+      if (option && choice) {
+        const changed = applyCastChange({ formula: attack.damage.formula, rankDice: attack.damage.rankDice }, option.damage, rank)
+        attack.damage = { ...attack.damage, ...changed, types: option.types.length ? [...option.types] : attack.damage.types }
+        attack.subtitle = [attack.subtitle, choice.label].filter(Boolean).join(' · ')
+        attack.pay = () => this.payMana(cost)
+      }
       const attacked = await rollAttack(
         this.actor,
         { ...attack, sources: [...new Set([...attack.sources, ...(this.type === 'spell' ? ['Spells'] : [])])], details },
@@ -136,7 +167,11 @@ export class CrawlItem extends Item {
       return attacked
     }
     // Heal spells and skills: pay, roll the healing at the current Rank, and let the card apply the slots.
-    const healing = String(system.healing?.atRank ?? '').trim()
+    let healing = String(system.healing?.atRank ?? '').trim()
+    if (option?.healing) {
+      const changed = applyCastChange({ formula: healing }, option.healing, rank)
+      healing = joinFormula(changed.formula, changed.rankDice)
+    }
     if (healing) {
       if (pay && !(await pay())) return null
       return rollDamage(
@@ -157,7 +192,7 @@ export class CrawlItem extends Item {
       modifiers: this.checkModifiers(),
       sources: [this.name],
       fast: options.fast,
-      flavor: this.type === 'spell' && this.system.manaCost ? game.i18n.format('CRAWLSPACE.Spell.Cast', { mana: this.system.manaCost }) : '',
+      flavor: this.type === 'spell' && (cost ?? this.system.manaCost) ? game.i18n.format('CRAWLSPACE.Spell.Cast', { mana: cost ?? this.system.manaCost }) : '',
     })
   }
 

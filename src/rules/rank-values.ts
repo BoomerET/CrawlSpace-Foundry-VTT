@@ -47,3 +47,12 @@ export function stepsToTiers(text: unknown): { base: string; rank5: string; rank
   }
   return tiers
 }
+
+/** The damage types for a Rank: a Rank 15, 10 or 5 upgrade's (the highest reached that lists any), else the base ones. */
+export function damageTypesAtRank(base: readonly string[], upgrades: Record<string, any>, rank: number): string[] {
+  for (const [at, key] of [[15, 'rank15DamageTypes'], [10, 'rank10DamageTypes'], [5, 'rank5DamageTypes']] as const) {
+    const types = upgrades?.[key]
+    if (rank >= at && Array.isArray(types) && types.length) return [...types]
+  }
+  return [...(base ?? [])]
+}

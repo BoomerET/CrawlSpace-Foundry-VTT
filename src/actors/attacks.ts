@@ -1,3 +1,4 @@
+import { spellCastChoices } from './cast-options'
 import { recordUse } from './item-value'
 import { applyCastEffects, itemCardDetails } from '../effects/use-conditions'
 import { orderRows } from '../rules/row-order'
@@ -255,6 +256,8 @@ export function displayFormula(actor: any, formula: string) {
 export async function attackWithRow(actor: any, row: AttackRow, options: { fast?: boolean } = {}) {
   const source = actor.items.get(row.sourceId)
   if (source?.system?.broken) return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Warn.Broken', { name: source.name }))
+  // A spell with cast options open at its Rank asks which to use; casting it does that and rolls this same attack.
+  if (source?.type === 'spell' && spellCastChoices(source).length > 1) return source.use(options)
   const skill = actor.items.get(row.skillId) ?? (['weapon', 'consumable'].includes(source?.type) ? source.weaponSkill() : null)
   const uses = [source, skill].filter((item) => item && ['skill', 'spell'].includes(item.type)).map(itemCooldown)
   // The card offers what the weapon and its skill give at their Rank (a Rank 5 poison), as using the skill does.

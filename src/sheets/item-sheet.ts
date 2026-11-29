@@ -1,7 +1,9 @@
 import { areaEditorContext, bindAreaEditor } from '../effects/areas'
 import { CHECK_TYPES, DAMAGE_TYPES, GEAR_SLOTS, STATS } from '../config'
 import { prepareLootBox } from '../apps/awards'
-import { boxSummary, databaseRows, rowKey } from '../loot/database'
+import { boxSummary, databaseRows, inventoryFromFoundry, rowKey } from '../loot/database'
+import { lootTiers, lootTypes } from '../crawlspace-shared/shared/lootData'
+import { REWARD_TYPES } from '../actors/achievement-rewards'
 import { linkSpec, type BuildLink, type LinkKind } from '../rules/build-links'
 import { benefitTemplates, benefitTiers, createBuildEntry, detrimentTemplates, detrimentTiers, getRaceClassBuild } from '../crawlspace-shared/shared/raceClassRules'
 import { bindRulesEditor, rulesContext, rulesDatalists, ruleTypeChoices } from '../effects/rules'
@@ -30,7 +32,7 @@ const hasHistory = (item: any) => PHYSICAL.includes(item.type) && valuePerk(item
 const hasCrafting = (item: any) => game.user.isGM && PHYSICAL.includes(item.type)
 
 /** Array fields edited row by row on the sheet; the form sends them as index-keyed objects. */
-const ROW_LISTS = ['benefits', 'detriments', 'skillBonuses', 'spellBonuses', 'skillDetriments', 'statSkillDetriments', 'skills']
+const ROW_LISTS = ['benefits', 'detriments', 'skillBonuses', 'spellBonuses', 'skillDetriments', 'statSkillDetriments', 'skills', 'castOptions']
 
 /** A new row for each build list. */
 const NEW_ROWS: Record<string, () => Record<string, unknown>> = {
@@ -38,6 +40,7 @@ const NEW_ROWS: Record<string, () => Record<string, unknown>> = {
   spellBonuses: () => ({ name: '', ranks: 1, training: 'standard' }),
   skillDetriments: () => ({ name: '', currentRank: null, penalty: 1 }),
   statSkillDetriments: () => ({ stat: 'str', penalty: 1 }),
+  castOptions: () => ({ label: '', mana: '', minRank: 0, damage: '', types: [], healing: '', details: '' }),
 }
 
 const isBuild = (item: any) => item.type === 'race' || item.type === 'class'
@@ -71,6 +74,8 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       addDamageLink: CrawlItemSheet.#onAddDamageLink,
       copyId: CrawlItemSheet.#onCopyId,
       prepareLoot: CrawlItemSheet.#onPrepareLoot,
+      removeLootItem: CrawlItemSheet.#onRemoveLootItem,
+      removeReward: CrawlItemSheet.#onRemoveReward,
       openBox: CrawlItemSheet.#onOpenBox,
       removeSetMember: CrawlItemSheet.#onRemoveSetMember,
     },
@@ -132,6 +137,16 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       spellNames: names('spell'),
       damageEffect: item.type === 'skill' ? this.#damageEffectContext(names('skill')) : null,
       lootSummary: item.type === 'lootBox' && system.loot ? boxSummary(system.loot) : [],
+      achievementRewards:
+        item.type === 'achievement'
+          ? (item._source.system.rewards ?? []).map((reward: any, index: number) => ({ ...reward, index, img: reward.img || 'icons/svg/item-bag.svg', missing: !!reward.uuid && !fromUuidSync(reward.uuid) }))
+          : [],
+      // The GM edits a box's sealed contents right here: drop items in, change counts, remove them.
+      lootEdit: item.type === 'lootBox' && game.user.isGM && this.isEditable,
+      lootContents:
+        item.type === 'lootBox' && Array.isArray(system.loot?.items)
+          ? { gold: Math.max(0, Math.floor(Number(system.loot.gold) || 0)), items: system.loot.items.map((entry: any, index: number) => ({ index, name: entry.name, quantity: Math.max(1, Math.floor(Number(entry.quantity)) || 1) })) }
+          : null,
       systemSource: item._source.system,
       systemFields: system.schema.fields,
       type: item.type,
@@ -171,8 +186,10 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         text: item._source.system.upgrades?.[key] ?? '',
         damage: item._source.system.upgrades?.[`${key}Damage`] ?? '',
         cooldown: item._source.system.upgrades?.[`${key}Cooldown`] ?? '',
+        types: item._source.system.upgrades?.[`${key}DamageTypes`] ?? [],
         trigger: item._source.system.damageEffect?.condition?.[key] ?? '',
       })),
+      castOptions: item.type === 'spell' ? (item._source.system.castOptions ?? []).map((option: any, index: number) => ({ ...option, index })) : [],
       damageTypeChoices: Object.fromEntries(DAMAGE_TYPES.map((type) => [type, type])),
       statChoicesLower: Object.fromEntries(Object.values(STATS).map((stat) => [stat.code.toLowerCase(), stat.label])),
       originChoices: { Earth: 'CRAWLSPACE.Build.Earth', Alien: 'CRAWLSPACE.Build.Alien' },
@@ -355,6 +372,8 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
           effect?.setFlag('crawlspace', PIECES_FLAG, piecesFor(input.value))
         })
     }
+    if (this.isEditable && this.item.type === 'lootBox' && game.user.isGM) this.#bindLootContents(this.element as HTMLElement)
+    if (this.isEditable && this.item.type === 'achievement') this.#bindRewards(this.element as HTMLElement)
     if (this.isEditable)
       for (const zone of this.element.querySelectorAll('[data-link-list]')) {
         const { linkList, index } = (zone as HTMLElement).dataset
@@ -444,6 +463,121 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       }
     }
     return data
+  }
+
+  /**
+   * A loot box's sealed contents, edited in place: counts and Gold save on their own (not with the rest of the form),
+   * and items dropped on the list are sealed in with the count they carry.
+   */
+  #bindLootContents(root: HTMLElement) {
+    const zone = root.querySelector<HTMLElement>('[data-loot-drop]')
+    if (!zone) return
+    zone.addEventListener('dragover', (event) => event.preventDefault())
+    zone.addEventListener('drop', (event) => this.#onLootDrop(event as DragEvent))
+    for (const input of zone.querySelectorAll<HTMLInputElement>('input[data-loot-quantity]'))
+      input.addEventListener('change', (event) => {
+        event.stopPropagation()
+        const index = Number(input.closest<HTMLElement>('[data-loot-index]')?.dataset.lootIndex)
+        const loot = this.#lootSource()
+        if (!loot.items[index]) return
+        loot.items[index].quantity = String(Math.max(1, Math.floor(Number(input.value)) || 1))
+        this.#saveLoot(loot)
+      })
+    zone.querySelector<HTMLInputElement>('input[data-loot-gold]')?.addEventListener('change', (event) => {
+      event.stopPropagation()
+      const loot = this.#lootSource()
+      loot.gold = Math.max(0, Math.floor(Number((event.currentTarget as HTMLInputElement).value)) || 0)
+      this.#saveLoot(loot)
+    })
+  }
+
+  /**
+   * A copy of the box's sealed contents to edit. A box with none yet starts an empty prepared box for its tier and
+   * type, the shape the Awards window's prepared boxes read.
+   */
+  #lootSource() {
+    const system = this.item.system
+    const loot = foundry.utils.deepClone(this.item._source.system.loot ?? {})
+    const tier = lootTiers.find((known) => known.toLowerCase() === String(loot.tier ?? system.tier).toLowerCase()) ?? 'Bronze'
+    const type = lootTypes.find((known) => known.toLowerCase() === String(loot.type ?? system.boxType).toLowerCase()) ?? 'Adventurer'
+    return { ...loot, tier, type, floor: Math.max(1, Math.floor(Number(loot.floor)) || 1), gold: Math.max(0, Math.floor(Number(loot.gold) || 0)), items: Array.isArray(loot.items) ? loot.items : [] }
+  }
+
+  /** Nothing left (no items, no Gold) means nothing prepared: the box rolls its contents when opened. */
+  #saveLoot(loot: any) {
+    return this.item.update({ 'system.loot': loot.items.length || loot.gold ? loot : null })
+  }
+
+  async #onLootDrop(event: DragEvent) {
+    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event)
+    if (data?.type !== 'Item') return
+    event.preventDefault()
+    event.stopPropagation()
+    const dropped: any = await fromUuid(data.uuid)
+    if (!dropped || dropped.uuid === this.item.uuid) return
+    if (!['weapon', 'equipment', 'consumable', 'tattoo', 'loot', 'material'].includes(dropped.type)) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Loot.WrongDrop'))
+    const loot = this.#lootSource()
+    const entry: any = inventoryFromFoundry(dropped)
+    const quantity = Math.max(1, Math.floor(Number(dropped.system?.quantity)) || 1)
+    // The same item again adds to its count rather than listing it twice.
+    const same = loot.items.find((item: any) => item.name === entry.name && !!item.foundry === !!entry.foundry)
+    if (same) same.quantity = String(Math.max(1, Math.floor(Number(same.quantity)) || 1) + quantity)
+    else loot.items.push({ ...entry, quantity: String(quantity) })
+    await this.#saveLoot(loot)
+  }
+
+  static async #onRemoveLootItem(this: CrawlItemSheet, _event: PointerEvent, target: HTMLElement) {
+    const index = Number(target.closest<HTMLElement>('[data-loot-index]')?.dataset.lootIndex)
+    const loot = this.#lootSource()
+    if (!Number.isInteger(index) || !loot.items[index]) return
+    loot.items.splice(index, 1)
+    await this.#saveLoot(loot)
+  }
+
+  /**
+   * An achievement's linked rewards: items and loot boxes dropped on its Reward, Contains or Rewards boxes are linked
+   * (dropping one already linked adds to its count), and a crawler who receives the achievement receives them.
+   */
+  #bindRewards(root: HTMLElement) {
+    for (const zone of root.querySelectorAll<HTMLElement>('[data-reward-drop]')) {
+      zone.addEventListener('dragover', (event) => event.preventDefault())
+      zone.addEventListener('drop', (event) => this.#onRewardDrop(event as DragEvent))
+    }
+    for (const input of root.querySelectorAll<HTMLInputElement>('input[data-reward-quantity]'))
+      input.addEventListener('change', (event) => {
+        event.stopPropagation()
+        const index = Number(input.closest<HTMLElement>('[data-reward-index]')?.dataset.rewardIndex)
+        const rewards = this.item.system.toObject().rewards
+        if (!rewards[index]) return
+        rewards[index].quantity = Math.max(1, Math.floor(Number(input.value)) || 1)
+        this.item.update({ 'system.rewards': rewards })
+      })
+  }
+
+  async #onRewardDrop(event: DragEvent) {
+    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event)
+    if (data?.type !== 'Item') return
+    event.preventDefault()
+    event.stopPropagation()
+    const dropped: any = await fromUuid(data.uuid)
+    if (!dropped || dropped.uuid === this.item.uuid) return
+    if (!REWARD_TYPES.includes(dropped.type)) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Achievement.WrongReward'))
+    // An item on an actor would vanish with it: link where it came from when it has a source.
+    const uuid = dropped.parent ? (dropped._stats?.compendiumSource ?? dropped.uuid) : dropped.uuid
+    const rewards = this.item.system.toObject().rewards
+    const quantity = Math.max(1, Math.floor(Number(dropped.system?.quantity)) || 1)
+    const same = rewards.find((reward: any) => reward.uuid === uuid)
+    if (same) same.quantity += quantity
+    else rewards.push({ uuid, name: dropped.name, img: dropped.img, quantity })
+    await this.item.update({ 'system.rewards': rewards })
+  }
+
+  static async #onRemoveReward(this: CrawlItemSheet, _event: PointerEvent, target: HTMLElement) {
+    const index = Number(target.closest<HTMLElement>('[data-reward-index]')?.dataset.rewardIndex)
+    const rewards = this.item.system.toObject().rewards
+    if (!Number.isInteger(index) || !rewards[index]) return
+    rewards.splice(index, 1)
+    await this.item.update({ 'system.rewards': rewards })
   }
 
   /** An item dropped on a gear set becomes one of its pieces. */

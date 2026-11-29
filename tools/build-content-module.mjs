@@ -121,6 +121,15 @@ if (process.env.CONTENT_OVERRIDES) {
   console.log(`overrides: ${applied} documents from ${path.basename(process.env.CONTENT_OVERRIDES)}`)
 }
 
+// A database achievement names its loot box by source key (lootBoxId, "game-2616"): link it as a reward, so a crawler
+// who receives the achievement (Bog Bait) receives the box (a Silver Shoe Box).
+const boxByKey = new Map((byPack['loot-boxes'] ?? []).map((box) => [box.flags?.crawlspace?.sourceId, box]))
+for (const achievement of byPack.achievements ?? []) {
+  const box = boxByKey.get(achievement.flags?.crawlspace?.data?.lootBoxId)
+  if (!box || achievement.system.rewards?.length) continue
+  achievement.system.rewards = [{ uuid: `Compendium.${MODULE_ID}.loot-boxes.Item.${box._id}`, name: box.name, img: box.img ?? '', quantity: 1 }]
+}
+
 // NPC stat blocks point at mobs by database seed; turn them into compendium UUIDs.
 const mobIds = new Set(byPack.mobs.map((mob) => mob._id))
 for (const npc of byPack.npcs) {

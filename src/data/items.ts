@@ -1,7 +1,7 @@
 import { rankCap } from '../effects/rank-cap'
 import { GEAR_SLOTS } from '../config'
 import { rankDie, splitRankDice } from '../rules/core'
-import { stepsToTiers, tierValue } from '../rules/rank-values.ts'
+import { damageTypesAtRank, stepsToTiers, tierValue } from '../rules/rank-values.ts'
 
 const f = () => foundry.data.fields
 const text = (initial = '') => new (f().StringField)({ required: true, blank: true, initial })
@@ -74,6 +74,13 @@ const rankedSchema = () => {
       rank5Damage: text(),
       rank10Damage: text(),
       rank15Damage: text(),
+      /**
+       * Damage types that replace the item's from Rank 5, 10 and 15 (Magic Missile: Force, then Force and Fire from
+       * Rank 10). Empty keeps the types of the tier below. Several types split the damage between them.
+       */
+      rank5DamageTypes: stringList(),
+      rank10DamageTypes: stringList(),
+      rank15DamageTypes: stringList(),
       /** Cooldowns that replace the item's from Rank 5, 10 and 15 (a cooldown that shortens as the Rank rises). */
       rank5Cooldown: text(),
       rank10Cooldown: text(),
@@ -104,6 +111,10 @@ function prepareRanked(model: any, kind: 'skill' | 'spell') {
   const split = splitRankDice(upgraded, rank)
   model.damage.baseAtRank = withRank(split.base, rank)
   model.damage.rankDice = split.dice
+  // The damage types at this Rank: the highest Rank upgrade reached that names any, else the item's own. Rolls,
+  // cards and resistances read `damage.types`, so the prepared value is the one for this Rank (the sheet edits the source).
+  model.damage.baseTypes = model.damage.types
+  model.damage.types = damageTypesAtRank(model.damage.types, up, rank)
   const heal = model.healing ?? {}
   const healing = (rank >= 15 && heal.rank15) || (rank >= 10 && heal.rank10) || (rank >= 5 && heal.rank5) || heal.formula || ''
   model.healing.atRank = withRank(String(healing).trim(), rank)
@@ -191,6 +202,22 @@ export class SpellData extends foundry.abstract.TypeDataModel {
       killingBlowGameClock: optionalNumber(),
       killingBlowFloor: text(),
       usage: new fields.StringField({ required: true, initial: 'learned', choices: ['learned', 'inherent', 'scroll', 'tome'] }),
+      /**
+       * Other ways to cast it for more or less Mana (rules/cast-options.ts): each option's cost, the Rank it opens at,
+       * and what it does instead: a change to the damage or healing ("−4", "+RANK_DIE") or a formula of its own, and
+       * damage types. The caster picks one on a chat card or in a popup (the spellCastOptions setting).
+       */
+      castOptions: new fields.ArrayField(
+        new fields.SchemaField({
+          label: text(),
+          mana: text(),
+          minRank: integer(0, { min: 0 }),
+          damage: text(),
+          types: stringList(),
+          healing: text(),
+          details: text(),
+        }),
+      ),
     }
   }
   prepareActorData() {
@@ -446,7 +473,21 @@ export class ActionData extends foundry.abstract.TypeDataModel {
 export class AchievementData extends foundry.abstract.TypeDataModel {
   [key: string]: any
   static defineSchema() {
-    return { ...common(), reward: text(), contents: text() }
+    const fields = f()
+    return {
+      ...common(),
+      reward: text(),
+      contents: text(),
+      /** Items and loot boxes the achievement gives: a crawler who receives it receives these (actors/achievement-rewards.ts). */
+      rewards: new fields.ArrayField(
+        new fields.SchemaField({
+          uuid: text(),
+          name: text(),
+          img: text(),
+          quantity: integer(1, { min: 1 }),
+        }),
+      ),
+    }
   }
 }
 

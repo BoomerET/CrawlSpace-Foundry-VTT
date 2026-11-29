@@ -207,6 +207,9 @@ export function rankedSystem(data: Record<string, any>, kind: 'skill' | 'spell')
       rank5Damage: str(data.rank5DamageFormula),
       rank10Damage: str(data.rank10DamageFormula),
       rank15Damage: str(data.rank15DamageFormula),
+      rank5DamageTypes: types(data.rank5DamageTypes),
+      rank10DamageTypes: types(data.rank10DamageTypes),
+      rank15DamageTypes: types(data.rank15DamageTypes),
     },
   }
 }

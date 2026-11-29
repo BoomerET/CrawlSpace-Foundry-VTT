@@ -163,9 +163,13 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  _onRender(context: any, options: any) {
-    super._onRender(context, options)
-    // Compendium and sidebar items drop into the preview; achievements onto the achievement fields.
+  /**
+   * Compendium and sidebar items drop into the preview; achievements onto the achievement fields. The window's root
+   * element lives across renders, so the listeners go on once: binding them on every render added one more copy of
+   * each dropped item per render.
+   */
+  _onFirstRender(context: any, options: any) {
+    super._onFirstRender(context, options)
     this.element.addEventListener('dragover', (event: DragEvent) => event.preventDefault())
     this.element.addEventListener('drop', (event: DragEvent) => this.#onDrop(event))
   }
@@ -196,7 +200,7 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
   async #choosePremade(item: any) {
     const record = item.flags?.crawlspace?.data ?? {}
     // A premade achievement's linked box (a sourceId key) is awarded with it when it has prepared contents.
-    const linked = record.lootBoxId ? this.rows.find((row) => row.content_type === 'loot_box' && rowKey(row) === record.lootBoxId) : null
+    const linked = record.lootBoxId && !item.system.rewards?.length ? this.rows.find((row) => row.content_type === 'loot_box' && rowKey(row) === record.lootBoxId) : null
     Object.assign(this.achievement, { premade: item.uuid, name: item.name, description: plain(record.description ?? item.system.description), reward: linked?.name ?? String(record.reward ?? item.system.reward ?? '') })
     if (linked && normalizePreparedLoot(linked.data.prepared)) {
       if (!this.prepared.some((box) => box.uuid === linked.uuid)) this.prepared.push({ uuid: linked.uuid, name: linked.name, summary: '', awarded: false })
@@ -235,7 +239,13 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.preview) {
       if (data.gold !== undefined) this.preview.gold = Math.max(0, Math.floor(Number(data.gold) || 0))
       if ('confirmGold' in data) this.preview.confirmGold = !!data.confirmGold
-      for (const [index, entry] of this.preview.entries.entries()) if (data.entry?.[index] !== undefined) entry.checked = !!data.entry[index].checked
+      for (const [index, entry] of this.preview.entries.entries()) {
+        const fields = data.entry?.[index]
+        if (fields === undefined) continue
+        if ('checked' in fields || !this.preview.manual) entry.checked = !!fields.checked
+        // The GM's count stands: whole numbers from 1 up.
+        if (fields.quantity !== undefined) entry.item.quantity = String(Math.max(1, Math.floor(Number(fields.quantity)) || 1))
+      }
     }
     this.render()
   }
@@ -481,7 +491,9 @@ export async function undoAward(message: any) {
   // Unchanged values go back exactly; values changed since then lose only this award's change.
   const favor = Number(details.aiFavor) === flags.after.favor ? flags.before.favor : Number(details.aiFavor) - (flags.after.favor - flags.before.favor)
   const popularity = Number(details.popularity) === flags.after.popularity ? flags.before.popularity : Number(details.popularity) - (flags.after.popularity - flags.before.popularity)
-  const ids = flags.itemIds.filter((id: string) => actor.items.has(id))
+  // Rewards linked to the awarded achievement came with it (actors/achievement-rewards.ts), so they go too.
+  const rewards = actor.items.filter((item: any) => flags.itemIds.includes(item.flags?.crawlspace?.rewardOf)).map((item: any) => item.id)
+  const ids = [...flags.itemIds.filter((id: string) => actor.items.has(id)), ...rewards]
   if (ids.length) await actor.deleteEmbeddedDocuments('Item', ids)
   await actor.update({ 'system.details.aiFavor': favor, 'system.details.popularity': popularity })
   await message.update({ 'flags.crawlspace.undone': true })

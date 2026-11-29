@@ -4,7 +4,7 @@
  */
 export const SETTING_GROUPS: readonly { id: string; keys: readonly string[] }[] = [
   { id: 'frames', keys: ['crawlerFramePlayers', 'crawlerMarks'] },
-  { id: 'combat', keys: ['autoAdvancePhase', 'encounterTuner'] },
+  { id: 'combat', keys: ['autoAdvancePhase', 'spellCastOptions', 'encounterTuner'] },
   { id: 'bosses', keys: ['autoBossBattle', 'bossHealthBar', 'bossBattleSound', 'soundBites'] },
   { id: 'upkeep', keys: ['upkeepAutomation', 'playerUpkeep', 'dayLength'] },
   { id: 'crafting', keys: ['craftApproval', 'craftRules', 'craftCategories'] },
