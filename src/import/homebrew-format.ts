@@ -138,7 +138,11 @@ function raceOrClass(entry: any, type: 'race' | 'class', book: string) {
   // Choices the race or class makes as a whole ("+2 to your choice of two of these Skills").
   for (const [index, group] of list(entry.choices).entries()) groups.push({ name: str(group?.name) || `${name}: choice ${index + 1}`, choice: group?.choice, rules: list(group?.rules) })
   const effects = [...(effect ? [{ _id: stableId(`${name}-effect-0-${effect.name}`), ...effect }] : []), ...ruleEffects(name, img, groups)]
-  return { name, type, img, system, effects }
+  // "pickOne": benefits of which the crawler takes one (a race's subraces), grouped by its label.
+  const pickOne: Record<string, string[]> = {}
+  for (const benefit of [...list(entry.benefits), ...list(entry.detriments)]) if (str(benefit?.pickOne)) (pickOne[str(benefit.pickOne)] ??= []).push(str(benefit.name))
+  for (const [group, names] of Object.entries(pickOne)) if (names.length < 2) throw new FormatError(`${name}: "pickOne": "${group}" needs at least two benefits to pick from`)
+  return { name, type, img, system, effects, flags: Object.keys(pickOne).length ? { crawlspace: { pickOne } } : {} }
 }
 
 /** A skill or spell in the import format → Foundry item data. Rules can wait for a Rank ("fromRank"). */
@@ -183,7 +187,8 @@ export function convertEntry(entry: any, book = '') {
   if (!(ENTRY_TYPES as readonly string[]).includes(type)) throw new FormatError(`"${str(entry?.name) || 'entry'}": "type" must be one of ${ENTRY_TYPES.join(', ')}`)
   if (!str(entry.name)) throw new FormatError(`a ${type} needs a "name"`)
   const data = type === 'race' || type === 'class' ? raceOrClass(entry, type, book) : skillOrSpell(entry, type, book)
-  return { ...data, flags: { crawlspace: { homebrewImport: FORMAT_VERSION } } }
+  const flags: any = (data as any).flags ?? {}
+  return { ...data, flags: { ...flags, crawlspace: { ...flags.crawlspace, homebrewImport: FORMAT_VERSION } } }
 }
 
 /**

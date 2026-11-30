@@ -8,7 +8,7 @@ import { effectPropertiesToActiveEffects } from '../effects/mapping'
 import { findCompendiumEntry } from '../import/fill-damage'
 import { databaseRows } from '../loot/database'
 import { builderBackgroundOptions } from '../crawlspace-shared/shared/characterBuilder'
-import { applyChoice, narrow, readChoice, skillChoices, type BenefitChoice } from '../effects/benefit-rules'
+import { applyChoice, narrow, pickOneKey, readChoice, readPickOne, skillChoices, unpickedBenefits, type BenefitChoice } from '../effects/benefit-rules'
 import { isRangedAttackText } from '../rules/damage-effects'
 import { CRAFT_CATEGORIES } from '../rules/crafting'
 import { DAMAGE_TYPES, STATS } from '../config'
@@ -86,8 +86,12 @@ export function buildAbilities(item: any, picks: BenefitPicks = {}) {
     ...(item.system.detriments ?? []).map((entry: any) => ({ entry, detriment: true })),
   ]
   const ruled = [...(item.effects ?? [])].filter((effect: any) => benefitOf(effect))
+  // Of a "pick one" group (a race's subraces), only the benefit picked.
+  const groups = readPickOne(item.flags?.crawlspace?.pickOne)
+  const left = unpickedBenefits(groups, picks)
+  const members = new Set(groups.flatMap((group) => group.benefits.map((name) => name.toLowerCase())))
   return entries
-    .filter(({ entry }) => String(entry.name ?? '').trim())
+    .filter(({ entry }) => String(entry.name ?? '').trim() && !left.has(String(entry.name).trim().toLowerCase()))
     .map(({ entry, detriment }) => {
       const target = String(entry.target ?? '').trim()
       const links = (entry.links ?? []).map((link: any) => link.name).filter(Boolean)
@@ -95,6 +99,8 @@ export function buildAbilities(item: any, picks: BenefitPicks = {}) {
         .filter((effect: any) => benefitOf(effect) === entry.name.trim().toLowerCase())
         .map((effect: any) => benefitEffect(effect, picks))
         .filter(Boolean)
+      // A picked subrace's spells are learned with it (chosenSpells).
+      if (members.has(entry.name.trim().toLowerCase())) for (const effect of own) foundry.utils.setProperty(effect, 'flags.crawlspace.pickedOne', true)
       const chosen = own.flatMap((effect: any) => effect.flags?.crawlspace?.chosen ?? [])
       const text = [
         entry.description,
@@ -196,16 +202,30 @@ export async function chooseBenefits(actor: any, item: any): Promise<BenefitPick
   const choices = [...(item.effects ?? [])]
     .map((effect: any) => ({ effect, choice: readChoice(effect.flags?.crawlspace?.choice) }))
     .filter((entry): entry is { effect: any; choice: BenefitChoice } => !!entry.choice)
-  if (!choices.length) return {}
+  const groups = readPickOne(item.flags?.crawlspace?.pickOne)
+  if (!choices.length && !groups.length) return {}
   const benefits = [...(item.system.benefits ?? []), ...(item.system.detriments ?? [])]
   const rows: string[] = []
+  // A "pick one" group first (a race's subraces); a member's own choices show once it is picked.
+  const memberOf = new Map<string, string>()
+  for (const { group, benefits: names } of groups) {
+    for (const name of names) memberOf.set(name.toLowerCase(), group)
+    const options = names.map((name) => {
+      const benefit = benefits.find((entry: any) => String(entry.name ?? '').trim().toLowerCase() === name.toLowerCase())
+      return `<option value="${esc(name)}" title="${esc(benefit?.description ?? '')}">${esc(name)}</option>`
+    })
+    rows.push(
+      `<fieldset class="benefit-choice"><legend>${esc(group)}</legend><select data-pick-one="${esc(group)}"><option value=""></option>${options.join('')}</select><p class="hint" data-pick-one-text="${esc(group)}"></p></fieldset>`,
+    )
+  }
   for (const { effect, choice } of choices) {
     const options = await choiceOptions(actor, choice)
     const benefit = benefits.find((entry: any) => String(entry.name ?? '').trim().toLowerCase() === benefitOf(effect))
     const ask = choice.prompt || benefit?.description || effect.name
     const list = `<option value=""></option>${options.map((option) => `<option value="${esc(option)}">${esc(option)}</option>`).join('')}`
     const selects = Array.from({ length: choice.count ?? 1 }, () => `<select data-choice="${esc(effect.id)}">${list}</select>`).join('')
-    rows.push(`<fieldset class="benefit-choice"><legend>${esc(benefit?.name ?? effect.name)}</legend><p>${esc(ask)}</p>${selects}</fieldset>`)
+    const member = memberOf.has(benefitOf(effect)) ? ` data-member="${esc(benefitOf(effect))}" data-group="${esc(memberOf.get(benefitOf(effect)))}" hidden` : ''
+    rows.push(`<fieldset class="benefit-choice"${member}><legend>${esc(benefit?.name ?? effect.name)}</legend><p>${esc(ask)}</p>${selects}</fieldset>`)
   }
   const picked = await DialogV2.prompt({
     window: { title: game.i18n.format('CRAWLSPACE.Build.ChoicesTitle', { name: item.name }) },
@@ -216,8 +236,9 @@ export async function chooseBenefits(actor: any, item: any): Promise<BenefitPick
       label: game.i18n.localize('CRAWLSPACE.Build.TakeChoices'),
       callback: (_event: Event, button: any) => {
         const out: BenefitPicks = {}
+        for (const select of button.form.querySelectorAll('select[data-pick-one]') as NodeListOf<HTMLSelectElement>) if (select.value) out[pickOneKey(select.dataset.pickOne as string)] = [select.value]
         for (const select of button.form.querySelectorAll('select[data-choice]') as NodeListOf<HTMLSelectElement>) {
-          if (!select.value) continue
+          if (!select.value || select.closest('fieldset')?.hidden) continue
           const list = (out[select.dataset.choice as string] ??= [])
           if (!list.includes(select.value)) list.push(select.value)
         }
@@ -227,16 +248,26 @@ export async function chooseBenefits(actor: any, item: any): Promise<BenefitPick
     // OK waits until every choice is made, with different picks where one choice takes several.
     render: (_event: Event, dialog: any) => {
       const root = dialog.element as HTMLElement
-      const selects = [...root.querySelectorAll<HTMLSelectElement>('select[data-choice]')]
+      const all = [...root.querySelectorAll<HTMLSelectElement>('select[data-choice]')]
+      const groupSelects = [...root.querySelectorAll<HTMLSelectElement>('select[data-pick-one]')]
       const ok = root.querySelector<HTMLButtonElement>('button[data-action="ok"]')
+      let selects = all
       const sync = () => {
-        const filled = selects.every((select) => select.value)
+        // Show the picked member's own choices and its text; the others' choices are hidden and not asked.
+        for (const group of groupSelects) {
+          const picked = group.value.toLowerCase()
+          for (const fieldset of root.querySelectorAll<HTMLElement>(`fieldset[data-group="${CSS.escape(group.dataset.pickOne ?? '')}"]`)) fieldset.hidden = fieldset.dataset.member !== picked
+          const text = root.querySelector<HTMLElement>(`[data-pick-one-text="${CSS.escape(group.dataset.pickOne ?? '')}"]`)
+          if (text) text.textContent = group.selectedOptions[0]?.title ?? ''
+        }
+        selects = all.filter((select) => !select.closest('fieldset')?.hidden)
+        const filled = selects.every((select) => select.value) && groupSelects.every((select) => select.value)
         const distinct = selects.every(
           (select) => selects.filter((other) => other.dataset.choice === select.dataset.choice && other.value === select.value).length === 1,
         )
         if (ok) ok.disabled = !(filled && distinct)
       }
-      for (const select of selects) select.addEventListener('change', sync)
+      for (const select of [...all, ...groupSelects]) select.addEventListener('change', sync)
       sync()
     },
     rejectClose: false,
@@ -274,7 +305,7 @@ async function chosenSpells(actor: any, item: any, docs: any[], picks: BenefitPi
   const names = new Set<string>()
   for (const doc of docs)
     for (const effect of doc.effects ?? [])
-      if (effect.flags?.crawlspace?.chosen)
+      if (effect.flags?.crawlspace?.chosen || effect.flags?.crawlspace?.pickedOne)
         for (const change of effect.system?.changes ?? [])
           if (['crawlspace.baseSpellRank', 'crawlspace.spellRank'].includes(change.type)) for (const name of String(change.key).split(/,(?![^()]*\))/)) if (name.trim()) names.add(name.trim())
   const out: any[] = []

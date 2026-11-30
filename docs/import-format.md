@@ -82,6 +82,7 @@ Stats, DR, skills and spells already work without rules: they become the race's 
   pick goes.
 - `choices`: further choices on the same benefit, each with its own rules (`{ "choice": …, "rules": [ … ] }`).
   Use this for "+2 in one Force Spell and one Sonic Spell".
+- `pickOne`: a group label (such as `Subrace`). The crawler takes one benefit of each group (see **Pick one**).
 - `tier`, `count`, `target`: the build-point fields from the builder, if you use them.
 
 ### Choices
@@ -118,6 +119,33 @@ A choice that belongs to the race or class as a whole goes in `choices` at the t
   }
 ]
 ```
+
+### Pick one (subraces)
+
+Benefits with the same `pickOne` label form a group, and the crawler takes one of them when the race or class is
+applied. Use this for subraces, or "choose one of these paths". Only the picked benefit becomes an ability, with its
+rules. A choice on a group member (such as "choose 3 Skills") is asked only when that member is picked.
+
+```json
+"benefits": [
+  { "name": "Furry", "description": "Soft, fabric-like fur." },
+  {
+    "name": "Porcine", "pickOne": "Subrace", "description": "+5 Strength and Constitution, Martial Fighting at Level 5.",
+    "rules": [
+      { "rule": "baseStatBonus", "stat": "STR", "value": 5 },
+      { "rule": "baseStatBonus", "stat": "CON", "value": 5 },
+      { "rule": "baseSkillRank", "target": "Martial Fighting", "value": 5 }
+    ]
+  },
+  {
+    "name": "Humanoid", "pickOne": "Subrace", "description": "+5 to three Skills of your choice.",
+    "choice": { "kind": "skill", "count": 3 },
+    "rules": [{ "rule": "baseSkillRank", "target": "{choice}", "value": 5 }]
+  }
+]
+```
+
+A group needs at least two benefits. A spell a picked benefit's rules give ranks in is added to the crawler.
 
 ## Skills and spells
 

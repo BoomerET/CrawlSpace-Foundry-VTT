@@ -105,6 +105,32 @@ export function narrow(choice: BenefitChoice, names: string[]) {
 }
 
 /** Roll Check: the least result that earns the reward. */
+/**
+ * "Pick one" groups (a race's subraces): benefits of which the crawler takes just one when the race or class is
+ * applied. Stored on the item as `flags.crawlspace.pickOne = { "<group>": ["<benefit name>", …] }`.
+ */
+export type PickOneGroup = { group: string; benefits: string[] }
+
+export function readPickOne(value: unknown): PickOneGroup[] {
+  if (!value || typeof value !== 'object') return []
+  return Object.entries(value as Record<string, unknown>)
+    .map(([group, benefits]) => ({ group: clean(group), benefits: (Array.isArray(benefits) ? benefits : []).map(clean).filter(Boolean) }))
+    .filter((entry) => entry.group && entry.benefits.length > 1)
+}
+
+/** The picks' key for a group's pick. */
+export const pickOneKey = (group: string) => `pickOne:${group}`
+
+/** Benefit names (lower-cased) left out: each group's members except the one picked. */
+export function unpickedBenefits(groups: PickOneGroup[], picks: Record<string, string[]>) {
+  const out = new Set<string>()
+  for (const { group, benefits } of groups) {
+    const picked = clean(picks[pickOneKey(group)]?.[0]).toLowerCase()
+    for (const name of benefits) if (name.toLowerCase() !== picked) out.add(name.toLowerCase())
+  }
+  return out
+}
+
 export const CHECK_TIERS = ['success', 'amazing', 'critical'] as const
 const ORDER: AttackOutcome[] = ['Crit miss', 'Major miss', 'Miss', 'Hit', 'Amazing hit', 'Critical hit']
 const LEAST: Record<string, AttackOutcome> = { success: 'Hit', amazing: 'Amazing hit', critical: 'Critical hit' }

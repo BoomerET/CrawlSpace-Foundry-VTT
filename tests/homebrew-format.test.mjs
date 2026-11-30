@@ -82,3 +82,23 @@ test('compileRule and the content overrides', () => {
   assert.equal(effects[1].flags.crawlspace.benefit, undefined)
   assert.equal(effects[1].name, 'Pick two')
 })
+
+test('pick one: subraces', async () => {
+  const { readPickOne, unpickedBenefits, pickOneKey } = await import('../src/effects/benefit-rules.ts')
+  const { items, errors } = readImport({
+    type: 'race',
+    name: 'Feltanian',
+    benefits: [
+      { name: 'Fur' },
+      { name: 'Porcine', pickOne: 'Subrace', rules: [{ rule: 'baseStatBonus', stat: 'STR', value: 5 }] },
+      { name: 'Humanoid', pickOne: 'Subrace', choice: { kind: 'skill', count: 3 }, rules: [{ rule: 'baseSkillRank', target: '{choice}', value: 5 }] },
+    ],
+  })
+  assert.deepEqual(errors, [])
+  const groups = readPickOne(items[0].flags.crawlspace.pickOne)
+  assert.deepEqual(groups, [{ group: 'Subrace', benefits: ['Porcine', 'Humanoid'] }])
+  assert.equal(items[0].flags.crawlspace.homebrewImport, 1)
+  assert.deepEqual([...unpickedBenefits(groups, { [pickOneKey('Subrace')]: ['porcine'] })], ['humanoid'])
+  assert.deepEqual([...unpickedBenefits(groups, {})], ['porcine', 'humanoid'])
+  assert.match(readImport({ type: 'race', name: 'Lonely', benefits: [{ name: 'Only', pickOne: 'Subrace' }] }).errors[0], /at least two/)
+})
