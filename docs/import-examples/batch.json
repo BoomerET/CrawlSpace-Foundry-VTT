@@ -1,0 +1,97 @@
+{
+  "crawlspaceImport": 1,
+  "source": "Import Examples",
+  "entries": [
+    {
+      "type": "race",
+      "name": "Cinderkin",
+      "description": "Small, soot-skinned folk born near the furnaces of the lower floors.",
+      "origin": "Other",
+      "size": "Small",
+      "stats": { "con": 2, "dex": 1, "cha": -1 },
+      "benefits": [
+        {
+          "name": "Furnace Born",
+          "description": "Resistance to Fire damage.",
+          "rules": [{ "rule": "resistance", "value": "Fire" }]
+        },
+        {
+          "name": "Kiln Craft",
+          "description": "+2 in a Crafting Skill of your choice.",
+          "choice": { "kind": "skill", "filter": "crafting" },
+          "rules": [{ "rule": "baseSkillRank", "target": "{choice}", "value": 2 }]
+        },
+        {
+          "name": "Ember Tongue",
+          "description": "You speak the language of fire elementals. They may still try to eat you."
+        }
+      ],
+      "detriments": [
+        {
+          "name": "Damp Dread",
+          "description": "Vulnerable to Ice damage.",
+          "rules": [{ "rule": "vulnerability", "value": "Ice" }]
+        }
+      ]
+    },
+    {
+      "type": "class",
+      "name": "Pit Duelist",
+      "description": "A fighter who learned their trade in the betting pits.",
+      "classTypes": "Fighter",
+      "stats": { "dex": 2 },
+      "dr": 1,
+      "choices": [
+        {
+          "name": "Pit Training",
+          "choice": { "kind": "option", "options": ["Dodge", "Parry", "Taunt", "Footwork"], "count": 2, "prompt": "+2 to two of these Skills" },
+          "rules": [{ "rule": "baseSkillRank", "target": "{choice}", "value": 2 }]
+        }
+      ],
+      "benefits": [
+        {
+          "name": "Purse Cut",
+          "description": "Each time you kill an enemy with a melee attack, gain gold equal to the floor number. Up to five times per combat.",
+          "rules": [{ "rule": "reward", "when": "kill", "with": "Melee", "limit": "combat", "uses": 5, "award": "gold", "amount": "F" }]
+        },
+        {
+          "name": "Second Wind",
+          "description": "Once per day, when you start dying, heal 1 Health Bar slot.",
+          "rules": [{ "rule": "reward", "when": "dying", "limit": "day", "award": "heal", "amount": 1 }]
+        }
+      ]
+    },
+    {
+      "type": "skill",
+      "name": "Shield Wall",
+      "stat": "CON",
+      "check": "Passive",
+      "description": "You know how to hold a line. +1 DR while you have this Skill.",
+      "rank5": "The DR bonus becomes 2.",
+      "rank10": "Advantage on Evade rolls against ranged attacks.",
+      "rules": [{ "rule": "dr", "value": 1 }],
+      "rulesAtRank": {
+        "5": [{ "rule": "dr", "value": 1 }],
+        "10": [{ "rule": "rollMode", "kind": "evadeMode", "target": "All", "value": "advantage" }]
+      }
+    },
+    {
+      "type": "spell",
+      "name": "Cinder Lash",
+      "stat": "INT",
+      "check": "Opposed",
+      "attack": true,
+      "description": "A whip of burning ash. Ranged Attack.",
+      "damage": "1d6+INT",
+      "damageTypes": ["Fire"],
+      "damageAtRank": { "5": "2d6+INT", "10": "3d6+INT", "15": "4d6+INT" },
+      "mana": "2",
+      "range": "20 ft",
+      "duration": "Instant",
+      "cooldown": "1 round",
+      "rank5": "2d6 damage.",
+      "rank10": "3d6 damage.",
+      "rank15": "4d6 damage."
+    }
+  ]
+}

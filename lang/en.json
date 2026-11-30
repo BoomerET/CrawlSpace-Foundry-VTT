@@ -40,6 +40,24 @@
     }
   },
   "CRAWLSPACE": {
+    "HomebrewImport": {
+      "Button": "Import homebrew",
+      "Hint": "Import races, classes, skills and spells (with their rules) from a CrawlSpace import file (.json).",
+      "Title": "Import homebrew",
+      "BadJson": "That file isn't valid JSON: {error}",
+      "Found": "Entries in this file: {count}",
+      "Rules": "rules: {count}",
+      "Choices": "choices: {count}",
+      "Problems": "Can't be imported ({count}):",
+      "Nothing": "Nothing in this file can be imported.",
+      "Destination": "Import into",
+      "World": "World items, folder \"{folder}\"",
+      "Packs": "The homebrew compendiums",
+      "Import": "Import",
+      "Done": "Homebrew imported: {count}",
+      "NoPack": "The {pack} compendium isn't available.",
+      "Folder": "Homebrew Import"
+    },
     "CarlControls": "CarlRPG",
     "Tab": {
       "skills": "Skills",
@@ -2010,7 +2028,7 @@
       "Choice": "Choice",
       "ChoiceHint": "Ask the crawler to pick when the race or class is applied. Write {choice} in a rule where the pick goes.",
       "ChoiceFilter": "Narrow to",
-      "ChoiceFilterHint": "Skills: weapon, melee, ranged or crafting. Spells: heal or a damage type. Blank for any.",
+      "ChoiceFilterHint": "Skills: weapon, melee, ranged, crafting, or a stat (cha). Spells: heal, passive, or a damage type. Blank for any.",
       "ChoiceOptions": "Only these",
       "ChoiceOptionsHint": "Comma-separated names to pick from, instead of the whole list.",
       "ChoiceCount": "Picks",

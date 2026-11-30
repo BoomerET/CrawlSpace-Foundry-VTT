@@ -16,7 +16,8 @@ export type ChoiceKind = (typeof CHOICE_KINDS)[number]
 
 /**
  * Narrow a skill choice: `weapon` (attack skills), `melee`/`ranged` (attack skills of that kind), `crafting`
- * (the crafting table skills); blank is any skill. Spells take `heal` or a damage type; blank is any spell.
+ * (the crafting table skills) or a stat (`cha`: the skills that use it); blank is any skill. Spells take `heal`,
+ * `passive` or a damage type; blank is any spell.
  */
 export type BenefitChoice = {
   kind: ChoiceKind
@@ -71,9 +72,11 @@ export function applyChoice<T extends Record<string, any>>(changes: T[], picks: 
 }
 
 /** The skills a choice offers, from the skills known (name and whether it is an attack, and if ranged). */
-export function skillChoices(choice: BenefitChoice, skills: { name: string; isAttack?: boolean; ranged?: boolean; crafting?: boolean }[]) {
+export function skillChoices(choice: BenefitChoice, skills: { name: string; isAttack?: boolean; ranged?: boolean; crafting?: boolean; stat?: string }[]) {
   const filter = clean(choice.filter).toLowerCase()
   const wanted = (skill: (typeof skills)[number]) => {
+    // A stat ("cha"): the skills that use it ("two Charisma-based Skills").
+    if (['str', 'int', 'con', 'dex', 'cha'].includes(filter)) return clean(skill.stat).toLowerCase() === filter
     switch (filter) {
       case 'weapon':
         return !!skill.isAttack

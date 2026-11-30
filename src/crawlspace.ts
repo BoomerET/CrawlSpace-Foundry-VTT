@@ -13,6 +13,7 @@ import { registerFrames } from './apps/frames'
 import { registerBossBattle, startBossBattle } from './apps/boss-battle'
 import { encounterApi, registerEncounterTuner } from './apps/encounter-tuner'
 import { registerSkillCreator, skillCreatorApi } from './apps/skill-creator'
+import { importHomebrew, registerHomebrewImport } from './apps/homebrew-import'
 import { leaderboardApi, registerLeaderboard } from './apps/leaderboard'
 import { registerRewardTables } from './loot/reward-tables'
 import { registerBossBar } from './apps/boss-bar'
@@ -272,6 +273,7 @@ Hooks.once('init', () => {
   registerFrames()
   registerBossBattle()
   registerSkillCreator()
+  registerHomebrewImport()
   registerLeaderboard()
   registerEncounterTuner()
   registerBossBar()
@@ -303,7 +305,7 @@ Hooks.once('init', () => {
   registerItemValues()
   registerGearSets()
 
-  game.crawlspace = { config, startBossBattle, openParties, openHeadshotMaker: (actor: any) => HeadshotMakerApp.open(actor), openGrinding, openAwards, openBuilder, performUpkeep, openTime, advanceTime, settleTime, rest, importCharacter, importFile, openUpkeep, fillActorDamage, calibrateGrid, useAttack: useAttackRow, useAction: useActionRow, declareAttack: () => game.combat && promptDeclaration(game.combat), openTokenMaker: (actor: any, options?: { source?: string; foreground?: string; pixelArt?: boolean }) => TokenMakerApp.open(actor, options), openNeighborhoodBuilder: () => new NeighborhoodBuilder().render({ force: true }), createBlankJournal: createBlank, compileFieldGuide, bestiary: bestiaryApi, openBestiary: bestiaryApi.open, openCrafting: (actor?: any) => openCraftingFor(actor), encounter: encounterApi, skillCreator: skillCreatorApi, leaderboard: leaderboardApi, minimapMarker: minimapMarkerApi }
+  game.crawlspace = { config, startBossBattle, openParties, openHeadshotMaker: (actor: any) => HeadshotMakerApp.open(actor), openGrinding, openAwards, openBuilder, performUpkeep, openTime, advanceTime, settleTime, rest, importCharacter, importFile, openUpkeep, fillActorDamage, calibrateGrid, useAttack: useAttackRow, useAction: useActionRow, declareAttack: () => game.combat && promptDeclaration(game.combat), openTokenMaker: (actor: any, options?: { source?: string; foreground?: string; pixelArt?: boolean }) => TokenMakerApp.open(actor, options), openNeighborhoodBuilder: () => new NeighborhoodBuilder().render({ force: true }), createBlankJournal: createBlank, compileFieldGuide, bestiary: bestiaryApi, openBestiary: bestiaryApi.open, openCrafting: (actor?: any) => openCraftingFor(actor), encounter: encounterApi, skillCreator: skillCreatorApi, importHomebrew, leaderboard: leaderboardApi, minimapMarker: minimapMarkerApi }
 })
 
 /** A new crawler's tokens are linked to it unless the creator said otherwise. */

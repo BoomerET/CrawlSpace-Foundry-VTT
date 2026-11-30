@@ -23,7 +23,7 @@ const addRank =
   (actor, change) => {
     const ranks = actor.system?.bonuses?.[bucket]
     if (!ranks) return
-    for (const name of String(change.key).split(',').map(nameKey).filter(Boolean))
+    for (const name of String(change.key).split(/,(?![^()]*\))/).map(nameKey).filter(Boolean))
       ranks[name] = (ranks[name] ?? 0) + amount(change.value)
   }
 

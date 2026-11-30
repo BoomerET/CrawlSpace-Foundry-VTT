@@ -91,8 +91,9 @@ export function createEffectDataModel() {
       const item = effect?.parent?.documentName === 'Item' ? effect.parent : null
       if (!item) return ''
       // A race's or class's benefit rules work from that benefit's ability (build-drop.ts buildAbilities), never
-      // from the race or class itself, where a choice's {choice} is still unfilled.
-      if (['race', 'class'].includes(item.type) && String(effect.flags?.crawlspace?.benefit ?? '').trim()) return 'benefit'
+      // from the race or class itself, where a choice's {choice} is still unfilled (applying the race or class fills
+      // its own choices and drops the choice).
+      if (['race', 'class'].includes(item.type) && (String(effect.flags?.crawlspace?.benefit ?? '').trim() || effect.flags?.crawlspace?.choice)) return 'benefit'
       if (actorTurnedOff(effect)) return 'off'
       // Broken gear does nothing until it is repaired.
       if (item.system?.broken) return 'broken'

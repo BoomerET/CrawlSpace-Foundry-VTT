@@ -192,7 +192,7 @@ export async function adoptForm(actor: any, key: string, uuid: string) {
   // The form's own effects (its Build effect: stat bonuses, skill ranks, DR...), less what stays behind.
   // A benefit's own rules go with its ability below.
   const effects = form.effects
-    .filter((effect: any) => effect.transfer !== false && !benefitOf(effect))
+    .filter((effect: any) => effect.transfer !== false && !benefitOf(effect) && !effect.flags?.crawlspace?.choice)
     .map((effect: any) => {
       const data = effect.toObject()
       delete data._id

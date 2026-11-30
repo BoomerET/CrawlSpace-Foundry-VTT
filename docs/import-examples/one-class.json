@@ -1,0 +1,48 @@
+{
+  "crawlspaceImport": 1,
+  "source": "Import Examples",
+  "entries": [
+    {
+      "type": "class",
+      "name": "Arena Showboat",
+      "description": "You fight for the crowd, and the crowd loves you for it.",
+      "classTypes": "Barbarian, Bard",
+      "earthClass": false,
+      "stats": { "str": 2, "cha": 2 },
+      "skills": [{ "name": "Performance", "ranks": 2 }],
+      "benefits": [
+        {
+          "name": "Signature Weapon",
+          "description": "+2 in a Weapon Skill of your choice.",
+          "choice": { "kind": "skill", "filter": "weapon" },
+          "rules": [{ "rule": "baseSkillRank", "target": "{choice}", "value": 2 }]
+        },
+        {
+          "name": "Bloodied Showboat",
+          "description": "Your melee attacks deal extra damage equal to the Health Bar slots you have lost.",
+          "rules": [{ "rule": "damageBonus", "value": "@slotsLost", "scope": "melee" }]
+        },
+        {
+          "name": "Crowd Favorite",
+          "description": "Once per combat, after you kill an enemy, roll Performance. On an Amazing Success or better, gain 1 Popularity.",
+          "rules": [
+            { "rule": "rollCheck", "when": "kill", "limit": "combat", "skill": "Performance", "atLeast": "amazing", "award": "popularity", "amount": 1 }
+          ]
+        },
+        {
+          "name": "No Limits",
+          "description": "Choose a Weapon Skill. It can be raised to Rank 20.",
+          "choice": { "kind": "skill", "filter": "weapon" },
+          "rules": [{ "rule": "rankCap", "target": "{choice}", "value": 20 }]
+        }
+      ],
+      "detriments": [
+        {
+          "name": "Glory Hound",
+          "description": "Disadvantage on Stealth Checks. The crowd has to see you.",
+          "rules": [{ "rule": "rollMode", "kind": "checkMode", "target": "Stealth", "value": "disadvantage" }]
+        }
+      ]
+    }
+  ]
+}

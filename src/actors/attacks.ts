@@ -214,7 +214,8 @@ export function resolveAttack(actor: any, row: AttackRow): AttackSource & { toHi
     modifiers,
     toHit: modifiers.filter((modifier) => modifier.enabled !== false).reduce((total, modifier) => total + (Number(modifier.value) || 0), 0),
     // The ammunition spent counts too: its roll triggers fire for attacks with it.
-    sources: [...(weapon ? ['Weapon'] : []), row.name, ...(source ? [source.name] : []), ...(skill ? [skill.name] : []), ...(ammunition ? [ammunition.name] : []), ...(row.id === UNARMED_ID ? ['Unarmed'] : [])],
+    // "Melee" or "Ranged" too, for rules about one kind of attack ("killed with a melee weapon").
+    sources: [...(weapon ? ['Weapon'] : []), ...(spell ? [] : [ranged ? 'Ranged' : 'Melee']), row.name, ...(source ? [source.name] : []), ...(skill ? [skill.name] : []), ...(ammunition ? [ammunition.name] : []), ...(row.id === UNARMED_ID ? ['Unarmed'] : [])],
     ranged,
     skills: skill ? [{ name: skill.name, rank: Number(skill.system?.rank?.total) || 0 }] : [],
     // The weapon, spell or consumable used (or the skill for an unarmed attack): animation modules key on its name.

@@ -7,8 +7,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { convertRow, stableId } from '../src/import/convert.ts'
+import { buildEffect, convertRow, stableId } from '../src/import/convert.ts'
 import { isRangedAttackText } from '../src/rules/damage-effects.ts'
+import { overrideRuleEffects } from '../src/import/homebrew-format.ts'
 import { ROOT, COLLECTION_FOR, ITEM_TYPE_LABELS, assertPacksClosed, compile, foldersFor, keyify, loadCrawlSpaceEnv, readContent, stamp, writeSource } from './lib.mjs'
 
 const MODULE_ID = 'crawlspace-content'
@@ -101,6 +102,8 @@ for (const skill of byPack.skills) {
 // file named by CONTENT_OVERRIDES: { "<pack>": { "<document name>": { fields merged into it } } }. It holds book
 // numbers, so it lives in the private game modules repository, which sets it when it builds this module. A key ending in
 // "+" adds to a list instead of replacing it ("effects+": an effect beside the document's own), with stable ids.
+// "benefitRules" gives a race's or class's benefits their rules and choices, in the import format's short form, and
+// "dropGrants" removes skill and spell grants the database misread.
 if (process.env.CONTENT_OVERRIDES) {
   const overrides = JSON.parse(fs.readFileSync(process.env.CONTENT_OVERRIDES, 'utf8'))
   const merge = (target, patch, seed = '') => {
@@ -116,10 +119,31 @@ if (process.env.CONTENT_OVERRIDES) {
   const plainName = (name) => String(name).replace(/[‘’]/g, "'").trim().toLowerCase()
   let applied = 0
   for (const [pack, entries] of Object.entries(overrides)) {
-    for (const [name, patch] of Object.entries(entries)) {
+    for (const [name, { benefitRules, dropGrants, ...patch }] of Object.entries(entries)) {
       const docs = (byPack[pack] ?? []).filter((doc) => plainName(doc.name) === plainName(name))
       if (!docs.length) console.warn(`CONTENT_OVERRIDES: no ${name} in ${pack}`)
       for (const doc of docs) merge(doc, patch, `${pack}-${doc.name}`)
+      // Skill or spell grants the database misread ("+3 Rapier or Longsword Skill" as one skill): drop them, and
+      // rebuild the Build effect without them. A choice in benefitRules gives the ranks instead.
+      for (const doc of dropGrants ? docs : []) {
+        const drop = new Set(dropGrants.map(plainName))
+        for (const key of ['skillBonuses', 'spellBonuses']) doc.system[key] = (doc.system[key] ?? []).filter((entry) => !drop.has(plainName(entry.name)))
+        const index = (doc.effects ?? []).findIndex((effect) => effect.flags?.crawlspace?.build)
+        const rebuilt = buildEffect(doc.name, doc.img, doc.system)
+        if (index >= 0) doc.effects[index] = rebuilt ? { ...rebuilt, _id: doc.effects[index]._id } : null
+        doc.effects = (doc.effects ?? []).filter(Boolean)
+      }
+      // A race's or class's benefit rules, written as in the import format (docs/import-format.md).
+      for (const doc of benefitRules ? docs : []) {
+        // Keyed by the benefit's name as the database spells it (curly quotes and all), so the ability finds them.
+        const named = new Map([...(doc.system?.benefits ?? []), ...(doc.system?.detriments ?? [])].map((entry) => [plainName(entry.name), String(entry.name).trim()]))
+        const rules = {}
+        for (const [benefit, value] of Object.entries(benefitRules)) {
+          if (benefit && !named.has(plainName(benefit))) console.warn(`CONTENT_OVERRIDES: ${doc.name} has no benefit named ${benefit}`)
+          rules[benefit ? (named.get(plainName(benefit)) ?? benefit) : ''] = value
+        }
+        doc.effects = [...(doc.effects ?? []), ...overrideRuleEffects(doc, rules)]
+      }
       applied += docs.length
     }
   }

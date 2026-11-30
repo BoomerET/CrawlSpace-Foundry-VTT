@@ -13,11 +13,12 @@ export function missingGrantedSkills(actor: any): string[] {
     if (!effect.active) continue
     for (const change of effect.system?.changes ?? []) {
       if (!['crawlspace.skillRank', 'crawlspace.baseSkillRank'].includes(change.type)) continue
-      for (const name of String(change.key ?? '').split(',').map((name) => name.trim()).filter(Boolean)) names.set(nameKey(name), name)
+      // A choice not yet made ({choice}) names no skill.
+      for (const name of String(change.key ?? '').split(/,(?![^()]*\))/).map((name) => name.trim()).filter((name) => name && !name.includes('{'))) names.set(nameKey(name), name)
     }
   }
   return [...new Set([...Object.keys(base), ...Object.keys(enhanced)])]
-    .filter((key) => key && !owned.has(key) && (Number(base[key]) || 0) + (Number(enhanced[key]) || 0) > 0)
+    .filter((key) => key && !key.includes('{') && !owned.has(key) && (Number(base[key]) || 0) + (Number(enhanced[key]) || 0) > 0)
     .map((key) => names.get(key) ?? key)
 }
 

@@ -3,12 +3,12 @@
  * fields (Stat bonus: stat + value, Skill Rank: skill + value...), with a JSON editor for anything else.
  * Used by every item sheet's Effects tab and by the effect sheet, so all effects edit the same way.
  */
-import { lossScope } from '../rules/mod-loss'
-import { DAMAGE_TYPES, STATS, STAT_KEYS, statKeyFromCode } from '../config'
-import { DEBUFFS } from '../rules/debuffs'
-import { CUSTOM_CHANGE_TYPES } from './mapping'
-import { TRIGGER_GROUPS, TRIGGER_LIMITS, unwrapTriggered, wrapTriggered } from './trigger-events'
-import { formConfig } from '../rules/forms'
+import { lossScope } from '../rules/mod-loss.ts'
+import { DAMAGE_TYPES, STATS, STAT_KEYS, statKeyFromCode } from '../config.ts'
+import { DEBUFFS } from '../rules/debuffs.ts'
+import { CUSTOM_CHANGE_TYPES } from './mapping.ts'
+import { TRIGGER_GROUPS, TRIGGER_LIMITS, unwrapTriggered, wrapTriggered } from './trigger-events.ts'
+import { formConfig } from '../rules/forms.ts'
 
 /**
  * Field kinds. Besides plain text and numbers: selects (stat, damageType, debuff, rollKind, rollValue, changeType,
@@ -209,7 +209,7 @@ const SPLIT_SPECIALS: RuleType[] = [
 ]
 
 /** Rules that only make sense with a trigger. */
-const ALWAYS_TRIGGERED: Record<string, string> = { applyCondition: 'rollAmazing', note: 'hitCrit', rollCheck: 'kill', reward: 'kill' }
+export const ALWAYS_TRIGGERED: Record<string, string> = { applyCondition: 'rollAmazing', note: 'hitCrit', rollCheck: 'kill', reward: 'kill' }
 
 /** Rule categories, in the order the New Rule list shows them. */
 const CATEGORIES: { id: string; rules: string[] }[] = [

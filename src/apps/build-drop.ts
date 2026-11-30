@@ -124,9 +124,21 @@ export function buildAbilities(item: any, picks: BenefitPicks = {}) {
     })
 }
 
+/** A race's or class's own effect with a choice, with the pick in its rules (null when nothing was picked). */
+function ownChoiceResolved(effect: any, picks: BenefitPicks) {
+  if (!readChoice(effect.flags?.crawlspace?.choice)) return effect
+  const chosen = picks[effect._id] ?? []
+  if (!chosen.length) return null
+  const data = foundry.utils.deepClone(effect)
+  data.system = { ...data.system, changes: applyChoice(data.system?.changes ?? [], chosen) }
+  data.flags.crawlspace.chosen = chosen
+  delete data.flags.crawlspace.choice
+  return data
+}
+
 const esc = (text: unknown) => foundry.utils.escapeHTML(String(text ?? ''))
 
-type KnownEntry = { name: string; isAttack?: boolean; ranged?: boolean; crafting?: boolean; types?: string[]; healing?: boolean }
+type KnownEntry = { name: string; isAttack?: boolean; ranged?: boolean; crafting?: boolean; types?: string[]; healing?: boolean; stat?: string; passive?: boolean }
 
 /** Every skill or spell by name, from the crawler, the world and the Item compendia: whether it attacks, ranged. */
 async function knownEntries(actor: any, type: 'skill' | 'spell') {
@@ -139,13 +151,15 @@ async function knownEntries(actor: any, type: 'skill' | 'spell') {
       ranged: isRangedAttackText(entry.system?.description),
       crafting: crafting.has(String(entry.name).toLowerCase()),
       types: entry.system?.damage?.types ?? [],
-      healing: !!entry.system?.healing?.formula,
+      healing: !!entry.system?.healing?.formula || !!entry.system?.damage?.healing,
+      stat: String(entry.system?.stat ?? ''),
+      passive: String(entry.system?.checkType ?? '').toLowerCase() === 'passive',
     })
   for (const item of actor?.items ?? []) if (item.type === type) add(item)
   for (const item of game.items ?? []) if (item.type === type) add(item)
   for (const pack of game.packs ?? []) {
     if (pack.documentName !== 'Item') continue
-    const index = await pack.getIndex({ fields: ['system.isAttack', 'system.description', 'system.damage.types', 'system.healing.formula'] })
+    const index = await pack.getIndex({ fields: ['system.isAttack', 'system.description', 'system.damage', 'system.healing.formula', 'system.stat', 'system.checkType'] })
     for (const entry of index) if (entry.type === type) add(entry)
   }
   return found
@@ -159,7 +173,9 @@ async function choiceOptions(actor: any, choice: BenefitChoice) {
     case 'spell': {
       const filter = String(choice.filter ?? '').toLowerCase()
       const spells = (await knownEntries(actor, 'spell')).filter(
-        (spell) => !filter || (filter === 'heal' ? spell.healing : (spell.types ?? []).some((type: string) => type.toLowerCase() === filter)),
+        (spell) =>
+          !filter ||
+          (filter === 'heal' ? spell.healing : filter === 'passive' ? spell.passive : (spell.types ?? []).some((type: string) => type.toLowerCase() === filter)),
       )
       return narrow(choice, [...new Set(spells.map((spell) => spell.name))])
     }
@@ -250,6 +266,30 @@ export async function grantedSkills(actor: any, item: any) {
 }
 
 /**
+ * Spells the crawler picked ranks in ("+2 in a Spell of your choice") that they don't know yet, from the compendium.
+ * (Skills given ranks are added by granted-skills.ts; spells need learning, so only a race's or class's pick adds one.)
+ */
+async function chosenSpells(actor: any, item: any, docs: any[], picks: BenefitPicks) {
+  if (!Object.keys(picks).length) return []
+  const names = new Set<string>()
+  for (const doc of docs)
+    for (const effect of doc.effects ?? [])
+      if (effect.flags?.crawlspace?.chosen)
+        for (const change of effect.system?.changes ?? [])
+          if (['crawlspace.baseSpellRank', 'crawlspace.spellRank'].includes(change.type)) for (const name of String(change.key).split(/,(?![^()]*\))/)) if (name.trim()) names.add(name.trim())
+  const out: any[] = []
+  for (const name of names) {
+    if (actor.items.some((owned: any) => owned.type === 'spell' && owned.name.toLowerCase() === name.toLowerCase())) continue
+    const source = await findCompendiumEntry('spell', name)
+    const data: any = source ? game.items.fromCompendium(source) : { name, type: 'spell', system: {} }
+    foundry.utils.setProperty(data, 'system.rank.value', 0)
+    foundry.utils.setProperty(data, 'flags.crawlspace.grantedBy', item.name)
+    out.push(data)
+  }
+  return out
+}
+
+/**
  * A race or class dropped from a compendium or the sidebar: it replaces the crawler's current one (and the
  * abilities that came with it), fills the field, and adds its abilities.
  */
@@ -276,8 +316,9 @@ export async function applyBuildItem(actor: any, item: any) {
     await actor.deleteEmbeddedDocuments('Item', [...current, ...granted].map((owned: any) => owned.id))
   }
   const data = game.items.fromCompendium(item)
-  // A benefit's rules go on its ability, not on the race or class as well.
-  data.effects = (data.effects ?? []).filter((effect: any) => !benefitOf(effect))
+  // A benefit's rules go on its ability, not on the race or class as well. Its own rules with a choice ("+3 Rapier
+  // or Longsword Skill") take the pick and keep it, so they apply.
+  data.effects = (data.effects ?? []).filter((effect: any) => !benefitOf(effect)).map((effect: any) => ownChoiceResolved(effect, picks)).filter(Boolean)
   // An ability the crawler already has under this name stays (one written by hand, or this race's own); the same
   // name from another race or class (both have Break the Skill Ceiling) is a different ability with its own rules.
   const owned = new Set(
@@ -286,7 +327,7 @@ export async function applyBuildItem(actor: any, item: any) {
       .map((entry: any) => entry.name.toLowerCase()),
   )
   const abilities = buildAbilities(item, picks).filter((ability) => !owned.has(ability.name.toLowerCase()))
-  const skills = await grantedSkills(actor, item)
+  const skills = [...(await grantedSkills(actor, item)), ...(await chosenSpells(actor, item, [data, ...abilities], picks))]
   const created = await actor.createEmbeddedDocuments('Item', [data, ...abilities, ...skills])
   await actor.update({ [field]: item.name })
   ui.notifications.info(game.i18n.format('CRAWLSPACE.Build.Added', { name: item.name, count: abilities.length, skills: skills.length }))
