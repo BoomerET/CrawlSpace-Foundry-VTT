@@ -160,7 +160,7 @@ import.
 
 | Rule | Fields | Example |
 | --- | --- | --- |
-| `statBonus` | `stat`, `value` | `{ "rule": "statBonus", "stat": "STR", "value": 2 }` |
+| `statBonus` | `stat`, `value` | `{ "rule": "statBonus", "stat": "STR", "value": 2 }`. With a stat choice, `"stat": "{choice}"`. |
 | `baseStatBonus` | `stat`, `value` | The stat's base value (what a race or class adds). |
 | `statModifier` | `stat`, `value` | The stat's modifier. |
 | `statPercent` | `stat`, `value` | A percentage of the stat. |

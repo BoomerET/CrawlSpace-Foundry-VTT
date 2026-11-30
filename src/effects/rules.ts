@@ -10,6 +10,9 @@ import { CUSTOM_CHANGE_TYPES } from './mapping.ts'
 import { TRIGGER_GROUPS, TRIGGER_LIMITS, unwrapTriggered, wrapTriggered } from './trigger-events.ts'
 import { formConfig } from '../rules/forms.ts'
 
+/** Where a race's or class's choice goes (benefit-rules.ts CHOICE_TOKEN). */
+const CHOICE = '{choice}'
+
 /**
  * Field kinds. Besides plain text and numbers: selects (stat, damageType, debuff, rollKind, rollValue, changeType,
  * shieldScope, special), named items (skill, spell, skillOrSpell: pick from a list, drop an Item, or open the
@@ -88,9 +91,10 @@ const statRule = (id: string, field: string): RuleType => ({
   id,
   label: `CRAWLSPACE.Rules.Type.${id}`,
   fields: [F.stat, F.value],
-  match: (c) => c.type === 'add' && new RegExp(`^system\\.attributes\\.(${STAT_KEYS.join('|')})\\.${field}$`).test(c.key),
-  read: (c) => ({ stat: STATS[c.key.split('.')[2] as keyof typeof STATS].code, value: c.value }),
-  write: (v) => make(`system.attributes.${statKeyFromCode(v.stat) ?? 'str'}.${field}`, 'add', num(v.value)),
+  match: (c) => c.type === 'add' && new RegExp(`^system\\.attributes\\.(${STAT_KEYS.join('|')}|\\{choice\\})\\.${field}$`).test(c.key),
+  read: (c) => ({ stat: STATS[c.key.split('.')[2] as keyof typeof STATS]?.code ?? CHOICE, value: c.value }),
+  // A stat picked when the race or class is applied: {choice} stays in the path until then.
+  write: (v) => make(`system.attributes.${String(v.stat ?? '').includes(CHOICE) ? CHOICE : (statKeyFromCode(v.stat) ?? 'str')}.${field}`, 'add', num(v.value)),
 })
 
 /** Numeric bonus on one path, e.g. `system.dr.bonus`. */

@@ -19,6 +19,8 @@ test('a choice fills {choice} in keys and JSON values, once per pick', () => {
   // A quote in a pick stays valid JSON.
   assert.equal(JSON.parse(applyChoice([changes[1]], ['Wrasslin"'])[0].value).target, 'Wrasslin"')
   assert.equal(applyChoice(changes, []), changes)
+  // A stat pick fills a stat path with the stat's key.
+  assert.equal(applyChoice([{ key: 'system.attributes.{choice}.value', type: 'add', value: 2 }], ['CHA'])[0].key, 'system.attributes.cha.value')
 })
 
 test('choices read safely and offer the right skills', () => {

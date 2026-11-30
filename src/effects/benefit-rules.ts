@@ -58,7 +58,9 @@ function fill(change: Record<string, any>, pick: string) {
   // Inside JSON text the pick must be escaped as a JSON string.
   const json = JSON.stringify(pick).slice(1, -1)
   const value = typeof change.value === 'string' ? (/^\s*[{[]/.test(change.value) ? change.value.split(CHOICE_TOKEN).join(json) : swap(change.value)) : change.value
-  return { ...change, key: swap(String(change.key ?? '')), value }
+  // A stat rule's path takes the stat's key: system.attributes.{choice}.value with "CHA" → system.attributes.cha.value.
+  const key = String(change.key ?? '').replace(`system.attributes.${CHOICE_TOKEN}.`, `system.attributes.${pick.toLowerCase()}.`)
+  return { ...change, key: swap(key), value }
 }
 
 /**
