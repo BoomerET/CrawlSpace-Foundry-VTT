@@ -10,7 +10,7 @@ import { debuffById } from '../rules/debuffs'
 import { CUSTOM_CHANGE_TYPES } from '../effects/mapping'
 import { noteRegen } from '../effects/regen-collector'
 import { capsMagicDamage, halvesAreaDamage, hasRegen, piercingDr, regenAdvance } from '../effects/specials'
-import { afterHit, fireEvent } from '../effects/triggers'
+import { afterHit, afterKill, fireEvent } from '../effects/triggers'
 import { combatantsOf, involvedActors, recordUndo } from './undo'
 import type { ActorUndo } from '../rules/undo-plan'
 
@@ -192,9 +192,10 @@ export class CrawlActor extends Actor {
       await this.#updateConditionShields(shields, result.conditionShields)
       const wasDying = this.statuses.has('dying')
       await this.#syncDying(before.health, health)
-      if (before.health > 0 && health <= 0) await creditKillingBlow(options.killingBlowSpell)
+      const killed = before.health > 0 && health <= 0
+      if (killed) await creditKillingBlow(options.killingBlowSpell)
       const summary = this.#describe(result, types, incoming)
-      await this.#afterDamage(result.slotsLost, !wasDying && this.statuses.has('dying'), options)
+      await this.#afterDamage(result.slotsLost, !wasDying && this.statuses.has('dying'), options, killed)
       return { message: `${this.name} lost ${result.slotsLost} health slot${result.slotsLost === 1 ? '' : 's'}. ${summary}`, snapshot: before }
     }
 
@@ -215,9 +216,10 @@ export class CrawlActor extends Actor {
     if (result.slotsLost > 0) await endConditionsOn(this, 'damaged')
     await this.#updateConditionShields(shields, result.conditionShields)
     if (result.slotsLost >= remaining) await this.#markDefeated()
-    if (remaining > 0 && result.slotsLost >= remaining) await creditKillingBlow(options.killingBlowSpell)
+    const killed = remaining > 0 && result.slotsLost >= remaining
+    if (killed) await creditKillingBlow(options.killingBlowSpell)
     const summary = this.#describe(result, types, incoming)
-    await this.#afterDamage(result.slotsLost, false, options)
+    await this.#afterDamage(result.slotsLost, false, options, killed)
     return { message: `${this.name} lost ${result.slotsLost} health slot${result.slotsLost === 1 ? '' : 's'}. ${summary}`, snapshot: before }
   }
 
@@ -300,12 +302,13 @@ export class CrawlActor extends Actor {
     }
   }
 
-  /** Triggered rules: the hit's "after" half, Damaged, and Dying. */
-  async #afterDamage(slotsLost: number, nowDying: boolean, options: DamageOptions) {
+  /** Triggered rules: the hit's "after" half, Damaged, Dying, and the attacker's Kill. */
+  async #afterDamage(slotsLost: number, nowDying: boolean, options: DamageOptions, killed = false) {
     try {
       await afterHit(this, options)
       if (slotsLost > 0) await fireEvent(this, 'damaged')
       if (nowDying) await fireEvent(this, 'dying')
+      if (killed) await afterKill(this, options)
     } catch (error) {
       console.error('CrawlSpace | triggers', error)
     }

@@ -29,6 +29,6 @@ test("a weapon's roll triggers only count for its own attacks", () => {
 test('wrap and unwrap a triggered rule', () => {
   const wrapped = wrapTriggered({ key: 'shield', type: 'crawlspace.special', value: '{"value":"3"}' }, 'hitCrit', 'after')
   assert.equal(wrapped.type, 'crawlspace.triggered')
-  assert.deepEqual(unwrapTriggered(wrapped), { when: 'hitCrit', timing: 'after', change: { key: 'shield', type: 'crawlspace.special', value: '{"value":"3"}' } })
+  assert.deepEqual(unwrapTriggered(wrapped), { when: 'hitCrit', timing: 'after', limit: '', uses: 1, with: '', change: { key: 'shield', type: 'crawlspace.special', value: '{"value":"3"}' } })
   assert.equal(unwrapTriggered({ type: 'add', value: 1 }), null)
 })

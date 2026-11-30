@@ -4,7 +4,7 @@
  * named for it that carries the form's effects (less what the rule leaves behind), its benefits as abilities, and
  * its skills; ending it takes them away again. Everything a form gave is flagged with the rule it came from.
  */
-import { buildAbilities, grantedSkills } from '../apps/build-drop'
+import { benefitOf, buildAbilities, chooseBenefits, grantedSkills } from '../apps/build-drop'
 import { specialsOf } from '../effects/specials'
 import { formChanges, formConfig, formKey, keepsRanks, partKept, pickRandom, poolAt, suggestForm, type FormConfig, type FormPart } from '../rules/forms'
 import { hasTodo } from '../rules/todo'
@@ -190,8 +190,9 @@ export async function adoptForm(actor: any, key: string, uuid: string) {
   if (config.skills !== 'no') note(t('Skills'), config.skills, skillRoll, keepSkills)
 
   // The form's own effects (its Build effect: stat bonuses, skill ranks, DR...), less what stays behind.
+  // A benefit's own rules go with its ability below.
   const effects = form.effects
-    .filter((effect: any) => effect.transfer !== false)
+    .filter((effect: any) => effect.transfer !== false && !benefitOf(effect))
     .map((effect: any) => {
       const data = effect.toObject()
       delete data._id
@@ -209,7 +210,9 @@ export async function adoptForm(actor: any, key: string, uuid: string) {
       flags: { crawlspace: { adoptedBy: key, adoptedForm: form.name } },
     },
   ]
-  for (const ability of buildAbilities(form)) {
+  // Benefits with a choice ask for it; cancelling only leaves those benefits without their rules.
+  const picks = config.abilities === 'no' ? {} : ((await chooseBenefits(actor, form)) ?? {})
+  for (const ability of buildAbilities(form, picks)) {
     if (actor.items.some((owned: any) => owned.type === 'ability' && owned.name.toLowerCase() === ability.name.toLowerCase())) continue
     const rolled = await rollPart(config.abilities, config.roll)
     const kept = partKept(config.abilities, rolled, config.need)

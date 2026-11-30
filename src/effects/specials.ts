@@ -37,11 +37,19 @@ const names = (target: unknown) =>
 export const specialsOf = (actor: any, type: string): Special[] =>
   (actor?.system?.specials ?? []).filter((special: Special) => special.type === type)
 
-/** `Weapon` matches any weapon attack, and other targets match the skill or spell the attack uses. */
-function damageModifierApplies(special: Special, sources: string[], weapon: boolean, kind: DamageKind) {
+/**
+ * `Weapon` matches any weapon attack, and other targets match the skill or spell the attack uses. The melee and
+ * ranged scopes take any attack of that kind that isn't a spell (Rage: your melee attacks), narrowed to the named
+ * skills or weapons when the rule names any.
+ */
+function damageModifierApplies(special: Special, sources: string[], weapon: boolean, kind: DamageKind, ranged?: boolean) {
   const list = names(special.target)
   const lowered = sources.map((source) => source.toLowerCase())
   if (special.damageScope === 'weapon') return weapon
+  if (special.damageScope === 'melee' || special.damageScope === 'ranged') {
+    if (kind === 'spell' || ranged === undefined || ranged !== (special.damageScope === 'ranged')) return false
+    return !list.length || lowered.some((source) => list.includes(source))
+  }
   if (special.damageScope) {
     const named = lowered.some((source) => list.includes(source))
     return list.length ? named : kind === (special.damageScope === 'skills' ? 'skill' : 'spell')
@@ -60,9 +68,9 @@ const ownerRank = (actor: any, special: Special, attackRank: number) => {
 }
 
 /** Damage Modifier bonuses that cover an attack. Stacks multiply a condition's bonus. */
-export function damageBonuses(actor: any, sources: string[], weapon: boolean, kind: DamageKind, attackRank = 0): DamageBonus[] {
+export function damageBonuses(actor: any, sources: string[], weapon: boolean, kind: DamageKind, attackRank = 0, ranged?: boolean): DamageBonus[] {
   return specialsOf(actor, 'damageBonus')
-    .filter((special) => String(special.value ?? '').trim() && damageModifierApplies(special, sources, weapon, kind))
+    .filter((special) => String(special.value ?? '').trim() && damageModifierApplies(special, sources, weapon, kind, ranged))
     .map((special) => {
       const formula = resolveFormulaTokens(String(special.value), { rank: ownerRank(actor, special, attackRank) }).replace(/^\+/, '')
       const stacks = Math.max(1, Number(special.stacks) || 1)
@@ -74,11 +82,11 @@ export function damageBonuses(actor: any, sources: string[], weapon: boolean, ki
  * An attack ignores DR when an Armor Piercing effect sits on the weapon, skill or spell it uses, or when a
  * Damage Modifier that covers it is marked Armor Piercing (rollDamage.ts attackArmorPiercing).
  */
-export function piercesArmor(actor: any, itemIds: string[], sources: string[], weapon: boolean, kind: DamageKind) {
+export function piercesArmor(actor: any, itemIds: string[], sources: string[], weapon: boolean, kind: DamageKind, ranged?: boolean) {
   return (actor?.system?.specials ?? []).some(
     (special: Special) =>
       (special.type === 'armorPiercing' && !!special.itemId && itemIds.includes(special.itemId)) ||
-      (special.type === 'damageBonus' && special.armorPiercing === true && damageModifierApplies(special, sources, weapon, kind)),
+      (special.type === 'damageBonus' && special.armorPiercing === true && damageModifierApplies(special, sources, weapon, kind, ranged)),
   )
 }
 

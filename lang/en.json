@@ -347,6 +347,7 @@
       "FromBuild": "From race, class & background",
       "FromAchievements": "From achievements",
       "Suppressed": {
+        "benefit": "On its ability",
         "expired": "Expired",
         "broken": "Broken",
         "unequipped": "Not equipped",
@@ -1398,7 +1399,12 @@
         "stacks": "Stacks",
         "text": "Text",
         "when": "When",
-        "timing": "Timing"
+        "timing": "Timing",
+        "atLeast": "On this result or better",
+        "award": "Reward",
+        "limit": "Limit",
+        "uses": "Uses per limit",
+        "with": "Only attacks with"
       },
       "RollKind": {
         "attackMode": "Attack rolls",
@@ -1445,7 +1451,9 @@
         "regenPerRound": "Health Regeneration",
         "rankCap": "Rank Cap",
         "applyCondition": "Apply Condition",
-        "note": "Note"
+        "note": "Note",
+        "rollCheck": "Roll Check for a Reward",
+        "reward": "Reward"
       },
       "LossScope": {
         "all": "Everything",
@@ -1511,7 +1519,8 @@
         "damaged": "You take health slot damage",
         "healed": "You are healed",
         "dying": "You start Dying",
-        "cleanUp": "Each Clean Up"
+        "cleanUp": "Each Clean Up",
+        "kill": "You kill a foe"
       },
       "Timing": {
         "before": "Before it resolves (at the roll)",
@@ -1525,12 +1534,38 @@
         "named": "Named attacks only",
         "weapon": "Weapon attacks",
         "skills": "Skill attacks",
-        "spells": "Spell attacks"
+        "spells": "Spell attacks",
+        "melee": "Melee attacks",
+        "ranged": "Ranged attacks"
       },
       "MagicKind": {
         "any": "Skills and spells",
         "Skills": "Skills",
         "Spells": "Spells"
+      },
+      "CheckTier": {
+        "success": "Success",
+        "amazing": "Amazing Success",
+        "critical": "Critical Success"
+      },
+      "RewardKind": {
+        "popularity": "Popularity",
+        "gold": "Gold",
+        "aiFavor": "AI Favor",
+        "heal": "Heal Health Bar slots"
+      },
+      "Reward": {
+        "popularity": "+{amount} Popularity",
+        "gold": "+{amount} gold",
+        "aiFavor": "+{amount} AI Favor",
+        "heal": "healed {amount} Health Bar slot(s)"
+      },
+      "Limit": {
+        "none": "No limit",
+        "round": "Once per round",
+        "combat": "Once per combat",
+        "day": "Once per day",
+        "floor": "Once per floor"
       }
     },
     "Table": {
@@ -1969,6 +2004,22 @@
       "Lasts": { "revert": "Until changed back", "floor": "Until the next floor" }
     },
     "Build": {
+      "WholeBuild": "The whole race or class",
+      "Benefit": "Benefit",
+      "BenefitHint": "The benefit these rules belong to. Applying the race or class puts them on that benefit's ability.",
+      "Choice": "Choice",
+      "ChoiceHint": "Ask the crawler to pick when the race or class is applied. Write {choice} in a rule where the pick goes.",
+      "ChoiceFilter": "Narrow to",
+      "ChoiceFilterHint": "Skills: weapon, melee, ranged or crafting. Spells: heal or a damage type. Blank for any.",
+      "ChoiceOptions": "Only these",
+      "ChoiceOptionsHint": "Comma-separated names to pick from, instead of the whole list.",
+      "ChoiceCount": "Picks",
+      "ChoicePrompt": "Question",
+      "ChoiceKind": { "skill": "A skill", "spell": "A spell", "stat": "A stat", "damageType": "A damage type", "option": "One of a list" },
+      "Chosen": "Chosen",
+      "ChoicesTitle": "{name}: your choices",
+      "ChoicesHint": "Some of these benefits let you choose. Pick each one; the rules use your picks.",
+      "TakeChoices": "Take these",
       "Points": "Build points",
       "Base": "Base",
       "Detriments": "Detriments",

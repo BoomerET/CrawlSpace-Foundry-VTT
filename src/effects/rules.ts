@@ -7,7 +7,7 @@ import { lossScope } from '../rules/mod-loss'
 import { DAMAGE_TYPES, STATS, STAT_KEYS, statKeyFromCode } from '../config'
 import { DEBUFFS } from '../rules/debuffs'
 import { CUSTOM_CHANGE_TYPES } from './mapping'
-import { TRIGGER_GROUPS, unwrapTriggered, wrapTriggered } from './trigger-events'
+import { TRIGGER_GROUPS, TRIGGER_LIMITS, unwrapTriggered, wrapTriggered } from './trigger-events'
 import { formConfig } from '../rules/forms'
 
 /**
@@ -48,6 +48,9 @@ type Field = {
     | 'formPool'
     | 'formPart'
     | 'formLasts'
+    | 'checkTier'
+    | 'rewardKind'
+    | 'limit'
 }
 type Values = Record<string, any>
 type Change = { key: string; type: string; value: any; phase?: string; priority?: number | null }
@@ -186,12 +189,27 @@ const SPLIT_SPECIALS: RuleType[] = [
     (d) => ({ ...formConfig(d) }),
     (v) => ({ target: '', value: '', ...formConfig(v) }),
   ),
+  // Always triggered: roll a skill as an Unopposed Check, and on the result named or better give a reward
+  // (Gladiator: after a kill, Performance; Amazing Success or better gives +1 Popularity).
+  specialRule(
+    'rollCheck',
+    [field('skill', 'skillOrSpell', 'skillOrSpell'), field('atLeast', 'atLeast', 'checkTier'), field('award', 'award', 'rewardKind'), field('amount', 'amount', 'text')],
+    (d) => ({ skill: d.skill ?? '', atLeast: d.atLeast || 'success', award: d.award || 'popularity', amount: d.amount ?? '1' }),
+    (v) => ({ skill: String(v.skill ?? '').trim(), atLeast: v.atLeast || 'success', award: v.award || 'popularity', amount: String(v.amount ?? '1').trim() || '1' }),
+  ),
+  // Always triggered: Popularity, gold, AI Favor or healing, outright (gold equal to the floor per kill: amount F).
+  specialRule(
+    'reward',
+    [field('award', 'award', 'rewardKind'), field('amount', 'amount', 'text')],
+    (d) => ({ award: d.award || 'popularity', amount: d.amount ?? '1' }),
+    (v) => ({ award: v.award || 'popularity', amount: String(v.amount ?? '1').trim() || '1' }),
+  ),
   // Always triggered: its text goes on the chat card.
   specialRule('note', [field('text', 'text', 'textarea')], (d) => ({ text: d.text ?? '' }), (v) => ({ text: String(v.text ?? '') })),
 ]
 
 /** Rules that only make sense with a trigger. */
-const ALWAYS_TRIGGERED: Record<string, string> = { applyCondition: 'rollAmazing', note: 'hitCrit' }
+const ALWAYS_TRIGGERED: Record<string, string> = { applyCondition: 'rollAmazing', note: 'hitCrit', rollCheck: 'kill', reward: 'kill' }
 
 /** Rule categories, in the order the New Rule list shows them. */
 const CATEGORIES: { id: string; rules: string[] }[] = [
@@ -201,7 +219,7 @@ const CATEGORIES: { id: string; rules: string[] }[] = [
   { id: 'damageResponse', rules: ['dr', 'resistance', 'vulnerability', 'immunity', 'conditionImmunity', 'magicDamageCap', 'areaDamageHalf'] },
   { id: 'health', rules: ['healthBonus', 'conditionShield', 'regenPerRound'] },
   { id: 'mana', rules: ['mana', 'manaPerRound'] },
-  { id: 'special', rules: ['applyCondition', 'note', 'adoptForm', 'hotlist', 'extraActions', 'cleanupDamage', 'lightOrb', 'raiseMinion', 'custom'] },
+  { id: 'special', rules: ['applyCondition', 'rollCheck', 'reward', 'note', 'adoptForm', 'hotlist', 'extraActions', 'cleanupDamage', 'lightOrb', 'raiseMinion', 'custom'] },
 ]
 
 export const RULE_TYPES: RuleType[] = [
@@ -376,6 +394,8 @@ function defaults(rule: RuleType): Values {
   if (rule.id === 'special') values.special = 'damageBonus'
   if (rule.id === 'applyCondition') Object.assign(values, { condition: DEBUFFS[0]?.name ?? '', stacks: 1, target: 'other' })
   if (rule.id === 'damageBonus') Object.assign(values, { target: 'Weapon', value: '1', pierce: 'no' })
+  if (rule.id === 'rollCheck') Object.assign(values, { skill: '', atLeast: 'amazing', award: 'popularity', amount: '1' })
+  if (rule.id === 'reward') Object.assign(values, { award: 'popularity', amount: '1' })
   if (rule.id === 'rankCap') values.value = 20
   if (rule.id === 'manaPerRound' || rule.id === 'regenPerRound') Object.assign(values, { value: '1', interval: '1 round' })
   if (rule.id === 'conditionShield') Object.assign(values, { slots: '1', perSlot: '10', scope: 'all' })
@@ -400,13 +420,16 @@ const OPTIONS: Record<string, () => { value: string; label: string }[]> = {
   shieldScope: () => ['all', 'nonMagic'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.ShieldScope.${value}`) })),
   timing: () => ['before', 'after'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.Timing.${value}`) })),
   applyTarget: () => ['self', 'other'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.ApplyTarget.${value}`) })),
-  damageScope: () => ['', 'weapon', 'skills', 'spells'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.DamageScope.${value || 'named'}`) })),
+  damageScope: () => ['', 'weapon', 'melee', 'ranged', 'skills', 'spells'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.DamageScope.${value || 'named'}`) })),
   yesNo: () => ['no', 'yes'].map((value) => ({ value, label: game.i18n.localize(value === 'yes' ? 'Yes' : 'No') })),
   magicKind: () => ['', 'Skills', 'Spells'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.MagicKind.${value || 'any'}`) })),
   formKind: () => ['race', 'class'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Form.${value === 'race' ? 'Race' : 'Class'}`) })),
   formPool: () => ['library', 'random', 'any'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Form.Pool.${value}`) })),
   formPart: () => ['yes', 'no', 'roll'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Form.Part.${value}`) })),
   formLasts: () => ['revert', 'floor'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Form.Lasts.${value}`) })),
+  checkTier: () => ['success', 'amazing', 'critical'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.CheckTier.${value}`) })),
+  rewardKind: () => ['popularity', 'gold', 'aiFavor', 'heal'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.RewardKind.${value}`) })),
+  limit: () => TRIGGER_LIMITS.map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.Limit.${value || 'none'}`) })),
   statOrNone: () => [{ value: '', label: '—' }, ...Object.values(STATS).map((stat) => ({ value: stat.code, label: stat.label }))],
   changeType: () => Object.keys(CONFIG.ActiveEffect.changeTypes ?? { add: 1 }).map((value) => ({ value, label: value })),
 }
@@ -417,9 +440,22 @@ export function rulesContext(effect: any) {
   return changes.map((change, index) => {
     const triggered = unwrapTriggered(change)
     const rule = ruleTypeOf(triggered?.change ?? change)
-    const values: Values = { ...rule.read(triggered?.change ?? change), when: triggered?.when ?? 'always', timing: triggered?.timing ?? 'before' }
+    const values: Values = {
+      ...rule.read(triggered?.change ?? change),
+      when: triggered?.when ?? 'always',
+      timing: triggered?.timing ?? 'before',
+      limit: triggered?.limit ?? '',
+      uses: triggered?.uses ?? 1,
+      with: triggered?.with ?? '',
+    }
     const fields: Field[] = [...rule.fields, { name: 'when', label: 'CRAWLSPACE.Rules.Field.when', kind: 'trigger' }]
-    if (triggered) fields.push({ name: 'timing', label: 'CRAWLSPACE.Rules.Field.timing', kind: 'timing' })
+    if (triggered)
+      fields.push(
+        { name: 'timing', label: 'CRAWLSPACE.Rules.Field.timing', kind: 'timing' },
+        { name: 'limit', label: 'CRAWLSPACE.Rules.Field.limit', kind: 'limit' },
+        { name: 'uses', label: 'CRAWLSPACE.Rules.Field.uses', kind: 'number' },
+        { name: 'with', label: 'CRAWLSPACE.Rules.Field.with', kind: 'text' },
+      )
     return {
       index,
       id: rule.id,
@@ -515,7 +551,7 @@ function changeFromBlock(block: HTMLElement): Change {
     values[input.dataset.ruleField as string] = input.value
   const change = rule.write(values)
   const when = values.when && values.when !== 'always' ? String(values.when) : ALWAYS_TRIGGERED[rule.id]
-  return when ? wrapTriggered(change, when, values.timing === 'after' ? 'after' : 'before') : change
+  return when ? wrapTriggered(change, when, values.timing === 'after' ? 'after' : 'before', { limit: values.limit, uses: values.uses, with: values.with }) : change
 }
 
 async function writeChanges(effect: any, mutate: (changes: Change[]) => void) {

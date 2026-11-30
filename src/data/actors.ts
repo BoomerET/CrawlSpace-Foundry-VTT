@@ -313,6 +313,8 @@ export class CrawlerData extends CrawlActorData {
     data.level = this.details.level
     data.evade = this.evade.total
     data.dr = this.dr.total
+    // Health Bar slots lost, for formulas such as Rage's +1 damage per slot lost (@slotsLost).
+    data.slotsLost = Math.max(0, HEALTH_SLOTS - (Number(this.health.filledSlots) || 0))
     return data
   }
 }
@@ -465,7 +467,7 @@ export class MobData extends CrawlActorData {
   }
 
   getRollData() {
-    const data: Record<string, unknown> = { floor: this.floor, F: this.floor, level: this.level }
+    const data: Record<string, unknown> = { floor: this.floor, F: this.floor, level: this.level, slotsLost: Number(this.slotsLost) || 0 }
     for (const key of STAT_KEYS) {
       data[key] = this.attributes[key].total ?? 0
       data[`${key}Mod`] = this.attributes[key].mod

@@ -21,6 +21,16 @@
       {{#if onItem}}
       <label class="check"><input type="checkbox" name="transfer" {{checked source.transfer}}> {{localize "CRAWLSPACE.Effect.Transfer"}}</label>
       {{/if}}
+      {{#if benefit}}
+      <label data-tooltip="{{localize 'CRAWLSPACE.Build.BenefitHint'}}"><span>{{localize "CRAWLSPACE.Build.Benefit"}}</span><select name="flags.crawlspace.benefit">{{selectOptions benefit.benefits selected=benefit.current}}</select></label>
+      <label data-tooltip="{{localize 'CRAWLSPACE.Build.ChoiceHint'}}"><span>{{localize "CRAWLSPACE.Build.Choice"}}</span><select name="flags.crawlspace.choice.kind">{{selectOptions benefit.kinds selected=benefit.choice.kind}}</select></label>
+      {{#if benefit.choice.kind}}
+      <label data-tooltip="{{localize 'CRAWLSPACE.Build.ChoiceFilterHint'}}"><span>{{localize "CRAWLSPACE.Build.ChoiceFilter"}}</span><input type="text" name="flags.crawlspace.choice.filter" value="{{benefit.choice.filter}}"></label>
+      <label data-tooltip="{{localize 'CRAWLSPACE.Build.ChoiceOptionsHint'}}"><span>{{localize "CRAWLSPACE.Build.ChoiceOptions"}}</span><input type="text" name="flags.crawlspace.choice.options" value="{{benefit.choice.options}}"></label>
+      <label><span>{{localize "CRAWLSPACE.Build.ChoiceCount"}}</span><input type="number" name="flags.crawlspace.choice.count" value="{{benefit.choice.count}}" min="1"></label>
+      <label><span>{{localize "CRAWLSPACE.Build.ChoicePrompt"}}</span><input type="text" name="flags.crawlspace.choice.prompt" value="{{benefit.choice.prompt}}"></label>
+      {{/if}}
+      {{/if}}
     </aside>
 
     <div class="pf-main">

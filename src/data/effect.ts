@@ -85,11 +85,14 @@ export function createEffectDataModel() {
      * Why an enabled effect doesn't apply: 'expired', 'unequipped' gear, a Rank not yet reached, or 'off' when
      * the owning actor switched an item's effect off for itself (the item keeps its own on/off).
      */
-    get suppression(): '' | 'expired' | 'broken' | 'unequipped' | 'rank' | 'off' | 'cast' {
+    get suppression(): '' | 'expired' | 'broken' | 'unequipped' | 'rank' | 'off' | 'cast' | 'benefit' {
       const effect = this.parent
       if (effect?.duration?.expired) return 'expired'
       const item = effect?.parent?.documentName === 'Item' ? effect.parent : null
       if (!item) return ''
+      // A race's or class's benefit rules work from that benefit's ability (build-drop.ts buildAbilities), never
+      // from the race or class itself, where a choice's {choice} is still unfilled.
+      if (['race', 'class'].includes(item.type) && String(effect.flags?.crawlspace?.benefit ?? '').trim()) return 'benefit'
       if (actorTurnedOff(effect)) return 'off'
       // Broken gear does nothing until it is repaired.
       if (item.system?.broken) return 'broken'

@@ -35,16 +35,25 @@ export const TRIGGERS = [
   'healed',
   'dying',
   'cleanUp',
+  // Your attack or damage dropped a foe to 0 health.
+  'kill',
 ] as const
 
 export type TriggerEvent = (typeof TRIGGERS)[number]
 export type Timing = 'before' | 'after'
 
+/** How often a triggered rule may fire: no limit, or once (or `uses` times) per round, combat, day or floor. */
+export const TRIGGER_LIMITS = ['', 'round', 'combat', 'day', 'floor'] as const
+export type TriggerLimit = (typeof TRIGGER_LIMITS)[number]
+
+/** Extra settings a triggered rule can carry besides its trigger and timing. */
+export type TriggerOptions = { limit?: string; uses?: number; with?: string }
+
 /** The trigger groups, for the editor's dropdown. */
 export const TRIGGER_GROUPS: { id: string; triggers: TriggerEvent[] }[] = [
   { id: 'roll', triggers: ['rollCritSuccess', 'rollAmazing', 'rollSuccess', 'rollAnySuccess', 'rollFail', 'rollMajorFail', 'rollCritFail', 'rollAnyFail'] },
   { id: 'defense', triggers: ['targeted', 'hitAny', 'hit', 'hitAmazing', 'hitCrit', 'missAny', 'miss', 'missMajor', 'missCrit'] },
-  { id: 'other', triggers: ['damaged', 'healed', 'dying', 'cleanUp'] },
+  { id: 'other', triggers: ['kill', 'damaged', 'healed', 'dying', 'cleanUp'] },
 ]
 
 const SUCCESSES: AttackOutcome[] = ['Hit', 'Amazing hit', 'Critical hit']
@@ -95,6 +104,11 @@ export type TriggerEntry = {
   itemName: string
   itemType: string
   index: number
+  /** Fires at most `uses` times per `limit` (TRIGGER_LIMITS). */
+  limit?: string
+  uses?: number
+  /** Only for attacks made with these skills, spells or weapons (comma-separated; "Weapon" is any weapon). */
+  with?: string
 }
 
 /** Item types whose rolls are their own: their roll triggers only count for rolls made with them. */
@@ -114,10 +128,47 @@ export function matchTriggers(
   return entries.filter((entry) => {
     if (!events.includes(entry.when)) return false
     if (context.afterPhase && (entry.timing || 'before') !== context.timing) return false
+    // "When you kill a foe with a Pugilism attack": only attacks made with what the rule names.
+    const wanted = splitNames(entry.with)
+    if (wanted.length && !wanted.some((name) => sources.includes(name))) return false
     // A sword's "on an Amazing Success" is about the sword's attacks, not every check its wielder makes.
     if (entry.when.startsWith('roll') && ROLLING_ITEMS.includes(entry.itemType)) return sources.includes(entry.itemName.trim().toLowerCase())
     return true
   })
+}
+
+const splitNames = (value: unknown) =>
+  String(value ?? '')
+    .split(/[,;]/)
+    .map((name) => name.trim().toLowerCase())
+    .filter(Boolean)
+
+/**
+ * The period a limited rule's uses are counted in: the combat (and round), the in-game day, or the floor.
+ * Null when the period does not exist now (a per-combat rule outside combat has no limit to count against).
+ */
+export function limitPeriod(limit: unknown, now: { combatId?: string | null; round?: number; worldTime?: number; floor?: unknown }): string | null {
+  switch (limit) {
+    case 'round':
+      return now.combatId ? `${now.combatId}:${Math.floor(Number(now.round) || 0)}` : null
+    case 'combat':
+      return now.combatId ? String(now.combatId) : null
+    case 'day':
+      return `day:${Math.floor((Number(now.worldTime) || 0) / 86400)}`
+    case 'floor':
+      return `floor:${String(now.floor ?? '').trim()}`
+    default:
+      return null
+  }
+}
+
+/** Uses left in this period, and the record to store once one is spent. `record` is `{ period, used }`. */
+export function spendUse(record: { period?: string; used?: number } | undefined, period: string | null, uses: unknown = 1) {
+  const allowed = Math.max(1, Math.floor(Number(uses) || 1))
+  if (period === null) return { allowed: true, record }
+  const used = record?.period === period ? Math.max(0, Math.floor(Number(record.used) || 0)) : 0
+  if (used >= allowed) return { allowed: false, record }
+  return { allowed: true, record: { period, used: used + 1 } }
 }
 
 /** Read a change as a triggered rule, or null when it always applies. */
@@ -133,16 +184,25 @@ export function unwrapTriggered(change: { type: string; value: unknown }) {
   return {
     when: String(data.when || 'rollAmazing'),
     timing: (data.timing === 'after' ? 'after' : 'before') as Timing,
+    limit: (TRIGGER_LIMITS as readonly string[]).includes(data.limit) ? String(data.limit) : '',
+    uses: Math.max(1, Math.floor(Number(data.uses) || 1)),
+    with: String(data.with ?? '').trim(),
     change: { key: String(inner.key ?? ''), type: String(inner.type ?? 'add'), value: inner.value ?? '' },
   }
 }
 
-/** Wrap a rule's change so it waits for a trigger. */
-export function wrapTriggered(change: { key: string; type: string; value: unknown }, when: string, timing: Timing = 'before') {
+/** Wrap a rule's change so it waits for a trigger, optionally limited (once per combat) or narrowed to some attacks. */
+export function wrapTriggered(change: { key: string; type: string; value: unknown }, when: string, timing: Timing = 'before', options: TriggerOptions = {}) {
+  const extra: Record<string, unknown> = {}
+  if (options.limit && (TRIGGER_LIMITS as readonly string[]).includes(options.limit)) {
+    extra.limit = options.limit
+    if (Math.floor(Number(options.uses) || 1) > 1) extra.uses = Math.floor(Number(options.uses))
+  }
+  if (String(options.with ?? '').trim()) extra.with = String(options.with).trim()
   return {
     key: change.key,
     type: TRIGGERED_TYPE,
-    value: JSON.stringify({ when, timing, change: { key: change.key, type: change.type, value: change.value } }),
+    value: JSON.stringify({ when, timing, ...extra, change: { key: change.key, type: change.type, value: change.value } }),
     phase: 'initial',
   }
 }

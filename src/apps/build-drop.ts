@@ -8,6 +8,10 @@ import { effectPropertiesToActiveEffects } from '../effects/mapping'
 import { findCompendiumEntry } from '../import/fill-damage'
 import { databaseRows } from '../loot/database'
 import { builderBackgroundOptions } from '../crawlspace-shared/shared/characterBuilder'
+import { applyChoice, narrow, readChoice, skillChoices, type BenefitChoice } from '../effects/benefit-rules'
+import { isRangedAttackText } from '../rules/damage-effects'
+import { CRAFT_CATEGORIES } from '../rules/crafting'
+import { DAMAGE_TYPES, STATS } from '../config'
 import type { BuilderStage } from '../crawlspace-shared/shared/characterBuilderCatalog'
 
 const { DialogV2 } = foundry.applications.api
@@ -49,22 +53,62 @@ export async function openBuildPacks(kind: BuildKind, stage?: string) {
   return Promise.all(opened)
 }
 
-/** Abilities a race or class gives: one per benefit and detriment. */
-export function buildAbilities(item: any) {
+/** The benefit an effect on a race or class belongs to (`flags.crawlspace.benefit`), lower-cased; blank for none. */
+export const benefitOf = (effect: any) => String(effect?.flags?.crawlspace?.benefit ?? '').trim().toLowerCase()
+
+/** Picks for a race's or class's choices, keyed by the effect's id. */
+export type BenefitPicks = Record<string, string[]>
+
+/**
+ * One benefit effect, ready to sit on its ability: its rules with the crawler's picks filled in. An effect whose
+ * choice was never made is left out (its rules would name `{choice}`, not a skill).
+ */
+function benefitEffect(effect: any, picks: BenefitPicks) {
+  const data = typeof effect.toObject === 'function' ? effect.toObject() : foundry.utils.deepClone(effect)
+  const choice = readChoice(data.flags?.crawlspace?.choice)
+  const chosen = picks[data._id ?? effect.id] ?? []
+  if (choice && !chosen.length) return null
+  delete data._id
+  data.transfer = true
+  data.system = { ...data.system, changes: applyChoice(data.system?.changes ?? [], chosen) }
+  if (chosen.length) foundry.utils.setProperty(data, 'flags.crawlspace.chosen', chosen)
+  return data
+}
+
+/**
+ * Abilities a race or class gives: one per benefit and detriment. A benefit's rules (the race's or class's effects
+ * marked with its name) go on its ability, with the crawler's picks for its choices.
+ */
+export function buildAbilities(item: any, picks: BenefitPicks = {}) {
   const category = item.type === 'race' ? 'racial' : 'class'
   const entries = [
     ...(item.system.benefits ?? []).map((entry: any) => ({ entry, detriment: false })),
     ...(item.system.detriments ?? []).map((entry: any) => ({ entry, detriment: true })),
   ]
+  const ruled = [...(item.effects ?? [])].filter((effect: any) => benefitOf(effect))
   return entries
     .filter(({ entry }) => String(entry.name ?? '').trim())
     .map(({ entry, detriment }) => {
       const target = String(entry.target ?? '').trim()
       const links = (entry.links ?? []).map((link: any) => link.name).filter(Boolean)
-      const text = [entry.description, target && `${game.i18n.localize('CRAWLSPACE.Build.Target')}: ${target}`, links.length && links.join(', ')].filter(Boolean)
-      // Damage responses written in the text (Immunity to Poison) become the ability's effect.
-      const responses = damageResponsesFromText(`${entry.name} ${entry.description ?? ''}`)
-      const effects = responses.length ? effectPropertiesToActiveEffects(responses, { name: entry.name.trim(), img: item.img, transfer: true }).effects : []
+      const own = ruled
+        .filter((effect: any) => benefitOf(effect) === entry.name.trim().toLowerCase())
+        .map((effect: any) => benefitEffect(effect, picks))
+        .filter(Boolean)
+      const chosen = own.flatMap((effect: any) => effect.flags?.crawlspace?.chosen ?? [])
+      const text = [
+        entry.description,
+        target && `${game.i18n.localize('CRAWLSPACE.Build.Target')}: ${target}`,
+        links.length && links.join(', '),
+        chosen.length && `${game.i18n.localize('CRAWLSPACE.Build.Chosen')}: ${chosen.join(', ')}`,
+      ].filter(Boolean)
+      // Without rules of its own, damage responses written in the text (Immunity to Poison) become its effect.
+      const responses = own.length ? [] : damageResponsesFromText(`${entry.name} ${entry.description ?? ''}`)
+      const effects = own.length
+        ? own
+        : responses.length
+          ? effectPropertiesToActiveEffects(responses, { name: entry.name.trim(), img: item.img, transfer: true }).effects
+          : []
       return {
         name: entry.name.trim(),
         type: 'ability',
@@ -78,6 +122,110 @@ export function buildAbilities(item: any) {
         flags: { crawlspace: { grantedBy: item.name, detriment } },
       }
     })
+}
+
+const esc = (text: unknown) => foundry.utils.escapeHTML(String(text ?? ''))
+
+type KnownEntry = { name: string; isAttack?: boolean; ranged?: boolean; crafting?: boolean; types?: string[]; healing?: boolean }
+
+/** Every skill or spell by name, from the crawler, the world and the Item compendia: whether it attacks, ranged. */
+async function knownEntries(actor: any, type: 'skill' | 'spell') {
+  const found: KnownEntry[] = []
+  const crafting = new Set(CRAFT_CATEGORIES.flatMap((category) => category.skills.map((name) => name.toLowerCase())))
+  const add = (entry: any) =>
+    found.push({
+      name: entry.name,
+      isAttack: !!entry.system?.isAttack,
+      ranged: isRangedAttackText(entry.system?.description),
+      crafting: crafting.has(String(entry.name).toLowerCase()),
+      types: entry.system?.damage?.types ?? [],
+      healing: !!entry.system?.healing?.formula,
+    })
+  for (const item of actor?.items ?? []) if (item.type === type) add(item)
+  for (const item of game.items ?? []) if (item.type === type) add(item)
+  for (const pack of game.packs ?? []) {
+    if (pack.documentName !== 'Item') continue
+    const index = await pack.getIndex({ fields: ['system.isAttack', 'system.description', 'system.damage.types', 'system.healing.formula'] })
+    for (const entry of index) if (entry.type === type) add(entry)
+  }
+  return found
+}
+
+/** What one choice offers. */
+async function choiceOptions(actor: any, choice: BenefitChoice) {
+  switch (choice.kind) {
+    case 'skill':
+      return skillChoices(choice, await knownEntries(actor, 'skill'))
+    case 'spell': {
+      const filter = String(choice.filter ?? '').toLowerCase()
+      const spells = (await knownEntries(actor, 'spell')).filter(
+        (spell) => !filter || (filter === 'heal' ? spell.healing : (spell.types ?? []).some((type: string) => type.toLowerCase() === filter)),
+      )
+      return narrow(choice, [...new Set(spells.map((spell) => spell.name))])
+    }
+    case 'stat':
+      return narrow(choice, Object.values(STATS).map((stat: any) => stat.code))
+    case 'damageType':
+      return narrow(choice, [...DAMAGE_TYPES])
+    default:
+      return choice.options ?? []
+  }
+}
+
+/**
+ * Ask for every choice a race's or class's benefits make ("+2 in a Weapon Skill of your choice"), in one window.
+ * Returns the picks by effect id ({} when there are none), or null when cancelled.
+ */
+export async function chooseBenefits(actor: any, item: any): Promise<BenefitPicks | null> {
+  const choices = [...(item.effects ?? [])]
+    .map((effect: any) => ({ effect, choice: readChoice(effect.flags?.crawlspace?.choice) }))
+    .filter((entry): entry is { effect: any; choice: BenefitChoice } => !!entry.choice)
+  if (!choices.length) return {}
+  const benefits = [...(item.system.benefits ?? []), ...(item.system.detriments ?? [])]
+  const rows: string[] = []
+  for (const { effect, choice } of choices) {
+    const options = await choiceOptions(actor, choice)
+    const benefit = benefits.find((entry: any) => String(entry.name ?? '').trim().toLowerCase() === benefitOf(effect))
+    const ask = choice.prompt || benefit?.description || effect.name
+    const list = `<option value=""></option>${options.map((option) => `<option value="${esc(option)}">${esc(option)}</option>`).join('')}`
+    const selects = Array.from({ length: choice.count ?? 1 }, () => `<select data-choice="${esc(effect.id)}">${list}</select>`).join('')
+    rows.push(`<fieldset class="benefit-choice"><legend>${esc(benefit?.name ?? effect.name)}</legend><p>${esc(ask)}</p>${selects}</fieldset>`)
+  }
+  const picked = await DialogV2.prompt({
+    window: { title: game.i18n.format('CRAWLSPACE.Build.ChoicesTitle', { name: item.name }) },
+    classes: ['crawlspace', 'crawl-benefit-choices'],
+    position: { width: 460 },
+    content: `<p>${game.i18n.localize('CRAWLSPACE.Build.ChoicesHint')}</p>${rows.join('')}`,
+    ok: {
+      label: game.i18n.localize('CRAWLSPACE.Build.TakeChoices'),
+      callback: (_event: Event, button: any) => {
+        const out: BenefitPicks = {}
+        for (const select of button.form.querySelectorAll('select[data-choice]') as NodeListOf<HTMLSelectElement>) {
+          if (!select.value) continue
+          const list = (out[select.dataset.choice as string] ??= [])
+          if (!list.includes(select.value)) list.push(select.value)
+        }
+        return out
+      },
+    },
+    // OK waits until every choice is made, with different picks where one choice takes several.
+    render: (_event: Event, dialog: any) => {
+      const root = dialog.element as HTMLElement
+      const selects = [...root.querySelectorAll<HTMLSelectElement>('select[data-choice]')]
+      const ok = root.querySelector<HTMLButtonElement>('button[data-action="ok"]')
+      const sync = () => {
+        const filled = selects.every((select) => select.value)
+        const distinct = selects.every(
+          (select) => selects.filter((other) => other.dataset.choice === select.dataset.choice && other.value === select.value).length === 1,
+        )
+        if (ok) ok.disabled = !(filled && distinct)
+      }
+      for (const select of selects) select.addEventListener('change', sync)
+      sync()
+    },
+    rejectClose: false,
+  })
+  return picked && typeof picked === 'object' ? (picked as BenefitPicks) : null
 }
 
 /**
@@ -108,6 +256,9 @@ export async function grantedSkills(actor: any, item: any) {
 export async function applyBuildItem(actor: any, item: any) {
   const field = item.type === 'race' ? 'system.details.race' : 'system.details.className'
   const current = actor.items.filter((owned: any) => owned.type === item.type)
+  // Its choices ("+2 in a Weapon Skill of your choice") come first, so cancelling changes nothing.
+  const picks = await chooseBenefits(actor, item)
+  if (!picks) return null
   if (current.length) {
     const ok = await DialogV2.confirm({
       window: { title: game.i18n.localize(`TYPES.Item.${item.type}`) },
@@ -125,8 +276,16 @@ export async function applyBuildItem(actor: any, item: any) {
     await actor.deleteEmbeddedDocuments('Item', [...current, ...granted].map((owned: any) => owned.id))
   }
   const data = game.items.fromCompendium(item)
-  const owned = new Set(actor.items.filter((entry: any) => entry.type === 'ability').map((entry: any) => entry.name.toLowerCase()))
-  const abilities = buildAbilities(item).filter((ability) => !owned.has(ability.name.toLowerCase()))
+  // A benefit's rules go on its ability, not on the race or class as well.
+  data.effects = (data.effects ?? []).filter((effect: any) => !benefitOf(effect))
+  // An ability the crawler already has under this name stays (one written by hand, or this race's own); the same
+  // name from another race or class (both have Break the Skill Ceiling) is a different ability with its own rules.
+  const owned = new Set(
+    actor.items
+      .filter((entry: any) => entry.type === 'ability' && [undefined, '', item.name].includes(entry.flags?.crawlspace?.grantedBy))
+      .map((entry: any) => entry.name.toLowerCase()),
+  )
+  const abilities = buildAbilities(item, picks).filter((ability) => !owned.has(ability.name.toLowerCase()))
   const skills = await grantedSkills(actor, item)
   const created = await actor.createEmbeddedDocuments('Item', [data, ...abilities, ...skills])
   await actor.update({ [field]: item.name })
@@ -137,7 +296,7 @@ export async function applyBuildItem(actor: any, item: any) {
 /** The rank a background's skills start at, by stage (Childhood/Youth 1, Adolescence/Training 1, Hobby/Quirk 2, Career/Adult 3). */
 const STAGE_RANKS: Record<string, number> = { childhood: 1, adolescence: 1, career: 3, hobby: 2 }
 
-const escape = (text: unknown) => foundry.utils.escapeHTML(String(text ?? ''))
+const escape = esc
 
 /** Ask which two of a background's skills the crawler takes. Skills they already know can't be picked. Null when cancelled. */
 async function chooseBackgroundSkills(actor: any, name: string, skills: string[], rank: number): Promise<string[] | null> {

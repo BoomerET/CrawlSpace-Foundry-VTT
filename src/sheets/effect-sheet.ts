@@ -2,6 +2,7 @@
 import { effectDuration } from '../import/convert'
 import { bindRulesEditor, rulesContext, rulesDatalists, ruleTypeChoices } from '../effects/rules'
 import { documentIds } from './ids'
+import { CHOICE_KINDS } from '../effects/benefit-rules'
 
 const { HandlebarsApplicationMixin, DocumentSheetV2 } = foundry.applications.api
 
@@ -36,6 +37,7 @@ export class CrawlEffectSheet extends HandlebarsApplicationMixin(DocumentSheetV2
       source: effect._source,
       systemSource: effect._source.system ?? {},
       onItem: effect.parent?.documentName === 'Item',
+      benefit: benefitContext(effect),
       conditionChoices: { '': 'CRAWLSPACE.Effect.Plain', buff: 'CRAWLSPACE.Effect.Buff', debuff: 'CRAWLSPACE.Effect.Debuff' },
       shieldLeft: shieldLeft(effect),
       ids: documentIds(effect),
@@ -53,6 +55,17 @@ export class CrawlEffectSheet extends HandlebarsApplicationMixin(DocumentSheetV2
 
   _processFormData(event: any, form: any, formData: any) {
     const data = super._processFormData(event, form, formData)
+    // A benefit's choice: no kind means no choice; its fixed options are typed as a comma-separated list.
+    const choice = data.flags?.crawlspace?.choice
+    if (choice) {
+      if (!choice.kind) {
+        delete data.flags.crawlspace.choice
+        data.flags.crawlspace['-=choice'] = null
+      } else {
+        choice.options = String(choice.options ?? '').split(',').map((option: string) => option.trim()).filter(Boolean)
+        choice.count = Math.max(1, Math.floor(Number(choice.count) || 1))
+      }
+    }
     const durationText = data.system?.durationText
     if (durationText !== undefined && durationText !== this.effect.system.durationText) {
       data.duration = { value: null, units: 'seconds', expiry: null, ...effectDuration(durationText), expired: false }
@@ -68,6 +81,24 @@ export class CrawlEffectSheet extends HandlebarsApplicationMixin(DocumentSheetV2
   static async #onCopyId(this: CrawlEffectSheet, _event: PointerEvent, target: HTMLElement) {
     game.clipboard.copyPlainText(target.dataset.value ?? '')
     ui.notifications.info(game.i18n.format('CRAWLSPACE.Ids.Copied', { value: target.dataset.value }))
+  }
+}
+
+/**
+ * On a race or class: which benefit this effect's rules belong to (they go on that benefit's ability when the race
+ * or class is applied) and the choice it asks for. Null anywhere else.
+ */
+function benefitContext(effect: any) {
+  const item = effect.parent?.documentName === 'Item' ? effect.parent : null
+  if (!item || !['race', 'class'].includes(item.type)) return null
+  const names = [...(item.system.benefits ?? []), ...(item.system.detriments ?? [])].map((entry: any) => String(entry.name ?? '').trim()).filter(Boolean)
+  const current = String(effect.flags?.crawlspace?.benefit ?? '')
+  const choice = effect.flags?.crawlspace?.choice ?? {}
+  return {
+    benefits: Object.fromEntries([['', game.i18n.localize('CRAWLSPACE.Build.WholeBuild')], ...[...new Set([...names, current].filter(Boolean))].map((name) => [name, name])]),
+    current,
+    kinds: Object.fromEntries([['', '—'], ...CHOICE_KINDS.map((kind) => [kind, game.i18n.localize(`CRAWLSPACE.Build.ChoiceKind.${kind}`)])]),
+    choice: { kind: choice.kind ?? '', filter: choice.filter ?? '', options: (choice.options ?? []).join(', '), count: choice.count ?? 1, prompt: choice.prompt ?? '' },
   }
 }
 

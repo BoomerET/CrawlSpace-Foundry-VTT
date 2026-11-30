@@ -2,11 +2,16 @@
  * Triggered rules at the table: when a roll, an attack or damage sets off a rule's trigger, the active GM
  * carries it out. Apply condition puts a condition on the actor or on the other side of the roll, Note adds
  * its text to the chat card, and any other rule is given to the actor as a condition of its own (a cloak's
- * shield slots after a Critical Hit), timed by the source effect's Duration.
+ * shield slots after a Critical Hit), timed by the source effect's Duration. Roll Check rolls a skill and gives
+ * its reward on a good enough result (Gladiator: after a kill, Performance, Amazing Success for +1 Popularity);
+ * Reward gives it outright. A rule limited to once per combat (or round, day, floor) counts its uses on the actor.
  */
 import { debuffByName } from '../rules/debuffs'
+import { floorCheckDc } from '../rules/floor-checks'
+import { rollCheck } from '../dice/rolls'
 import { giveCondition } from './use-conditions'
-import { defenseEvents, matchTriggers, rollEvents, TIER_OUTCOME, type Timing, type TriggerEntry } from './trigger-events'
+import { meetsTier, REWARD_PATHS, rewardAmount } from './benefit-rules'
+import { defenseEvents, limitPeriod, matchTriggers, rollEvents, spendUse, TIER_OUTCOME, type Timing, type TriggerEntry } from './trigger-events'
 
 const CHANNEL = 'system.crawlspace'
 
@@ -62,8 +67,11 @@ export async function fireTriggers(actor: any, events: string[], context: Trigge
   const notes: string[] = []
   for (const entry of entries) {
     try {
+      if (!(await spendLimitedUse(actor, entry))) continue
       const data = json(entry.change.value)
-      if (entry.change.key === 'note') {
+      if (entry.change.key === 'rollCheck') await rollTriggeredCheck(actor, entry, data)
+      else if (entry.change.key === 'reward') await giveReward(actor, entry, data)
+      else if (entry.change.key === 'note') {
         if (String(data.text ?? '').trim()) notes.push(`<p><i class="fa-solid fa-note-sticky"></i> <strong>${esc(entry.source)}:</strong> ${esc(data.text)}</p>`)
       } else if (entry.change.key === 'applyCondition') await applyTriggeredCondition(actor, entry, data, context)
       else await grantTriggeredRule(actor, entry)
@@ -75,6 +83,60 @@ export async function fireTriggers(actor: any, events: string[], context: Trigge
   const html = `<div class="crawl-trigger-notes">${notes.join('')}</div>`
   if (context.message && game.messages.get(context.message.id)) await context.message.update({ flavor: `${context.message.flavor ?? ''}${html}` })
   else await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: html })
+}
+
+/** Where a limited rule's uses are kept on the actor (flag keys can't hold dots). */
+const useKey = (entry: TriggerEntry) => `${entry.itemId || 'actor'}-${entry.effectId}-${entry.index}`
+
+/** A limited rule (once per combat): false when its uses for this period are spent, else counts one. */
+async function spendLimitedUse(actor: any, entry: TriggerEntry) {
+  if (!entry.limit) return true
+  const combat = game.combat?.started ? game.combat : null
+  const period = limitPeriod(entry.limit, {
+    combatId: combat?.id ?? null,
+    round: combat?.round,
+    worldTime: game.time.worldTime,
+    floor: actor.system?.details?.floor ?? actor.system?.floor,
+  })
+  const key = useKey(entry)
+  const { allowed, record } = spendUse(actor.getFlag('crawlspace', 'triggerUses')?.[key], period, entry.uses)
+  if (allowed && record) await actor.setFlag('crawlspace', 'triggerUses', { [key]: record })
+  return allowed
+}
+
+/** Roll Check: roll the named skill as an Unopposed Check against the floor's DC, and reward a good enough result. */
+async function rollTriggeredCheck(actor: any, entry: TriggerEntry, data: any) {
+  const name = String(data.skill ?? '').trim()
+  if (!name) return
+  const skill = actor.items.find((item: any) => ['skill', 'spell'].includes(item.type) && item.name.trim().toLowerCase() === name.toLowerCase())
+  const floor = Number(actor.system?.details?.floor ?? actor.system?.floor) || 0
+  const result = await rollCheck(actor, {
+    label: `${entry.source}: ${skill?.name ?? name}`,
+    kind: 'check',
+    modifiers: skill ? skill.checkModifiers() : [],
+    sources: [skill?.name ?? name],
+    fast: true,
+    difficulty: floorCheckDc(floor, 'skill'),
+  })
+  if (result && meetsTier(result.outcome, data.atLeast)) await giveReward(actor, entry, data)
+}
+
+/** Reward: Popularity, gold or AI Favor added, or Health Bar slots healed, with a line in chat. */
+async function giveReward(actor: any, entry: TriggerEntry, data: any) {
+  const kind = String(data.award || 'popularity')
+  const amount = rewardAmount(data.amount ?? '1', Number(actor.system?.details?.floor ?? actor.system?.floor) || 0)
+  if (!amount) return
+  if (kind === 'heal') await actor.applyHealing(amount, { source: entry.source })
+  else {
+    const path = REWARD_PATHS[kind as keyof typeof REWARD_PATHS]
+    if (!path || foundry.utils.getProperty(actor, path) === undefined) return
+    await actor.update({ [path]: (Number(foundry.utils.getProperty(actor, path)) || 0) + amount })
+  }
+  const label = game.i18n.format(`CRAWLSPACE.Rules.Reward.${kind}`, { amount })
+  await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content: `<div class="crawl-trigger-notes"><p><i class="fa-solid fa-trophy"></i> <strong>${esc(entry.source)}:</strong> ${esc(label)}</p></div>`,
+  })
 }
 
 /** Apply condition: a standard condition by name, or a dropped effect (by UUID), on the actor or the other side. */
@@ -131,6 +193,13 @@ export async function afterHit(target: any, options: { tier?: string; attacker?:
   const attacker: any = options.attacker ? await fromUuid(options.attacker) : null
   await fireTriggers(target, defenseEvents(outcome), { timing: 'after', afterPhase: true, other: attacker })
   if (attacker) await fireTriggers(attacker, rollEvents(outcome), { timing: 'after', afterPhase: true, other: target, sources: options.sources })
+}
+
+/** A foe dropped to 0 health: the attacker's Kill rules, for the attack's sources. */
+export async function afterKill(target: any, options: { attacker?: string; sources?: string[] }) {
+  const attacker: any = options.attacker ? await fromUuid(options.attacker) : null
+  if (!attacker || attacker === target) return
+  await fireTriggers(attacker, ['kill'], { timing: 'before', afterPhase: false, other: target, sources: options.sources })
 }
 
 /** Damaged, healed, dying or Clean Up: one moment, so every timing fires. */

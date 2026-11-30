@@ -13,7 +13,7 @@ import { cooldownFor, cooldownLabel, itemCooldown, startCooldowns, withCooldowns
 import { penaltyModifiers, rollAttack, rollDamage, type AttackSource, type Modifier } from '../dice/rolls'
 import { resolveFormulaTokens } from '../rules/core'
 import { damageBonuses, piercesArmor, type DamageKind } from '../effects/specials'
-import { automaticAttackItems, healthPercent, joinFormula, linkedDamageEffects, spaceDataMinus, usableAlone } from '../rules/damage-effects'
+import { automaticAttackItems, healthPercent, isRangedAttackText, joinFormula, linkedDamageEffects, spaceDataMinus, usableAlone } from '../rules/damage-effects'
 
 export type AttackRow = {
   id: string
@@ -51,9 +51,9 @@ export type AttackDamage = {
  * Add what the actor's effects give an attack: Damage Modifier bonuses (with their damage types) and Armor
  * Piercing (conditionEffects.ts conditionDamageBonuses / passiveDamageBonuses / damageModifierPiercesArmor).
  */
-export function withEffectBonuses(actor: any, damage: AttackDamage, context: { names: string[]; itemIds: string[]; weapon: boolean; kind: DamageKind; rank?: number }): AttackDamage {
+export function withEffectBonuses(actor: any, damage: AttackDamage, context: { names: string[]; itemIds: string[]; weapon: boolean; kind: DamageKind; rank?: number; ranged?: boolean }): AttackDamage {
   const names = [...new Set(context.names.filter(Boolean))]
-  const bonuses = damage.formula ? damageBonuses(actor, names, context.weapon, context.kind, context.rank ?? 0) : []
+  const bonuses = damage.formula ? damageBonuses(actor, names, context.weapon, context.kind, context.rank ?? 0, context.ranged) : []
   const spell = context.kind === 'spell' ? actor.items.get(context.itemIds[0]) : null
   const killBonus = spell ? spellKillBonus(spell, context.rank ?? 0) : 0
   return {
@@ -62,7 +62,7 @@ export function withEffectBonuses(actor: any, damage: AttackDamage, context: { n
     formula: joinFormula(damage.formula, killBonus ? String(killBonus) : ''),
     undoubled: joinFormula(damage.undoubled, ...bonuses.map((bonus) => bonus.formula)),
     types: [...new Set([...damage.types, ...bonuses.flatMap((bonus) => bonus.types)])],
-    armorPiercing: !!damage.armorPiercing || piercesArmor(actor, context.itemIds.filter(Boolean), names, context.weapon, context.kind),
+    armorPiercing: !!damage.armorPiercing || piercesArmor(actor, context.itemIds.filter(Boolean), names, context.weapon, context.kind, context.ranged),
     kind: context.kind,
   }
 }
@@ -168,7 +168,11 @@ export function resolveAttack(actor: any, row: AttackRow): AttackSource & { toHi
   const skill =
     linkedSkill ??
     (['weapon', 'consumable'].includes(source?.type) ? source.weaponSkill() : source && (source.type === 'skill' || source.type === 'spell') ? source : null)
-  const ranged = row.ranged || (source?.type === 'weapon' && ['ranged', 'thrown'].includes(source.system.weaponType))
+  const ranged =
+    row.ranged ||
+    (source?.type === 'weapon' && ['ranged', 'thrown'].includes(source.system.weaponType)) ||
+    // A skill's own attack (Bow, Tongue Lashing) says it is ranged in its text.
+    (source?.type !== 'weapon' && skill?.type === 'skill' && isRangedAttackText(skill.system?.description))
   const statLabel = ranged ? 'Dexterity' : 'Strength'
   const modifiers: Modifier[] = skill
     ? skill.checkModifiers()
@@ -236,6 +240,7 @@ export function resolveAttack(actor: any, row: AttackRow): AttackSource & { toHi
         weapon,
         kind,
         rank: Number(skill?.system?.rank?.total) || 0,
+        ranged: !!ranged,
       },
     ),
     pay,
