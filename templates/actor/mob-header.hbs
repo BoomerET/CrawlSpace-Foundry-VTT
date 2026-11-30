@@ -17,6 +17,26 @@
     {{else if (and follower.master editable)}}<button type="button" data-action="clearMaster">{{localize "CRAWLSPACE.Companion.Unlink"}}</button>{{/if}}
   </div>
   {{/if}}
+  {{#if petHeader}}
+  <div class="vehicle-actions pet-actions">
+    {{#if petHeader.pet}}
+    <label class="pet-attitude" data-tooltip="{{localize 'CRAWLSPACE.Pet.AttitudeHint'}}"><span>{{localize "CRAWLSPACE.Pet.AttitudeLabel"}}</span><select name="system.pet.attitude" {{#unless editable}}disabled{{/unless}}>{{selectOptions petHeader.attitudeChoices selected=systemSource.pet.attitude localize=true}}</select></label>
+    <button type="button" data-action="commandFollower" data-tooltip="{{localize 'CRAWLSPACE.Pet.GuideHint'}}"><i class="fa-solid fa-bullhorn"></i> {{localize "CRAWLSPACE.Pet.Guide"}}</button>
+    {{#unless (eq systemSource.pet.attitude "bonded")}}<button type="button" data-action="tameFollower" data-tooltip="{{localize 'CRAWLSPACE.Pet.TameHint'}}"><i class="fa-solid fa-hand-holding-heart"></i> {{localize "CRAWLSPACE.Pet.Tame"}}</button>{{/unless}}
+    {{#if petHeader.pendingStats}}<button type="button" data-action="assignPetStats"><i class="fa-solid fa-arrow-up"></i> {{localize "CRAWLSPACE.Pet.AssignStats" points=petHeader.pendingStats}}</button>{{/if}}
+    {{#if petHeader.canRegenerate}}<button type="button" data-action="regeneratePet"><i class="fa-solid fa-heart-pulse"></i> {{localize "CRAWLSPACE.Pet.Regenerate"}}</button>{{/if}}
+    {{/if}}
+    {{#if followerFloor}}<span class="pf-tag" data-tooltip="{{localize 'CRAWLSPACE.Pet.FloorHint'}}">{{localize "CRAWLSPACE.Crawler.Floor"}} {{followerFloor}}</span>{{/if}}
+  </div>
+  {{/if}}
+  {{#if minionCommand}}
+  <div class="vehicle-actions pet-actions">
+    <button type="button" data-action="commandFollower"><i class="fa-solid fa-bullhorn"></i> {{localize "CRAWLSPACE.Pet.Command"}}</button>
+    <span class="minion-command">{{#if minionCommand.command}}<b>{{localize "CRAWLSPACE.Pet.CommandLabel"}}:</b> {{minionCommand.command}}{{else}}<i>{{localize "CRAWLSPACE.Pet.NoCommand"}}</i>{{/if}}</span>
+    {{#if minionCommand.bereft}}<span class="pf-tag" data-tooltip="{{localize 'CRAWLSPACE.Pet.BereftHint'}}">{{localize "CRAWLSPACE.Pet.BereftTag"}}</span>{{/if}}
+    <span class="pf-tag" data-tooltip="{{localize 'CRAWLSPACE.Pet.FloorHint'}}">{{localize "CRAWLSPACE.Crawler.Floor"}} {{followerFloor}}</span>
+  </div>
+  {{/if}}
   {{#if companion.isVehicle}}
   <div class="vehicle-actions">
     <button type="button" data-action="ramVehicle" data-tooltip="{{localize 'CRAWLSPACE.Vehicle.RamHint'}}"><i class="fa-solid fa-car-burst"></i> {{localize "CRAWLSPACE.Vehicle.Ram"}}</button>
@@ -62,6 +82,6 @@
       <a class="rollable mod" data-action="rollStat" data-stat="{{stat.key}}">{{crawlSigned stat.mod}}</a>
     </span>
     {{/each}}
-    {{#if statBudget}}<small class="pf-strip-budget {{#if statBudget.over}}over-budget{{/if}}" data-tooltip="{{localize 'CRAWLSPACE.Mob.StatBudgetHint'}}">{{localize "CRAWLSPACE.Mob.StatBudget" assigned=statBudget.assigned total=statBudget.total remaining=statBudget.remaining}}</small>{{else}}<small class="pf-strip-budget">{{localize "CRAWLSPACE.Mob.StatPoints" value=system.statPoints}}</small>{{/if}}
+    {{#unless isCompanion}}{{#if statBudget}}<small class="pf-strip-budget {{#if statBudget.over}}over-budget{{/if}}" data-tooltip="{{localize 'CRAWLSPACE.Mob.StatBudgetHint'}}">{{localize "CRAWLSPACE.Mob.StatBudget" assigned=statBudget.assigned total=statBudget.total remaining=statBudget.remaining}}</small>{{else}}<small class="pf-strip-budget">{{localize "CRAWLSPACE.Mob.StatPoints" value=system.statPoints}}</small>{{/if}}{{/unless}}
   </div>
 </header>

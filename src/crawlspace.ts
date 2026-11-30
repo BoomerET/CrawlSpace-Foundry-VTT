@@ -8,6 +8,9 @@ import { openGrinding } from './apps/grinding'
 import { openAwards } from './apps/awards'
 import { registerImmunity } from './effects/immunity'
 import { registerGrantedSkills } from './actors/granted-skills'
+import { registerPets } from './actors/pets'
+import { registerClockwork } from './actors/clockwork'
+import { registerRiding } from './actors/riding'
 import { openTime, registerClock, registerTimePickers } from './apps/time'
 import { registerFrames } from './apps/frames'
 import { registerBossBattle, startBossBattle } from './apps/boss-battle'
@@ -143,6 +146,7 @@ Hooks.once('init', () => {
   registerVehicleExplosions()
   registerRace()
   registerStandardDebuffRules()
+  registerRiding()
   CONFIG.CRAWLSPACE = config
   // A CrawlSpace round is 10 seconds of game time (regen effects count in it).
   CONFIG.time.roundTime = 10
@@ -335,6 +339,8 @@ Hooks.once('ready', () => {
   registerTime()
   registerImmunity()
   registerGrantedSkills()
+  registerPets()
+  registerClockwork()
 })
 
 /** Dragging an owned item to the hotbar makes a macro that uses it. */

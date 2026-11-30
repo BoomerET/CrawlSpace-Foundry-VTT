@@ -72,7 +72,7 @@ export function damageBonuses(actor: any, sources: string[], weapon: boolean, ki
   return specialsOf(actor, 'damageBonus')
     .filter((special) => String(special.value ?? '').trim() && damageModifierApplies(special, sources, weapon, kind, ranged))
     .map((special) => {
-      const formula = resolveFormulaTokens(String(special.value), { rank: ownerRank(actor, special, attackRank) }).replace(/^\+/, '')
+      const formula = resolveFormulaTokens(String(special.value), { rank: ownerRank(actor, special, attackRank), floor: Number(actor?.system?.details?.floor ?? actor?.system?.floor) || 0 }).replace(/^\+/, '')
       const stacks = Math.max(1, Number(special.stacks) || 1)
       return { label: special.source, formula: stacks > 1 ? `${stacks}*(${formula})` : formula, types: special.damageTypes ?? [] }
     })

@@ -4,6 +4,8 @@
  * so they can move it, roll for it and (except for raised minions) edit it.
  */
 
+import { starterAttack } from './pets'
+
 const OWNER = () => CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER
 
 /** The players who own a crawler, as ownership entries. */
@@ -80,6 +82,8 @@ export async function createFollower(crawler: any, kind: 'pet' | 'mount' | 'vehi
   })
   if (!actor) return
   await linkFollower(actor, crawler)
+  // A new pet attacks with Slice, at Rank = floor, like the book's level 1 pet.
+  if (kind === 'pet') await actor.createEmbeddedDocuments('Item', [await starterAttack()])
   actor.sheet.render(true)
   return actor
 }
@@ -106,6 +110,8 @@ export function registerCompanions() {
     refresh(actor)
     // The Actors sidebar regroups when something starts or stops following a crawler.
     if (changes.system && 'master' in changes.system) ui.actors?.render()
+    // A follower's floor (and so its Ranks) is its crawler's.
+    if (actor.type === 'crawler' && foundry.utils.hasProperty(changes, 'system.details.floor')) refreshFollowers(actor)
     if (actor.type !== 'crawler' || !changes.ownership || !game.user.isActiveGM) return
     for (const follower of followersOf(actor)) {
       const missing = Object.entries(ownersOf(actor)).filter(([id, level]) => Number(follower.ownership[id] ?? -1) < level)
@@ -113,6 +119,19 @@ export function registerCompanions() {
     }
   })
   Hooks.on('deleteActor', refresh)
+  // Followers prepared before their crawler existed take its floor once everything has loaded.
+  Hooks.once('ready', () => {
+    for (const actor of game.actors) if (actor.system?.master && ['companion', 'minion'].includes(actor.type)) actor.reset()
+  })
+}
+
+/** Prepare a crawler's followers again (their floor and Ranks follow the crawler's floor) and redraw their sheets. */
+export function refreshFollowers(crawler: any) {
+  for (const follower of followersOf(crawler)) {
+    if (!['companion', 'minion'].includes(follower.type)) continue
+    follower.reset()
+    if (follower.sheet?.rendered) follower.sheet.render()
+  }
 }
 
 /**

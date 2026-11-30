@@ -58,6 +58,8 @@ export async function addGrantedSkills(actor: any) {
     data.system ??= {}
     data.system.rank = { ...data.system.rank, value: 0, override: null }
     data.system.marked = false
+    // Marked, so a pet's or minion's skill can go again when nothing grants it any more (actors/pets.ts).
+    data.flags = { ...data.flags, crawlspace: { ...data.flags?.crawlspace, autoGranted: true } }
     creates.push(data)
   }
   // A skill may have been dropped, or its granting item unequipped, during the compendium lookup,
@@ -73,7 +75,7 @@ export function registerGrantedSkills() {
   const pending = new Map<string, { dirty: boolean }>()
   const check = (document: any) => {
     const actor = document?.documentName === 'Actor' ? document : document?.actor ?? (document?.parent?.documentName === 'Actor' ? document.parent : document?.parent?.actor)
-    if (!actor || actor.type !== 'crawler' || !actor.isOwner) return
+    if (!actor || !['crawler', 'companion', 'minion'].includes(actor.type) || !actor.isOwner) return
     if (paused.has(actor.uuid)) return
     const writer = game.users.activeGM ?? game.users.find((user: any) => user.active && actor.testUserPermission(user, 'OWNER'))
     if (writer?.id !== game.user.id) return

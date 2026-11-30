@@ -10,6 +10,7 @@ import { shieldBlockAllowed, shieldBlockFor } from '../rules/shield-block'
 import { promptRepair } from '../rules/repair'
 import { answerCraftRequest } from '../actors/crafting'
 import { ExperimentReview } from '../apps/craft-review'
+import { regeneratePet } from '../actors/pets'
 
 /**
  * Damage and healing run on the active GM's client when there is one, so the triggers and hooks they set off
@@ -52,6 +53,12 @@ async function onAction(message: any, button: HTMLElement) {
       const item = await fromUuid(button.dataset.itemUuid ?? '')
       if (item) await placeArea(item, message.speaker?.scene === canvas.scene?.id ? (message.speaker?.token ?? '') : '')
       return
+    }
+    case 'pet-regenerate': {
+      const actor = await fromUuid(button.dataset.actorUuid ?? '')
+      if (!actor?.isOwner) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NotYours'))
+      if (actor.system.health?.value > 0) return
+      return regeneratePet(actor)
     }
     case 'apply-condition': {
       const effect = fromUuidSync(button.dataset.effectUuid ?? '')

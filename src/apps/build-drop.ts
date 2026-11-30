@@ -142,6 +142,9 @@ function ownChoiceResolved(effect: any, picks: BenefitPicks) {
   return data
 }
 
+/** Effects with their own choices resolved by the picks; one whose choice wasn't made is left out. */
+export const resolveOwnChoices = (effects: any[], picks: BenefitPicks) => effects.map((effect: any) => ownChoiceResolved(effect, picks)).filter(Boolean)
+
 const esc = (text: unknown) => foundry.utils.escapeHTML(String(text ?? ''))
 
 type KnownEntry = { name: string; isAttack?: boolean; ranged?: boolean; crafting?: boolean; types?: string[]; healing?: boolean; stat?: string; passive?: boolean }

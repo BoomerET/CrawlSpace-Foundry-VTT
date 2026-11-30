@@ -234,7 +234,11 @@
     "Ability": {
       "racial": "Racial abilities",
       "class": "Class abilities",
-      "other": "Other abilities"
+      "other": "Other abilities",
+      "petRole": "Pet role",
+      "petSpecial": "Pet special ability",
+      "petMature": "Level 15 pet benefit",
+      "mountUpgrade": "Mount upgrade"
     },
     "Item": {
       "Use": "Use",
@@ -1379,6 +1383,7 @@
       "EditJsonHint": "Edit as JSON",
       "BadJson": "That is not valid JSON: {error}",
       "Field": {
+        "copies": "Copies",
         "stat": "Stat",
         "lossScope": "Lost for",
         "formKind": "Takes on a",
@@ -1468,6 +1473,7 @@
         "inherentSpell": "Inherent Spell",
         "lightOrb": "Light",
         "raiseMinion": "Raise as Minion",
+        "clockworkCopies": "Copies of a pet or minion",
         "adoptForm": "Adopt a race or class",
         "special": "Special (other)",
         "custom": "Custom",
@@ -2991,6 +2997,92 @@
       "DropHint": "Drop weapons, armor and other gear here to make them pieces of the set. Pieces match by name, so every copy counts.",
       "WrongDrop": "Only physical items (weapons, equipment, tattoos and the like) can be set pieces.",
       "EffectsHint": "Each effect is a set bonus. Set how many pieces it needs; a crawler with that many pieces equipped gets it."
+    },
+    "Pet": {
+      "Skills": "Skills & Spells",
+      "SkillsHint": "Pets, mounts and minions attack and cast with skills and spells, like crawlers. Their Rank is the floor number; an override still wins.",
+      "AddSkill": "Add skill",
+      "NewSkill": "Bite",
+      "NoSkills": "No skills yet. Drag one in from the compendium (Bite, Back Claw, Slice Attack) or add one.",
+      "Rank": "Rank {rank}",
+      "RankHint": "Rank = the floor number. Grinding, training and potions don't raise it.",
+      "Override": "Rank override",
+      "OverrideHint": "Override the Rank (blank: the floor number).",
+      "Abilities": "Role & Abilities",
+      "AbilitiesHint": "A pet's role, special abilities, level 15 benefit and a mount's upgrades. Drop one from the compendium, or make your own.",
+      "NoAbilities": "No role or abilities yet. Drop a role (Tank, Aggressive, Utility) here.",
+      "Picks": "Special abilities to pick",
+      "PicksHint": "When it lands on a pet, pick this many Pet Special Abilities (Tank 1, Utility 2).",
+      "PickSpecials": "Pick {count} special abilities.",
+      "PickExactly": "Pick exactly {count}.",
+      "NoSpecials": "No pet special abilities found in the world or the compendia.",
+      "ReplaceRole": "Replace {old} with {new}? The abilities it gave go too.",
+      "AttitudeLabel": "Attitude",
+      "AttitudeHint": "Hostile, Calm, Friendly or Bonded toward its crawler. Tame moves it up a step.",
+      "Attitude": {
+        "hostile": "Hostile",
+        "calm": "Calm",
+        "friendly": "Friendly",
+        "bonded": "Bonded"
+      },
+      "Guide": "Guide",
+      "GuideHint": "An Action: the crawler's Int-Opposed Animal Handling check to get the pet fighting.",
+      "GuideLabel": "Guide {name} into the fight",
+      "GuideResult": {
+        "fights": "fights alongside you for the whole combat (2 Actions: Evade, Move or Attack; one Attack a round).",
+        "frothing": "is frothing at the mouth: it uses its two Actions as you please for the whole combat.",
+        "staysOut": "stays out of the fight. You may try again with a later Action.",
+        "hides": "runs out of sight and hides. Find it after the fight and coax it out."
+      },
+      "Tame": "Tame",
+      "TameHint": "20 minutes of careful, direct contact and an Int-Opposed Animal Handling check. Hostile→Calm and Friendly→Bonded need an Amazing Success.",
+      "TameLabel": "Tame {name} (to {next})",
+      "TameResult": {
+        "up": "{name} is now {attitude}.",
+        "none": "{name} stays {attitude}. Try again in 20 minutes.",
+        "lockout": "{name} won't change its attitude for 1 week.",
+        "attacks": "{name} turns Hostile and Attacks! It won't change its attitude for 1 week."
+      },
+      "TameLocked": "{name} won't change its attitude yet (a week after a Major Fail).",
+      "AlreadyBonded": "{name} is already Bonded.",
+      "NoCrawler": "Link this follower to a crawler first.",
+      "Command": "Command",
+      "CommandPrompt": "The command",
+      "CommandLabel": "Command",
+      "Commanded": "{name}: {command}",
+      "NoCommand": "No command yet",
+      "CopiesFollow": "Its {count} clockwork copies follow suit.",
+      "CopiesNeedCommands": "Its {count} clockwork copies each need their own command (an Action and an Unopposed Animal Handling check).",
+      "AssignStats": "Assign {points} stat points",
+      "AssignHint": "Place {points} stat points (3 per level gained). Pets can't raise Intelligence.",
+      "LevelledUp": "{name} is now level {level} ({points} stat points to place).",
+      "FloorHint": "Its crawler's floor: its skill and spell Ranks.",
+      "Regenerate": "Regenerate",
+      "Regenerated": "{name} regenerates (death {count}), with +25% stats.",
+      "RegeneratedReverted": "{name} regenerates (death {count}) and reverts to a level 1 pet.",
+      "RegenerationWeakness": "It gains a new weakness, such as a Vulnerability or a Skill penalty (the GM picks).",
+      "RegenerationBoost": "Regeneration ({count})",
+      "DiedRegeneration": "{name} died. With Regeneration it can come back.",
+      "Bereft": "{name} is a Bereft Minion: its controller died, and it carries on with its last command ({command}).",
+      "BereftTag": "Bereft",
+      "BereftHint": "Its controller died. It continues its last command until done."
+    },
+    "Clockwork": {
+      "NotPet": "Clockwork Triplicate is only castable on pets and minions; {name} is neither.",
+      "NoToken": "{name} has no token on this scene to split.",
+      "CopyName": "{name} (Clockwork {number})",
+      "Split": "{name} splits into three ({count} copies) for {minutes} minutes. Each copy needs its own command.",
+      "Ended": "{name}'s clockwork copies wind down and vanish."
+    },
+    "Riding": {
+      "Keybind": "Mount or dismount",
+      "KeybindHint": "With the rider's token selected, hover the mount and press this key to get on or off.",
+      "HowTo": "Select the rider's token, hover the mount, then press M.",
+      "NotRideable": "{name} can't be ridden: only mounts, or pets with an equipped saddle.",
+      "TooSmall": "{mount} must be at least one size larger than {rider}.",
+      "Taken": "Someone already rides {name}.",
+      "Mounted": "{rider} mounts {mount} (a Move Action).",
+      "Dismounted": "{rider} dismounts {mount} (a Move Action)."
     }
   }
 }

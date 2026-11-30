@@ -112,6 +112,7 @@
   {{/if}}
   {{#if (eq type "ability")}}
     <label>{{localize "CRAWLSPACE.Item.Category"}}<select name="system.category">{{selectOptions abilityCategories selected=systemSource.category localize=true}}</select></label>
+    <label data-tooltip="{{localize 'CRAWLSPACE.Pet.PicksHint'}}">{{localize "CRAWLSPACE.Pet.Picks"}}<input type="number" name="system.petPicks" value="{{systemSource.petPicks}}" min="0"></label>
     <label>{{localize "CRAWLSPACE.Item.Cooldown"}}<span class="time-input"><input type="text" name="system.cooldown" value="{{systemSource.cooldown}}"><a class="time-picker" data-time-picker data-tooltip="{{localize 'CRAWLSPACE.Time.PickDuration'}}"><i class="fa-solid fa-clock"></i></a></span></label>
   {{/if}}
 

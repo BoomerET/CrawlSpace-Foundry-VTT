@@ -31,6 +31,7 @@ const PACKS = {
   mobs: { label: 'Mobs & Bosses', type: 'Actor' },
   npcs: { label: 'NPCs', type: 'Actor' },
   companions: { label: 'Pets & Mounts', type: 'Actor' },
+  pets: { label: 'Pets, Mounts & Minions', type: 'Item' },
   adventures: { label: 'Quests & Neighborhoods', type: 'JournalEntry' },
   lore: { label: 'Dungeon Lore', type: 'JournalEntry' },
   reference: { label: 'Reference Tables', type: 'JournalEntry' },
@@ -117,8 +118,21 @@ if (process.env.CONTENT_OVERRIDES) {
     }
   }
   const plainName = (name) => String(name).replace(/[‘’]/g, "'").trim().toLowerCase()
+  // "additions": whole documents the database doesn't have (pet roles and abilities), by pack. Their ids, and their
+  // effects' ids, are stable, so a rebuild keeps links to them.
+  let added = 0
+  for (const [pack, docs] of Object.entries(overrides.additions ?? {})) {
+    if (!byPack[pack]) throw new Error(`CONTENT_OVERRIDES additions: unknown pack ${pack}`)
+    for (const doc of docs) {
+      const seed = `addition-${pack}-${doc.type}-${doc.name}`
+      const effects = (doc.effects ?? []).map((effect, index) => ({ _id: stableId(`${seed}-effect-${index}`), disabled: false, transfer: true, ...effect }))
+      byPack[pack].push(stamp({ _id: stableId(seed), img: 'icons/svg/paw.svg', system: {}, flags: {}, ...doc, effects }, systemManifest.version))
+      added++
+    }
+  }
+  if (added) console.log(`additions: ${added} documents`)
   let applied = 0
-  for (const [pack, entries] of Object.entries(overrides)) {
+  for (const [pack, entries] of Object.entries(overrides).filter(([key]) => key !== 'additions')) {
     for (const [name, { benefitRules, dropGrants, ...patch }] of Object.entries(entries)) {
       const docs = (byPack[pack] ?? []).filter((doc) => plainName(doc.name) === plainName(name))
       if (!docs.length) console.warn(`CONTENT_OVERRIDES: no ${name} in ${pack}`)
@@ -176,6 +190,7 @@ const folderLabel = {
   adventures: (doc) => titleCase(doc.flags?.crawlspace?.contentType),
   lore: (doc) => titleCase(doc.flags?.crawlspace?.contentType),
   companions: (doc) => titleCase(doc.system?.kind),
+  pets: (doc) => ({ petRole: 'Pet Roles', petSpecial: 'Pet Special Abilities', petMature: 'Level 15 Pet Benefits', mountUpgrade: 'Mount Upgrades' })[doc.system?.category] ?? 'Pet Gear',
   reference: (doc) => doc.flags?.crawlspace?.book,
   'reference-tables': (doc) => doc.flags?.crawlspace?.book,
 }

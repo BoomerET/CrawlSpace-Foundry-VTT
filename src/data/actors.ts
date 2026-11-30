@@ -1,5 +1,6 @@
 import { modLostFor, mobEvadeAfterLoss, mobToHitAfterLoss, type LossKind } from '../rules/mod-loss'
 import { migrateMaster } from '../rules/follower-master'
+import { ATTITUDES, MOUNT_START, PET_START, followerActions, mountHealthSlots, petHealthSlots, petPendingStatPoints, sizeValue } from '../rules/pets'
 import { KILL_KINDS, migrateKills } from '../rules/crawler-marks'
 import { BOSS_TIERS, DAMAGE_TYPES, HEALTH_MAX, HEALTH_SLOTS, STAT_KEYS, statKeyFromCode, type StatKey } from '../config'
 import { abilityScoreModifier, mobDerived, mobToHit, resolveFormulaTokens, safeArithmetic, type DamageResponse } from '../rules/core'
@@ -480,7 +481,37 @@ export class MobData extends CrawlActorData {
  * A crawler's minion that isn't a raised mob: hired, summoned or otherwise its own creature. It uses the mob
  * sheet and follows the crawler in `master`. (Raised mobs stay mobs; see minions.ts.)
  */
-export class MinionData extends MobData {}
+export class MinionData extends MobData {
+  static defineSchema() {
+    const fields = f()
+    return {
+      ...super.defineSchema(),
+      /** The last command given: minions keep following it until given another, the scene ends or the effect ends. */
+      command: text(),
+      /** Its controller died and it has no duration: a Bereft Minion, still carrying out its last command. */
+      bereft: new fields.BooleanField({ initial: false }),
+    }
+  }
+
+  /** Before effects apply, so rules using @F (a Tank's DR = Floor) see the crawler's floor. */
+  prepareBaseData() {
+    super.prepareBaseData()
+    followMasterFloor(this)
+  }
+}
+
+/** A pet's, mount's or minion's floor is its crawler's (its Ranks follow the floor); unlinked, its own. */
+function followMasterFloor(model: any) {
+  if (!model.master) return
+  let master: any = null
+  try {
+    master = (globalThis as any).game?.actors ? fromUuidSync(model.master) : null
+  } catch {
+    master = null
+  }
+  const floor = Number(master?.system?.details?.floor)
+  if (master?.type === 'crawler' && Number.isFinite(floor)) model.floor = floor
+}
 
 /**
  * Pets, mounts and vehicles (mobRules.ts getMobDerived, CompanionFields.tsx). A creature sheet with 10 Health
@@ -494,6 +525,22 @@ export class CompanionData extends MobData {
       ...super.defineSchema(),
       kind: new fields.StringField({ required: true, initial: 'pet', choices: ['pet', 'mount', 'vehicle'] }),
       size: text('4'),
+      /** Step, as for crawlers: a pet's "20+S" is Move 20 plus a 10ft Step. */
+      step: new fields.SchemaField({ value: integer(10) }),
+      /** A pet that can cast (a level 15 benefit) spends Mana like a crawler: its INT, plus Mana bonuses. */
+      mana: new fields.SchemaField({ value: integer(0, { min: 0 }) }),
+      pet: new fields.SchemaField({
+        /** Hostile, Calm, Friendly or Bonded toward its crawler (taming, rules/pets.ts). */
+        attitude: new fields.StringField({ required: true, initial: 'bonded', choices: [...ATTITUDES] }),
+        /** Stat points are placed through this level (3 per level gained, never into INT). */
+        allocatedThrough: integer(1, { min: 0 }),
+        /** Deaths so far, for Regeneration (every fifth reverts it to a level 1 pet). */
+        deaths: integer(0, { min: 0 }),
+        /** World time until which its attitude can't be changed again (a Major Fail locks taming for a week). */
+        tameLockedUntil: optionalNumber({ integer: true }),
+      }),
+      /** The rider's token id while a crawler rides this mount (actors/riding.ts). */
+      rider: text(),
       companion: new fields.SchemaField({
         occupants: text(),
         accessories: html(),
@@ -501,14 +548,53 @@ export class CompanionData extends MobData {
     }
   }
 
+  /** A new pet starts with the book's level 1 stats; a new mount with Move 30. */
+  async _preCreate(data: any, options: any, user: any) {
+    if ((await super._preCreate(data, options, user)) === false) return false
+    const kind = data.system?.kind ?? this.kind
+    const attributes = data.system?.attributes ?? {}
+    const blank = STAT_KEYS.every((key) => (attributes[key]?.value ?? null) === null)
+    if (kind === 'pet' && blank)
+      this.updateSource({
+        attributes: Object.fromEntries(STAT_KEYS.map((key) => [key, { value: PET_START.stats[key] }])),
+        ...(data.system?.evade?.published ? {} : { evade: { published: PET_START.evade } }),
+        ...(data.system?.move?.value ? {} : { move: { value: PET_START.move } }),
+      })
+    if (kind === 'mount' && !data.system?.move?.value) this.updateSource({ move: { value: MOUNT_START.move } })
+  }
+
+  prepareBaseData() {
+    super.prepareBaseData()
+    followMasterFloor(this)
+  }
+
   prepareDerivedData() {
     super.prepareDerivedData()
     const whole = (value: unknown) => (Number.isFinite(Number(value)) ? Math.max(0, Math.trunc(Number(value))) : 0)
-    const perSlot = this.kind === 'pet' ? this.attributes.con.mod : Math.min(8, Math.max(1, whole(this.size) || 4))
-    const max = this.healthSlotsOverride ?? 10
+    // A pet's slots hold its CON modifier; a mount's or vehicle's its size (1–8).
+    const perSlot = this.kind === 'pet' ? this.attributes.con.mod : sizeValue(this.size)
+    // Pets: their size at level 1, +1 a level, up to 10. Mounts: their size, for good. Vehicles: 10.
+    const slots = this.kind === 'pet' ? petHealthSlots(this.size, this.level) : this.kind === 'mount' ? mountHealthSlots(this.size) : 10
+    const max = this.healthSlotsOverride ?? slots
     this.health = { max, value: Math.max(0, max - this.slotsLost), perSlot: this.healthPerSlotOverride ?? perSlot }
     this.healthBar = { value: this.health.value, max: this.health.max }
     this.evade.total = Math.floor(whole(this.evade.published) + this.evade.bonus)
+    this.step.total = Math.floor(this.step.value + (Number(this.step.bonus) || 0))
+    // Gear made for pets and mounts works as it does for crawlers: equipped armor adds its DR.
+    let armor = 0
+    for (const item of this.parent?.items ?? [])
+      if (item.type === 'equipment' && item.system?.equipped && !item.system.broken) armor += Math.max(0, (Number(item.system.armorDr) || 0) - (Number(item.system.drLost) || 0))
+    this.dr.gear = armor
+    this.dr.total = Math.floor((this.dr.armor + armor + this.dr.bonus) * (Number(this.dr.factor) || 1))
+    const int = this.attributes.int.total
+    this.mana.max = Math.floor(int === null ? 0 : int + this.mana.bonus)
+    this.mana.pct = this.mana.max > 0 ? Math.clamp((this.mana.value / this.mana.max) * 100, 0, 100) : 0
+    this.actionsPerRound = followerActions(this.kind)
+    this.pendingStatPoints = this.kind === 'pet' ? petPendingStatPoints(this.level, this.pet.allocatedThrough) : 0
+  }
+
+  getRollData() {
+    return { ...super.getRollData(), size: sizeValue(this.size), step: this.step.total, move: this.move.total }
   }
 }
 

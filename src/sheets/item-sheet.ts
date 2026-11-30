@@ -177,7 +177,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       actionBehaviorChoices: { '': 'CRAWLSPACE.Actions.Behavior.none', check: 'CRAWLSPACE.Actions.Behavior.check', evade: 'CRAWLSPACE.Actions.Behavior.evade', hotlist: 'CRAWLSPACE.Actions.Behavior.hotlist', hotlistHealing: 'CRAWLSPACE.Actions.Behavior.hotlistHealing', move: 'CRAWLSPACE.Actions.Behavior.move' },
       usageChoices: { learned: 'CRAWLSPACE.Usage.learned', inherent: 'CRAWLSPACE.Usage.inherent', scroll: 'CRAWLSPACE.Usage.scroll', tome: 'CRAWLSPACE.Usage.tome' },
       weaponTypeChoices: Object.fromEntries(['melee', 'ranged', 'thrown', 'ammunition', 'other'].map((t) => [t, `CRAWLSPACE.WeaponType.${t}`])),
-      abilityCategories: Object.fromEntries(['racial', 'class', 'other'].map((c) => [c, `CRAWLSPACE.Ability.${c}`])),
+      abilityCategories: Object.fromEntries(['racial', 'class', 'other', 'petRole', 'petSpecial', 'petMature', 'mountUpgrade'].map((c) => [c, `CRAWLSPACE.Ability.${c}`])),
       // Animals name the stages Youth, Training, Quirk and Adult Skills (same order as the book lists them).
       stageChoices:
         item._source.system.species === 'animal'

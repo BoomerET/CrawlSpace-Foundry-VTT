@@ -43,7 +43,7 @@ export async function applyCastEffects(item: any) {
     'ActiveEffect',
     effects.map((effect: any) => {
       // An effect without a duration of its own lasts as long as the spell does.
-      const own = effectDuration(effect.system?.durationText)
+      const own = effectDuration(effect.system?.durationText, rank)
       const data = conditionData(own || !item.system?.duration ? effect : effect.clone({ 'system.durationText': item.system.duration }), { origin: item })
       data.system = { ...data.system, conditionType: data.system?.conditionType || 'buff', rank, castBy: actor.name }
       data.flags = foundry.utils.mergeObject(data.flags ?? {}, { crawlspace: { castFrom: { spell: item.name, effect: effect.id } } })
@@ -68,7 +68,10 @@ export function conditionData(effect: any, options: { origin?: any } = {}) {
   const data = effect.toObject()
   delete data._id
   delete data.start
-  const timed = effectDuration(data.system?.durationText)
+  // "1 minute per Rank" times the Rank of the skill or spell that gives it.
+  const source = options.origin ?? effect.parent
+  const rank = source?.documentName === 'Item' ? Math.floor(Number(source.system?.rank?.total) || 0) : Number(data.system?.rank) || null
+  const timed = effectDuration(data.system?.durationText, rank)
   data.duration = { ...data.duration, ...(timed ? { expiry: null, ...timed } : {}), expired: false }
   // A standard debuff ("Poisoned") works through its status: Clean Up damage, check penalties, stacking.
   const standard = standardDebuffNamed(data.name)

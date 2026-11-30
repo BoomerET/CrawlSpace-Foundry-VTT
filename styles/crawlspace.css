@@ -4145,6 +4145,17 @@
   /* Vehicles: Ram and sample vehicles under the header (actors/vehicles.ts). */
   .crawlspace .vehicle-actions { display: flex; gap: 6px; margin: 4px 0; }
   .crawlspace .vehicle-actions button { flex: none; width: auto; padding: 0 10px; }
+  /* Pets, mounts and minions (actors/pets.ts): attitude, guide, tame, and skills at Rank = floor. */
+  .crawlspace .pet-actions { flex-wrap: wrap; align-items: center; }
+  .crawlspace .pet-actions .pet-attitude { display: flex; align-items: center; gap: 4px; }
+  .crawlspace .pet-actions .pet-attitude select { width: auto; }
+  .crawlspace .pet-actions .pf-tag { align-self: center; }
+  .crawlspace .pet-actions .minion-command { flex: 1; align-self: center; }
+  .crawlspace .follower-skills .rank-override { width: 3.5em; flex: none; text-align: center; }
+  .crawl-pet-specials .pet-special-list { display: flex; flex-direction: column; gap: 4px; max-height: 420px; overflow-y: auto; }
+  .crawl-pet-specials .pet-special { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: center; }
+  .crawl-pet-specials .pet-special input { margin: 0; }
+  .crawl-pet-specials .pet-special small { grid-column: 2; opacity: 0.8; }
 
   /* Race & Chase (apps/race.ts). */
   .crawlspace.crawl-race .crawl-race-body { display: flex; flex-direction: column; gap: 6px; }

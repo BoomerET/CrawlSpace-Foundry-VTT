@@ -240,8 +240,8 @@ function useEffectConditions(data: Record<string, any>, img: string) {
 /* ------------------------------------------------------------------ */
 
 /** Native durations count game seconds in and out of combat; conditional events use core expiry. */
-export function effectDuration(text: unknown): { value: number | null; units: string; expiry?: string } | null {
-  const seconds = durationSeconds(text)
+export function effectDuration(text: unknown, rank?: number | null): { value: number | null; units: string; expiry?: string } | null {
+  const seconds = durationSeconds(text, rank)
   if (seconds !== null && seconds > 0) return { value: seconds, units: 'seconds' }
   const expiry = durationEvent(text)
   return expiry ? { value: null, units: 'seconds', expiry } : null

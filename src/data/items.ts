@@ -1,4 +1,5 @@
 import { rankCap } from '../effects/rank-cap'
+import { followerRank, ranksFollowFloor } from '../rules/pets'
 import { GEAR_SLOTS } from '../config'
 import { rankDie, splitRankDice } from '../rules/core'
 import { damageTypesAtRank, stepsToTiers, tierValue } from '../rules/rank-values.ts'
@@ -107,6 +108,12 @@ function prepareRanked(model: any, kind: 'skill' | 'spell') {
   model.rank.cap = rankCap(actor, model.parent?.name ?? '')
   model.rank.base = Math.floor(Math.min(model.rank.cap, model.rank.value + baseBonus))
   model.rank.total = Math.max(0, Math.floor(Math.min(model.rank.cap, model.rank.override ?? model.rank.base + bonus)))
+  // Pets, mounts and minions don't track Ranks: theirs are the floor number, raised by nothing else (an override still wins).
+  if (ranksFollowFloor(actor)) {
+    model.rank.base = followerRank(actor.system?.floor)
+    model.rank.total = followerRank(actor.system?.floor, model.rank.override)
+    model.rank.followsFloor = true
+  }
   model.rank.mod = Math.floor(model.rank.modOverride ?? (actor?.system?.statMod?.(model.stat) ?? 0))
   const rank = model.rank.total
   const up = model.upgrades ?? {}
@@ -376,8 +383,11 @@ export class AbilityData extends foundry.abstract.TypeDataModel {
     const fields = f()
     return {
       ...common(),
-      category: new fields.StringField({ required: true, initial: 'other', choices: ['racial', 'class', 'other'] }),
+      /** Pet and mount abilities (actors/pets.ts): a pet's role, a level 1 special ability, a level 15 benefit, a mount upgrade. */
+      category: new fields.StringField({ required: true, initial: 'other', choices: ['racial', 'class', 'other', 'petRole', 'petSpecial', 'petMature', 'mountUpgrade'] }),
       cooldown: text(),
+      /** Special abilities picked when it lands on a pet (Tank 1, Utility 2, a treat that gives another). */
+      petPicks: integer(0, { min: 0 }),
     }
   }
 }

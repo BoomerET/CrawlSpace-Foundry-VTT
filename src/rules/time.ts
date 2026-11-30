@@ -42,13 +42,22 @@ export function timeParts(value: number, hoursPerDay = dayHours): TimeParts {
   return { days: Math.floor(seconds / (hoursPerDay * 3600)), hours: Math.floor(seconds / 3600) % hoursPerDay, minutes: Math.floor(seconds / 60) % 60, seconds: seconds % 60 }
 }
 
-/** Explicit quantities only; conditional prose stays manual. A dungeon day is thirty hours. */
-export function durationSeconds(value: unknown): number | null {
+/**
+ * Explicit quantities only; conditional prose stays manual. A dungeon day is thirty hours. "1 minute per Rank" scales
+ * by the Rank given (the casting skill's or spell's), and stays manual without one.
+ */
+export function durationSeconds(value: unknown, rank?: number | null): number | null {
   if (typeof value !== 'string' || value.length > 1000) return null
   const text = value.trim().toLowerCase().replace(/^(?:for |lasts |until (?:the )?end of (?:the )?)/, '').replace(/\.$/, '')
+  const perRank = text.match(/^(.+?)\s*(?:per|\/|x|×)\s*rank$/)
+  if (perRank) {
+    const each = durationSeconds(perRank[1])
+    const ranks = Math.floor(Number(rank))
+    return each !== null && rank !== null && rank !== undefined && Number.isFinite(ranks) && ranks > 0 ? Math.floor(each * ranks) : null
+  }
   if (text === 'next round') return ROUND_SECONDS
   if (text.includes(' or ')) {
-    const parts = text.split(' or ').map(durationSeconds)
+    const parts = text.split(' or ').map((part) => durationSeconds(part))
     return parts[0] !== null && parts.every((part) => part === parts[0]) ? parts[0] : null
   }
   const units: Record<string, number> = { d: DAY_SECONDS, day: DAY_SECONDS, days: DAY_SECONDS, h: 3600, hr: 3600, hrs: 3600, hour: 3600, hours: 3600, m: 60, min: 60, mins: 60, minute: 60, minutes: 60, s: 1, sec: 1, secs: 1, second: 1, seconds: 1, round: ROUND_SECONDS, rounds: ROUND_SECONDS }

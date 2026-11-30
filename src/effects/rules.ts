@@ -223,7 +223,7 @@ const CATEGORIES: { id: string; rules: string[] }[] = [
   { id: 'damageResponse', rules: ['dr', 'resistance', 'vulnerability', 'immunity', 'conditionImmunity', 'magicDamageCap', 'areaDamageHalf'] },
   { id: 'health', rules: ['healthBonus', 'conditionShield', 'regenPerRound'] },
   { id: 'mana', rules: ['mana', 'manaPerRound'] },
-  { id: 'special', rules: ['applyCondition', 'rollCheck', 'reward', 'note', 'adoptForm', 'hotlist', 'extraActions', 'cleanupDamage', 'lightOrb', 'raiseMinion', 'custom'] },
+  { id: 'special', rules: ['applyCondition', 'rollCheck', 'reward', 'note', 'adoptForm', 'hotlist', 'extraActions', 'cleanupDamage', 'lightOrb', 'raiseMinion', 'clockworkCopies', 'custom'] },
 ]
 
 export const RULE_TYPES: RuleType[] = [
@@ -319,6 +319,15 @@ export const RULE_TYPES: RuleType[] = [
     match: (c) => c.type === CUSTOM_CHANGE_TYPES.special && c.key === 'raiseMinion',
     read: () => ({}),
     write: () => make('raiseMinion', CUSTOM_CHANGE_TYPES.special, JSON.stringify({ target: '', value: '' })),
+  },
+  {
+    // Clockwork Triplicate (actors/clockwork.ts): the pet or minion it lands on splits, copies beside it until it ends.
+    id: 'clockworkCopies',
+    label: 'CRAWLSPACE.Rules.Type.clockworkCopies',
+    fields: [{ name: 'copies', label: 'CRAWLSPACE.Rules.Field.copies', kind: 'number' }],
+    match: (c) => c.type === CUSTOM_CHANGE_TYPES.special && c.key === 'clockworkCopies',
+    read: (c) => ({ copies: num(json(c.value).value) || 2 }),
+    write: (v) => make('clockworkCopies', CUSTOM_CHANGE_TYPES.special, JSON.stringify({ target: '', value: String(Math.max(1, Math.floor(num(v.copies) || 2))) })),
   },
   {
     // Temporary shield slots (conditionShields.ts): each absorbs a whole slot's worth of damage, and the

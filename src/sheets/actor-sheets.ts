@@ -14,6 +14,8 @@ import { combatantSide, promptDeclaration } from '../combat/combat'
 import { openUpkeep } from '../apps/upkeep'
 import { gmActorAction, upkeepAction } from '../socket'
 import { createFollower, followerKind, followersOf, linkFollower, unlinkFollower } from '../actors/companions'
+import { applyFollowerAbility, assignPetStats, commandFollower, hasRegeneration, isFollowerAbility, regeneratePet, tameFollower } from '../actors/pets'
+import { ATTITUDES } from '../rules/pets'
 import { pendingStatPoints } from '../rules/upkeep'
 import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, resolveAttack, rowAmmunition, UNARMED_ID, unarmedRow } from '../actors/attacks'
 import { compatibleAmmo } from '../rules/ammunition'
@@ -1290,6 +1292,11 @@ export class MobSheet extends CrawlActorSheet {
       clearMaster: MobSheet.#onClearMaster,
       ramVehicle: MobSheet.#onRamVehicle,
       sampleVehicle: MobSheet.#onSampleVehicle,
+      commandFollower: MobSheet.#onCommandFollower,
+      tameFollower: MobSheet.#onTameFollower,
+      assignPetStats: MobSheet.#onAssignPetStats,
+      addFollowerSkill: MobSheet.#onAddFollowerSkill,
+      regeneratePet: MobSheet.#onRegeneratePet,
     },
   }
 
@@ -1332,7 +1339,16 @@ export class MobSheet extends CrawlActorSheet {
         context.isDeity = isDeity(system.kind)
         context.bossLike = isBossLike(system.kind)
         // Bosses, deities and Elites act once per crawler in the party.
-        context.actionsPerRound = actor.type === 'companion' ? null : mobActionsPerRound(system, mobCrawlerCount(actor))
+        context.actionsPerRound = actor.type === 'companion' ? system.actionsPerRound : mobActionsPerRound(system, mobCrawlerCount(actor))
+        if (actor.type === 'companion' && system.kind !== 'vehicle')
+          context.petHeader = {
+            pet: system.kind === 'pet',
+            attitudeChoices: Object.fromEntries(ATTITUDES.map((key) => [key, `CRAWLSPACE.Pet.Attitude.${key}`])),
+            pendingStats: system.pendingStatPoints,
+            canRegenerate: system.kind === 'pet' && system.health.value <= 0 && hasRegeneration(actor),
+          }
+        if (actor.type === 'companion' || actor.type === 'minion') context.followerFloor = system.floor
+        if (actor.type === 'minion') context.minionCommand = { command: system.command, bereft: system.bereft }
         // A mob can be a GM-run crawler, standing with a party.
         if (actor.type === 'mob') context.crawlerParty = { on: !!system.crawler, choices: system.crawler ? partyChoices(actor) : [] }
         context.bossTierChoices = Object.fromEntries(Object.keys(CONFIG.CRAWLSPACE.BOSS_TIERS).map((tier) => [tier, tier]))
@@ -1384,7 +1400,31 @@ export class MobSheet extends CrawlActorSheet {
             return { ...ability, index, expandKey: key, expanded: this.expanded.has(key), descriptionHtml: await this.enrich(ability.description ?? '') }
           }),
         )
-        context.items = await Promise.all(actor.items.map((item: any) => this.itemRow(item)))
+        {
+          // Pets, mounts and minions use skills like crawlers do, at Rank = floor; their abilities are items.
+          const follower = actor.type === 'companion' || actor.type === 'minion'
+          context.isFollowerSheet = follower
+          context.canAddAttack = !follower
+          context.showAttacks = !follower || system.attacks.length > 0
+          const ranked = follower ? actor.items.filter((item: any) => ['skill', 'spell'].includes(item.type)).sort((a: any, b: any) => (a.sort || 0) - (b.sort || 0)) : []
+          context.followerSkills = await Promise.all(
+            ranked.map(async (item: any) => ({
+              ...(await this.itemRow(item)),
+              rank: item.system.rank.total,
+              override: item._source.system?.rank?.override,
+              attack: !!item.system.isAttack,
+              damageText: item.system.damage?.atRank ? displayFormula(actor, item.system.damage.atRank) : '',
+              types: (item.system.damage?.types ?? []).join(', '),
+              mana: item.type === 'spell' ? item.system.manaCost : null,
+            })),
+          )
+          const abilities = follower ? actor.items.filter((item: any) => item.type === 'ability') : []
+          context.abilityItems = await Promise.all(
+            abilities.map(async (item: any) => ({ ...(await this.itemRow(item)), typeLabel: game.i18n.localize(`CRAWLSPACE.Ability.${item.system.category}`) })),
+          )
+          const shown = new Set([...ranked, ...abilities].map((item: any) => item.id))
+          context.items = await Promise.all(actor.items.filter((item: any) => !shown.has(item.id)).map((item: any) => this.itemRow(item)))
+        }
         break
       case 'notes':
         context.enriched = { description: await this.enrich(system.description), notes: await this.enrich(system.notes) }
@@ -1509,6 +1549,36 @@ export class MobSheet extends CrawlActorSheet {
 
   static async #onSampleVehicle(this: MobSheet) {
     return chooseSampleVehicle(this.actor)
+  }
+
+  static async #onCommandFollower(this: MobSheet, event: PointerEvent) {
+    return commandFollower(this.actor, { fast: event.shiftKey })
+  }
+
+  static async #onTameFollower(this: MobSheet, event: PointerEvent) {
+    return tameFollower(this.actor, { fast: event.shiftKey })
+  }
+
+  static async #onAssignPetStats(this: MobSheet) {
+    return assignPetStats(this.actor)
+  }
+
+  static async #onRegeneratePet(this: MobSheet) {
+    return regeneratePet(this.actor)
+  }
+
+  /** A new skill for a pet, mount or minion: most use an unarmed attack (Bite, Slice), at Rank = floor. */
+  static async #onAddFollowerSkill(this: MobSheet) {
+    const [item] = await this.actor.createEmbeddedDocuments('Item', [
+      { name: game.i18n.localize('CRAWLSPACE.Pet.NewSkill'), type: 'skill', system: { stat: 'STR', checkType: 'Attack', isAttack: true, isUnarmed: true, damage: { formula: '1d4+STR', types: ['Slashing'] } } },
+    ])
+    item?.sheet.render(true)
+  }
+
+  /** A pet role, special ability, level 15 benefit or mount upgrade asks its choices and picks when dropped. */
+  async _onDropItem(event: DragEvent, item: any) {
+    if (this.actor.type === 'companion' && this.actor.isOwner && isFollowerAbility(item) && item.parent !== this.actor) return applyFollowerAbility(this.actor, item)
+    return super._onDropItem(event, item)
   }
 
   /** Drop a crawler onto a pet, mount or minion to make it follow that crawler. */

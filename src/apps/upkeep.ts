@@ -1,3 +1,4 @@
+import { levelPetsWith } from '../actors/pets'
 import { clearKillingBlows } from '../effects/killing-blows'
 import { rankCap } from '../effects/rank-cap'
 import { advancementModifiers } from '../rules/build-links'
@@ -152,7 +153,9 @@ export async function levelUp(actor: any) {
   const level = (Number(actor.system.details.level) || 1) + 1
   await actor.update({ 'system.details.level': level })
   const pending = pendingStatPoints(level, actor.system.upkeep.allocatedThroughLevel)
-  await report(actor, game.i18n.format('CRAWLSPACE.Upkeep.Level', { level }), [game.i18n.format('CRAWLSPACE.Upkeep.PointsWaiting', { points: pending })])
+  // Their pets level up too: twice as fast until level 15.
+  const pets = await levelPetsWith(actor)
+  await report(actor, game.i18n.format('CRAWLSPACE.Upkeep.Level', { level }), [game.i18n.format('CRAWLSPACE.Upkeep.PointsWaiting', { points: pending }), ...pets])
 }
 
 export async function assignStats(actor: any) {
