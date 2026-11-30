@@ -31,7 +31,6 @@ const PACKS = {
   mobs: { label: 'Mobs & Bosses', type: 'Actor' },
   npcs: { label: 'NPCs', type: 'Actor' },
   companions: { label: 'Pets & Mounts', type: 'Actor' },
-  pets: { label: 'Pets, Mounts & Minions', type: 'Item' },
   adventures: { label: 'Quests & Neighborhoods', type: 'JournalEntry' },
   lore: { label: 'Dungeon Lore', type: 'JournalEntry' },
   reference: { label: 'Reference Tables', type: 'JournalEntry' },
@@ -118,7 +117,7 @@ if (process.env.CONTENT_OVERRIDES) {
     }
   }
   const plainName = (name) => String(name).replace(/[‘’]/g, "'").trim().toLowerCase()
-  // "additions": whole documents the database doesn't have (pet roles and abilities), by pack. Their ids, and their
+  // "additions": whole documents the database doesn't have (pet roles and abilities), by existing pack. Their ids, and their
   // effects' ids, are stable, so a rebuild keeps links to them.
   let added = 0
   for (const [pack, docs] of Object.entries(overrides.additions ?? {})) {
@@ -183,14 +182,14 @@ for (const npc of byPack.npcs) {
 }
 
 const folderLabel = {
-  items: (doc) => ITEM_TYPE_LABELS[doc.type],
+  // An addition can name its own folder (the pets, mounts and minions content sits together in Items & Gear).
+  items: (doc) => doc.flags?.crawlspace?.folder ?? ITEM_TYPE_LABELS[doc.type],
   'races-classes': (doc) => ITEM_TYPE_LABELS[doc.type],
   backgrounds: (doc) => titleCase(doc.system?.stage),
   mobs: (doc) => (doc.system?.kind === 'boss' ? 'Bosses' : `Floor ${doc.system?.floor ?? '?'}`),
   adventures: (doc) => titleCase(doc.flags?.crawlspace?.contentType),
   lore: (doc) => titleCase(doc.flags?.crawlspace?.contentType),
   companions: (doc) => titleCase(doc.system?.kind),
-  pets: (doc) => ({ petRole: 'Pet Roles', petSpecial: 'Pet Special Abilities', petMature: 'Level 15 Pet Benefits', mountUpgrade: 'Mount Upgrades' })[doc.system?.category] ?? 'Pet Gear',
   reference: (doc) => doc.flags?.crawlspace?.book,
   'reference-tables': (doc) => doc.flags?.crawlspace?.book,
 }
