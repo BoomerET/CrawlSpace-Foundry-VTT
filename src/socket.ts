@@ -3,6 +3,7 @@ import { createBuiltCrawler, type Draft } from './apps/builder'
 import { giveCondition, mayGive } from './effects/use-conditions'
 import { triggerRequest } from './effects/triggers'
 import { applyUndo } from './documents/undo'
+import { formMissingRequest } from './actors/forms'
 /**
  * GM relay. Players can't update actors or combats they don't own, so those requests travel over the system
  * socket and the active GM's client performs them. Only whitelisted methods can be called this way.
@@ -21,6 +22,7 @@ type Request =
   | { type: 'condition'; effectUuid: string; targetUuid: string; userId: string }
   | { type: 'upkeepRequest'; uuids: string[]; kind: string; hours: number; userId: string; manual?: boolean }
   | { type: 'undoCard'; messageId: string; userId: string }
+  | { type: 'formMissing'; actorUuid: string; key: string; mobUuid: string; userId: string }
   | { type: 'trigger'; actorUuid: string; events: string[]; timing: string; afterPhase: boolean; otherUuid: string; sources: string[]; messageId: string }
 
 async function perform(request: Request) {
@@ -44,6 +46,10 @@ async function perform(request: Request) {
     return
   }
   if (request.type === 'trigger') return triggerRequest(request)
+  if (request.type === 'formMissing') {
+    await formMissingRequest(request)
+    return
+  }
   if (request.type === 'undoCard') {
     const message = game.messages.get(request.messageId)
     const user = game.users.get(request.userId)

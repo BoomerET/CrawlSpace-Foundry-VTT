@@ -1,0 +1,20 @@
+{{!-- The GM's To Do list (apps/todo.ts): add a note, tick it off, remove it, or act on a system task. --}}
+<div class="crawl-todo-body">
+  <div class="crawl-todo-add">
+    <input type="text" name="text" placeholder="{{localize 'CRAWLSPACE.Todo.Placeholder'}}" aria-label="{{localize 'CRAWLSPACE.Todo.Placeholder'}}">
+    <button type="button" class="icon" data-add data-tooltip="{{localize 'CRAWLSPACE.Todo.Add'}}" aria-label="{{localize 'CRAWLSPACE.Todo.Add'}}"><i class="fa-solid fa-plus"></i></button>
+  </div>
+  <ol class="crawl-todo-list">
+    {{#each entries as |entry|}}
+    <li class="crawl-todo-entry{{#if entry.done}} done{{/if}}" data-entry="{{entry.id}}">
+      <input type="checkbox" data-action="toggle" {{checked entry.done}} aria-label="{{localize 'CRAWLSPACE.Todo.Done'}}">
+      <span class="crawl-todo-text">{{entry.text}}</span>
+      {{#if entry.actionable}}<button type="button" data-action="act"><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "CRAWLSPACE.Todo.DoIt"}}</button>{{/if}}
+      <a data-action="remove" data-tooltip="{{localize 'CRAWLSPACE.Todo.Remove'}}" aria-label="{{localize 'CRAWLSPACE.Todo.Remove'}}"><i class="fa-solid fa-trash"></i></a>
+    </li>
+    {{else}}
+    <li class="hint">{{localize "CRAWLSPACE.Todo.Empty"}}</li>
+    {{/each}}
+  </ol>
+  {{#if anyDone}}<button type="button" data-action="clearDone"><i class="fa-solid fa-broom"></i> {{localize "CRAWLSPACE.Todo.ClearDone"}}</button>{{/if}}
+</div>

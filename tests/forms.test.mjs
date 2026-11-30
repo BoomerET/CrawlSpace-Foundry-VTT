@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { formChanges, formConfig, formKey, keepsRanks, partKept, pickRandom, poolAt } from '../src/rules/forms.ts'
+import { formChanges, formConfig, formKey, keepsRanks, partKept, pickRandom, poolAt, suggestForm } from '../src/rules/forms.ts'
 
 test('an adopt-form rule fills in defaults and keeps what it sets', () => {
   assert.deepEqual(formConfig({}), {
@@ -71,4 +71,12 @@ test('each part comes along always, never, or on its roll', () => {
   assert.equal(partKept('roll', 1, 2), false)
   assert.equal(formKey('item1', 'effect1'), 'item1-effect1')
   assert.equal(formKey('', 'effect1'), 'actor-effect1')
+})
+
+test('a mob is matched to the race its name names, the longest match first', () => {
+  const races = [{ name: 'Elf' }, { name: 'High Elf' }, { name: 'Crocodilian' }, { name: 'Orc' }]
+  assert.equal(suggestForm('City Elf', races)?.name, 'Elf')
+  assert.equal(suggestForm('High Elf Mage', races)?.name, 'High Elf')
+  assert.equal(suggestForm('Orcs of the Swamp', races)?.name, 'Orc')
+  assert.equal(suggestForm('Brain Boiler', races), null)
 })

@@ -31,6 +31,7 @@ import * as config from './config'
 import { CompanionData, CrawlerData, MinionData, MobData, NpcData } from './data/actors'
 import { registerMinions } from './actors/minions'
 import { registerForms } from './actors/forms'
+import { registerTodo } from './apps/todo'
 import { registerLight } from './actors/light'
 import { registerTokenSize } from './actors/token-size'
 import { groupActorDirectory, registerCompanions } from './actors/companions'
@@ -259,6 +260,7 @@ Hooks.once('init', () => {
   foundry.applications.handlebars.loadTemplates(TEMPLATES)
   registerMinions()
   registerForms()
+  registerTodo()
   registerLight()
   registerCompanions()
   registerBuilder()

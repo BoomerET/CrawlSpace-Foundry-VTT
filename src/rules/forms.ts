@@ -86,3 +86,29 @@ export const partKept = (setting: FormPart, rolled: number | null, need: number)
 
 /** The key a holder's forms are filed under: the item and effect the rule sits on. */
 export const formKey = (itemId: string, effectId: string) => `${itemId || 'actor'}-${effectId}`
+
+const words = (text: string) =>
+  String(text ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.replace(/s$/, ''))
+
+/**
+ * The race (or class) a name most likely belongs to: the entry whose words all appear in it, the longest such
+ * ("City Elf" is an Elf; "High Elf Mage" a High Elf over an Elf), or null.
+ */
+export function suggestForm<T extends { name: string }>(name: string, entries: T[]): T | null {
+  const have = new Set(words(name))
+  let best: T | null = null
+  let bestWords = 0
+  for (const entry of entries) {
+    const need = words(entry.name)
+    if (need.length && need.every((word) => have.has(word)) && need.length > bestWords) {
+      best = entry
+      bestWords = need.length
+    }
+  }
+  return best
+}

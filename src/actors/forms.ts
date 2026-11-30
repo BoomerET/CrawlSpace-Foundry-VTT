@@ -6,7 +6,9 @@
  */
 import { buildAbilities, grantedSkills } from '../apps/build-drop'
 import { specialsOf } from '../effects/specials'
-import { formChanges, formConfig, formKey, keepsRanks, partKept, pickRandom, poolAt, type FormConfig, type FormPart } from '../rules/forms'
+import { formChanges, formConfig, formKey, keepsRanks, partKept, pickRandom, poolAt, suggestForm, type FormConfig, type FormPart } from '../rules/forms'
+import { hasTodo } from '../rules/todo'
+import { addTodoEntry, registerTodoHandler, todos } from '../apps/todo'
 
 const { DialogV2 } = foundry.applications.api
 const FLAG = 'forms'
@@ -45,13 +47,79 @@ async function catalog(kind: string) {
   return [...found.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
-/** The race or class another actor is, by its item or its race/class field. */
+/** The race or class another actor is: the one the GM chose for it, its item, or its race/class field. */
 async function formOf(other: any, kind: string) {
+  const chosen = kind === 'race' ? other?.getFlag?.('crawlspace', 'formRace') : null
+  if (chosen?.uuid && (await fromUuid(chosen.uuid).catch(() => null))) return { uuid: chosen.uuid, name: chosen.name }
   const owned = other?.items?.find((item: any) => item.type === kind)
   const name = String(owned?.name ?? (kind === 'race' ? other?.system?.details?.race : other?.system?.details?.className) ?? '').trim()
   if (!name) return null
   const entry = (await catalog(kind)).find((candidate) => candidate.name.toLowerCase() === name.toLowerCase())
   return entry ?? (owned ? { uuid: owned.uuid, name: owned.name } : null)
+}
+
+const CHANNEL = 'system.crawlspace'
+
+/** A touched mob without a race: the GM is asked (on their own client when a player touched it). */
+async function askForRace(actor: any, key: string, mob: any) {
+  if (game.user.isGM) return resolveRace(actor, key, mob, { later: true })
+  if (!game.users.activeGM) return ui.notifications.warn(t('NoForm', { name: mob.name }))
+  game.socket.emit(CHANNEL, { type: 'formMissing', actorUuid: actor.uuid, key, mobUuid: mob.uuid, userId: game.user.id })
+  ui.notifications.info(t('AskedGM', { name: mob.name }))
+}
+
+/** The GM relay's side of askForRace: only for the actor's owners. */
+export async function formMissingRequest(request: { actorUuid: string; key: string; mobUuid: string; userId: string }) {
+  const actor: any = await fromUuid(request.actorUuid).catch(() => null)
+  const mob: any = await fromUuid(request.mobUuid).catch(() => null)
+  const user = game.users.get(request.userId)
+  if (actor?.documentName !== 'Actor' || mob?.documentName !== 'Actor' || !user || !actor.testUserPermission(user, 'OWNER')) return
+  return resolveRace(actor, String(request.key ?? ''), mob, { later: true })
+}
+
+/**
+ * Ask the GM which race a mob is: one that exists (the likeliest picked), a new one made now, or later (a To Do entry
+ * that brings this back). The answer is remembered on the mob and learned by the holder. True once resolved.
+ */
+export async function resolveRace(actor: any, key: string, mob: any, options: { later?: boolean } = {}) {
+  const races = await catalog('race')
+  const suggested = suggestForm(mob.name, races)
+  const choices = races.map((entry, index) => `<option value="${index}" ${entry === suggested ? 'selected' : ''}>${esc(entry.name)}</option>`).join('')
+  const source = formSources(actor).find((entry) => entry.key === key)
+  const content = `<p>${t('MissingRace', { name: esc(actor.name), mob: esc(mob.name), source: esc(source?.name ?? '') })}</p>
+    <div class="form-group"><label>${t('Race')}</label><select name="race">${choices}</select></div>
+    <div class="form-group"><label>${t('NewRaceName')}</label><input type="text" name="newName" value="${esc(mob.name)}"></div>`
+  const choice: any = await DialogV2.wait({
+    window: { title: t('MissingRaceTitle', { mob: mob.name }), icon: 'fa-solid fa-masks-theater' },
+    content,
+    buttons: [
+      { action: 'use', label: t('UseRace'), icon: 'fa-solid fa-check', default: true, callback: (_event: any, button: any) => ({ action: 'use', index: Number(button.form.elements.race.value) }) },
+      { action: 'create', label: t('CreateRace'), icon: 'fa-solid fa-plus', callback: (_event: any, button: any) => ({ action: 'create', name: String(button.form.elements.newName.value ?? '').trim() }) },
+      ...(options.later ? [{ action: 'later', label: t('Later'), icon: 'fa-solid fa-list-check', callback: () => ({ action: 'later' }) }] : []),
+    ],
+    rejectClose: false,
+  })
+  if (!choice || typeof choice !== 'object') return false
+  let entry: { uuid: string; name: string } | null = null
+  if (choice.action === 'use') entry = races[choice.index] ?? null
+  else if (choice.action === 'create') {
+    const race: any = await Item.create({ name: choice.name || mob.name, type: 'race', img: 'icons/svg/mystery-man.svg' })
+    race?.sheet?.render(true)
+    entry = race ? { uuid: race.uuid, name: race.name } : null
+  } else if (choice.action === 'later') {
+    if (!hasTodo(todos(), 'race', mob.uuid))
+      await addTodoEntry({
+        text: t('TodoRace', { mob: mob.name, name: actor.name, source: source?.name ?? '' }),
+        kind: 'race',
+        data: { key: mob.uuid, mobUuid: mob.uuid, actorUuid: actor.uuid, formKey: key },
+      })
+    ui.notifications.info(t('AddedTodo'))
+    return false
+  }
+  if (!entry) return false
+  await mob.setFlag('crawlspace', 'formRace', entry)
+  await learnForm(actor, key, entry)
+  return true
 }
 
 /** Add a form to the holder's library (a Changeling touching someone). */
@@ -70,6 +138,8 @@ export async function learnFromTargets(actor: any, key: string) {
   for (const other of targets) {
     const entry = await formOf(other, source.config.kind)
     if (entry) await learnForm(actor, key, entry)
+    // Mobs and bosses have no race: the GM picks one, makes one, or puts it on the To Do list.
+    else if (source.config.kind === 'race') await askForRace(actor, key, other)
     else ui.notifications.warn(t('NoForm', { name: other.name }))
   }
 }
@@ -230,6 +300,16 @@ async function onFloor(actor: any) {
 }
 
 export function registerForms() {
+  // The To Do list's "Do it" on a race task brings the race prompt back.
+  registerTodoHandler('race', async (entry) => {
+    const actor: any = await fromUuid(String(entry.data?.actorUuid ?? '')).catch(() => null)
+    const mob: any = await fromUuid(String(entry.data?.mobUuid ?? '')).catch(() => null)
+    if (!actor || !mob) {
+      ui.notifications.warn(t('TodoGone'))
+      return false
+    }
+    return resolveRace(actor, String(entry.data?.formKey ?? ''), mob)
+  })
   Hooks.on('updateActor', (actor: any, changes: any) => {
     if (!game.user.isActiveGM || !foundry.utils.hasProperty(changes, 'system.details.floor')) return
     onFloor(actor).catch((error) => console.error('CrawlSpace | forms', error))

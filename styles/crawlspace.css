@@ -4827,3 +4827,14 @@
 .crawlspace .crawl-forms .crawl-form-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .crawlspace .crawl-forms .crawl-form-head .feature-head-controls { margin-left: auto; display: flex; gap: 0.25rem; }
 .crawlspace .crawl-forms .crawl-form-library { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; margin: 0.25rem 0; }
+
+/* The GM's To Do list (apps/todo.ts) and its login reminder. */
+.crawlspace.crawl-todo .crawl-todo-body { display: flex; flex-direction: column; gap: 0.5rem; }
+.crawlspace.crawl-todo .crawl-todo-add { display: flex; gap: 0.25rem; }
+.crawlspace.crawl-todo .crawl-todo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.crawlspace.crawl-todo .crawl-todo-entry { display: flex; align-items: center; gap: 0.5rem; }
+.crawlspace.crawl-todo .crawl-todo-entry .crawl-todo-text { flex: 1; }
+.crawlspace.crawl-todo .crawl-todo-entry.done .crawl-todo-text { text-decoration: line-through; opacity: 0.6; }
+.crawlspace.crawl-todo .crawl-todo-entry button { flex: 0 0 auto; width: auto; }
+#crawl-todo-reminder { position: fixed; bottom: 170px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border-radius: 6px; background: var(--color-cool-5, #1b1d2b); color: var(--color-light-1, #eee); border: 1px solid var(--color-border, #555); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); font-size: var(--font-size-13, 13px); }
+#crawl-todo-reminder button { width: auto; height: auto; padding: 0.1rem 0.5rem; }
