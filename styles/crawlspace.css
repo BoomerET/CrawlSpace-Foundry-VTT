@@ -3073,6 +3073,22 @@
   .mark-celestial { color: #fff6c2; text-shadow: 0 0 4px #fff2a8, 0 0 8px rgb(255 214 120 / 80%); }
   :is(#crawl-frames, .crawl-party-screen) .frame-mark b { color: #fff; text-shadow: none; }
   .crawlspace .crawler-kills-button { width: 100%; }
+  /* Race or class selection (apps/build-picker.ts). */
+  .crawlspace.crawl-build-picker .window-content { padding: 0; }
+  .crawlspace.crawl-build-picker .build-picker { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .crawlspace.crawl-build-picker .build-picker-search { display: flex; align-items: center; gap: 8px; padding: 8px; border-bottom: 1px solid var(--crawl-border); }
+  .crawlspace.crawl-build-picker .build-picker-search input { flex: 1; }
+  .crawlspace.crawl-build-picker .build-picker-list { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+  .crawlspace.crawl-build-picker .build-picker-row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-bottom: 1px solid var(--crawl-border); }
+  .crawlspace.crawl-build-picker .build-picker-row[hidden] { display: none; }
+  .crawlspace.crawl-build-picker .build-picker-row.current { background: rgb(0 200 255 / 10%); }
+  .crawlspace.crawl-build-picker .build-picker-row img { flex: 0 0 36px; width: 36px; height: 36px; object-fit: contain; border: none; }
+  .crawlspace.crawl-build-picker .build-picker-name { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+  .crawlspace.crawl-build-picker .build-picker-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crawlspace.crawl-build-picker .build-picker-name span, .crawlspace.crawl-build-picker .build-picker-name em { font-size: 11px; color: var(--crawl-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crawlspace.crawl-build-picker .build-picker-row button.icon { flex: 0 0 30px; width: 30px; height: 30px; }
+  .crawlspace.crawl-build-picker .build-picker-empty { padding: 12px; color: var(--crawl-muted); text-align: center; }
+
   .crawlspace.crawl-kills .crawl-kills-body { display: flex; flex-direction: column; gap: 4px; }
   .crawlspace.crawl-kills .crawl-kill-row { display: flex; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 4px; }
   .crawlspace.crawl-kills .crawl-kill-row:nth-child(odd) { background: rgb(255 255 255 / 5%); }

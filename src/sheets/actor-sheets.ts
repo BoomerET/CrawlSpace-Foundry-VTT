@@ -29,6 +29,7 @@ import { chooseSampleVehicle, ramWith } from '../actors/vehicles'
 import { moveInOrder } from '../rules/row-order'
 import { effectMultiplier } from '../rules/damage-effects'
 import { applyBackground, applyBuildItem, openBuildPacks, pickBackground } from '../apps/build-drop'
+import { BuildPicker } from '../apps/build-picker'
 import { chooseForm, endForm, forgetForm, formsContext, learnFromTargets, pickForLibrary } from '../actors/forms'
 import { ActionsConfig, actionRowsOf, addActionRow, addToHotlist, HotlistConfig, hotlistOf, openActionPack, postAction, runAction } from '../apps/actions-config'
 
@@ -159,6 +160,8 @@ class CrawlActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const system = actor.system
     context.system = system
     context.systemSource = actor._source.system
+    // The race and class items, for the ⋮ beside their fields (opens the one the crawler has).
+    context.buildOwned = { race: actor.items.some((item: any) => item.type === 'race'), class: actor.items.some((item: any) => item.type === 'class') }
     context.systemFields = actor.system.schema.fields
     context.stats = STAT_KEYS.map((key) => ({
       key,
@@ -535,6 +538,7 @@ export class CrawlerSheet extends CrawlActorSheet {
       configureActions: CrawlerSheet.#onConfigureActions,
       browseActions: CrawlerSheet.#onBrowseActions,
       openBuildPack: CrawlerSheet.#onOpenBuildPack,
+      openOwnedBuild: CrawlerSheet.#onOpenOwnedBuild,
       formAction: CrawlerSheet.#onFormAction,
       openPaperDoll: CrawlerSheet.#onOpenPaperDoll,
       openCrafting: CrawlerSheet.#onOpenCrafting,
@@ -1156,7 +1160,14 @@ export class CrawlerSheet extends CrawlActorSheet {
 
   static #onOpenBuildPack(this: CrawlerSheet, _event: PointerEvent, target: HTMLElement) {
     if (target.dataset.kind === 'background') return pickBackground(this.actor, target.dataset.stage ?? 'childhood')
+    // Race and class: the selection window, with a preview of each.
+    if (target.dataset.kind === 'race' || target.dataset.kind === 'class') return BuildPicker.open(this.actor, target.dataset.kind)
     return openBuildPacks(target.dataset.kind as any, target.dataset.stage)
+  }
+
+  /** The crawler's own race or class, opened. */
+  static #onOpenOwnedBuild(this: CrawlerSheet, _event: PointerEvent, target: HTMLElement) {
+    this.actor.items.find((item: any) => item.type === target.dataset.kind)?.sheet?.render(true)
   }
 
   /** Attack and action rows drag as their own data, for the hotbar; item rows drag as items. */

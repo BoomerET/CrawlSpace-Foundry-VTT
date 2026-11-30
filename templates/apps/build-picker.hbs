@@ -1,0 +1,24 @@
+{{!-- Race or class selection (apps/build-picker.ts): search, then Preview or Select on each row. --}}
+<section class="build-picker">
+  <label class="build-picker-search">
+    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" name="search" value="{{search}}" placeholder="{{placeholder}}" aria-label="{{placeholder}}" autocomplete="off">
+  </label>
+  <ol class="build-picker-list">
+    {{#each rows as |row|}}
+    <li class="build-picker-row{{#if row.current}} current{{/if}}" data-uuid="{{row.uuid}}" data-search="{{row.search}}">
+      <img src="{{row.img}}" alt="">
+      <div class="build-picker-name">
+        <strong>{{row.name}}</strong>
+        {{#if row.detail}}<span>{{row.detail}}</span>{{/if}}
+        {{#if row.source}}<em>{{row.source}}</em>{{/if}}
+      </div>
+      {{#if @root.editable}}
+      <button type="button" class="icon" data-action="pick" data-tooltip="{{@root.pickLabel}}" aria-label="{{@root.pickLabel}} {{row.name}}"><i class="fa-solid fa-check"></i></button>
+      {{/if}}
+      <button type="button" class="icon" data-action="preview" data-tooltip="{{localize 'CRAWLSPACE.BuildPicker.Preview'}}" aria-label="{{localize 'CRAWLSPACE.BuildPicker.Preview'}} {{row.name}}"><i class="fa-solid fa-book-open"></i></button>
+    </li>
+    {{/each}}
+  </ol>
+  <p class="build-picker-empty" hidden>{{localize "CRAWLSPACE.BuildPicker.Empty"}}</p>
+</section>

@@ -5,6 +5,7 @@
  * its skills; ending it takes them away again. Everything a form gave is flagged with the rule it came from.
  */
 import { benefitOf, buildAbilities, chooseBenefits, grantedSkills } from '../apps/build-drop'
+import { BuildPicker } from '../apps/build-picker'
 import { specialsOf } from '../effects/specials'
 import { formChanges, formConfig, formKey, keepsRanks, partKept, pickRandom, poolAt, suggestForm, type FormConfig, type FormPart } from '../rules/forms'
 import { hasTodo } from '../rules/todo'
@@ -243,30 +244,26 @@ export async function chooseForm(actor: any, key: string) {
   if (!source) return
   const choices = await formChoices(actor, source)
   if (!choices.length) return ui.notifications.warn(t(poolAt(source.config, source.rank) === 'library' ? 'EmptyLibrary' : 'NoChoices'))
-  const options = choices.map((entry, index) => `<option value="${index}">${esc(entry.name)}</option>`).join('')
-  const picked = await DialogV2.prompt({
-    window: { title: t('Choose', { source: source.name }) },
-    content: `<label>${t(source.config.kind === 'race' ? 'Race' : 'Class')} <select name="form">${options}</select></label>`,
-    ok: { label: t('Adopt'), callback: (_event: any, button: any) => Number(button.form.elements.form.value) },
-    rejectClose: false,
+  // The selection window, with a preview of each (apps/build-picker.ts).
+  return BuildPicker.open(actor, {
+    kind: source.config.kind as 'race' | 'class',
+    title: t('Choose', { source: source.name }),
+    entries: choices,
+    pickLabel: t('Adopt'),
+    onPick: async (doc: any) => (await adoptForm(actor, key, doc.uuid), true),
   })
-  if (picked === null || picked === undefined || !choices[picked]) return
-  return adoptForm(actor, key, choices[picked].uuid)
 }
 
 /** The GM (or the holder) adds any race or class to the library by name. */
 export async function pickForLibrary(actor: any, key: string) {
   const source = formSources(actor).find((entry) => entry.key === key)
   if (!source) return
-  const all = await catalog(source.config.kind)
-  const options = all.map((entry, index) => `<option value="${index}">${esc(entry.name)}</option>`).join('')
-  const picked = await DialogV2.prompt({
-    window: { title: t('AddToLibrary') },
-    content: `<label>${t(source.config.kind === 'race' ? 'Race' : 'Class')} <select name="form">${options}</select></label>`,
-    ok: { label: t('AddToLibrary'), callback: (_event: any, button: any) => Number(button.form.elements.form.value) },
-    rejectClose: false,
+  return BuildPicker.open(actor, {
+    kind: source.config.kind as 'race' | 'class',
+    title: t('AddToLibrary'),
+    pickLabel: t('AddToLibrary'),
+    onPick: async (doc: any) => (await learnForm(actor, key, { uuid: doc.uuid, name: doc.name }), true),
   })
-  if (picked !== null && picked !== undefined && all[picked]) await learnForm(actor, key, all[picked])
 }
 
 /** The sheet's Forms section: each rule, its current form and what it gave, and its library. */

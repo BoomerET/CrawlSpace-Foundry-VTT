@@ -40,6 +40,18 @@
     }
   },
   "CRAWLSPACE": {
+    "BuildPicker": {
+      "TitleRace": "Race for {name}",
+      "TitleClass": "Class for {name}",
+      "SearchRace": "Search races",
+      "SearchClass": "Search classes",
+      "Pick": "Select",
+      "Preview": "Preview",
+      "World": "World",
+      "Empty": "Nothing matches.",
+      "Browse": "Choose from every race or class, with a preview of each",
+      "OpenOwned": "Open"
+    },
     "HomebrewImport": {
       "Button": "Import homebrew",
       "Hint": "Import races, classes, skills and spells (with their rules) from a CrawlSpace import file (.json).",
