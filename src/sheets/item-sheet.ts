@@ -153,14 +153,19 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       type: item.type,
       typeLabel: game.i18n.localize(`TYPES.Item.${item.type}`),
       isRanked: item.type === 'skill' || item.type === 'spell',
-      area: hasAreas(item) ? areaEditorContext(item) : null,
+      // A skill or spell shows its Area block only while its Damage/Healing block's Area box is ticked.
+      area: hasAreas(item) && (!['skill', 'spell'].includes(item.type) || item._source.system.damage?.area) ? areaEditorContext(item) : null,
+      // The Damage/Healing block heals with its Healing box ticked; the old Healing block stays only for an item that
+      // still uses it (an attack that also heals its caster).
+      healsBlock: ['skill', 'spell'].includes(item.type) && !!item._source.system.damage?.healing,
+      legacyHealing: ['skill', 'spell'].includes(item.type) && ['formula', 'rank5', 'rank10', 'rank15'].some((key) => String(item._source.system.healing?.[key] ?? '').trim()),
       areaTypes: { circle: 'CRAWLSPACE.Area.Type.circle', cone: 'CRAWLSPACE.Area.Type.cone', rectangle: 'CRAWLSPACE.Area.Type.rectangle', ray: 'CRAWLSPACE.Area.Type.ray' },
       auraKinds: { '': 'CRAWLSPACE.Aura.Kind.none', aura: 'CRAWLSPACE.Aura.Kind.aura', dread: 'CRAWLSPACE.Aura.Kind.dread' },
       auraTargets: { allies: 'CRAWLSPACE.Aura.Targets.allies', enemies: 'CRAWLSPACE.Aura.Targets.enemies', everyone: 'CRAWLSPACE.Aura.Targets.everyone' },
       isPhysical: PHYSICAL.includes(item.type),
       // Ammunition has damage only when it is special: it adds to the weapon's.
       hasDamage: ['skill', 'spell', 'weapon', 'consumable', 'trap'].includes(item.type) || (item.type === 'ammunition' && !!system.special),
-      damageLegend: item.type === 'weapon' ? 'CRAWLSPACE.Item.DamageBonus' : item.type === 'ammunition' ? 'CRAWLSPACE.Ammo.Damage' : 'CRAWLSPACE.Item.Damage',
+      damageLegend: item.type === 'weapon' ? 'CRAWLSPACE.Item.DamageBonus' : item.type === 'ammunition' ? 'CRAWLSPACE.Ammo.Damage' : ['skill', 'spell'].includes(item.type) ? 'CRAWLSPACE.Item.DamageHealing' : 'CRAWLSPACE.Item.Damage',
       hasBenefits: item.type === 'race' || item.type === 'class',
       statChoices: Object.fromEntries(Object.values(STATS).map((stat) => [stat.code, stat.label])),
       checkTypes: Object.fromEntries(CHECK_TYPES.map((type) => [type, type])),

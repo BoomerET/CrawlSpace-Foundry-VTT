@@ -2,6 +2,7 @@ import { gmAllowsAutomation, performUpkeep, postUpkeepRequest, upkeepAutomated }
 import { createBuiltCrawler, type Draft } from './apps/builder'
 import { giveCondition, mayGive } from './effects/use-conditions'
 import { triggerRequest } from './effects/triggers'
+import { applyUndo } from './documents/undo'
 /**
  * GM relay. Players can't update actors or combats they don't own, so those requests travel over the system
  * socket and the active GM's client performs them. Only whitelisted methods can be called this way.
@@ -19,6 +20,7 @@ type Request =
   | { type: 'builderError'; userId: string; error: string }
   | { type: 'condition'; effectUuid: string; targetUuid: string; userId: string }
   | { type: 'upkeepRequest'; uuids: string[]; kind: string; hours: number; userId: string; manual?: boolean }
+  | { type: 'undoCard'; messageId: string; userId: string }
   | { type: 'trigger'; actorUuid: string; events: string[]; timing: string; afterPhase: boolean; otherUuid: string; sources: string[]; messageId: string }
 
 async function perform(request: Request) {
@@ -42,6 +44,12 @@ async function perform(request: Request) {
     return
   }
   if (request.type === 'trigger') return triggerRequest(request)
+  if (request.type === 'undoCard') {
+    const message = game.messages.get(request.messageId)
+    const user = game.users.get(request.userId)
+    if (!message || !user) return
+    return undoCard(message, user)
+  }
   if (request.type === 'upkeepRequest') {
     // A player's ask: the GMs see a card to approve or decline it.
     const user = game.users.get(request.userId)
@@ -103,6 +111,29 @@ export function gmActorAction(actor: any, method: string, ...args: unknown[]) {
 export async function actorAction(actor: any, method: string, ...args: unknown[]) {
   if (actor.isOwner) return actor[method](...args)
   relay({ type: 'actor', uuid: actor.uuid, method, args })
+}
+
+/**
+ * Undo a damage or healing card: who may (the card's author, the target's owners, a GM) and on whose
+ * authority (the author's: a card can only put back actors its author could write).
+ */
+async function undoCard(message: any, user: any) {
+  const flags = message.flags?.crawlspace ?? {}
+  if (flags.kind !== 'healthChange' || flags.undone || !Array.isArray(flags.undo)) return
+  const target: any = await fromUuid(flags.actorUuid).catch(() => null)
+  if (!user.isGM && message.author?.id !== user.id && !target?.testUserPermission(user, 'OWNER')) return
+  // Marked first, so a second click while this runs does nothing.
+  await message.update({ 'flags.crawlspace.undone': true })
+  await applyUndo(flags.undo, message.author ?? user)
+}
+
+/** The card's Undo button: on the GM's client when one is here, otherwise for what this user may write. */
+export async function undoCardAction(message: any) {
+  if (game.user.isGM || !game.users.activeGM) {
+    if (!game.user.isGM && !message.isOwner) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NeedGM'))
+    return undoCard(message, game.user)
+  }
+  relay({ type: 'undoCard', messageId: message.id, userId: game.user.id })
 }
 
 /** Put a condition on an actor the user doesn't own, through the GM. */

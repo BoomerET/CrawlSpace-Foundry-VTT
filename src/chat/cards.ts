@@ -2,13 +2,20 @@ import { answerUpkeepRequest } from '../apps/upkeep'
 import { placeArea } from '../effects/areas'
 import { undoAward } from '../apps/awards'
 import { rollDamage } from '../dice/rolls'
-import { actorAction, combatAction } from '../socket'
+import { actorAction, combatAction, gmActorAction, undoCardAction } from '../socket'
 import { applyCondition, mayGive } from '../effects/use-conditions'
 import { debuffByName } from '../rules/debuffs'
 import { shieldBlockAllowed, shieldBlockFor } from '../rules/shield-block'
 import { promptRepair } from '../rules/repair'
 import { answerCraftRequest } from '../actors/crafting'
 import { ExperimentReview } from '../apps/craft-review'
+
+/**
+ * Damage and healing run on the active GM's client when there is one, so the triggers and hooks they set off
+ * finish there and the card's Undo can put back everything they changed, on every side.
+ */
+const healthAction = (actor: any, method: string, ...args: unknown[]) =>
+  !game.user.isGM && game.users.activeGM ? gmActorAction(actor, method, ...args) : actorAction(actor, method, ...args)
 
 /** A row's own target, or (the "Selected tokens" row) the controlled tokens, then the card's recorded targets. */
 async function rowActors(button: HTMLElement, fallbackUuids: string[] = []) {
@@ -66,7 +73,7 @@ async function onAction(message: any, button: HTMLElement) {
         const block = blocking ? shieldBlockFor(actor) : null
         const shieldBlock = block && shieldBlockAllowed({ area: flags.area, types: flags.types }, block.rank) ? block : undefined
         if (blocking && !shieldBlock) ui.notifications.warn(game.i18n.format('CRAWLSPACE.Damage.CannotBlock', { name: actor.name }))
-        await actorAction(actor, 'applyDamage', total, {
+        await healthAction(actor, 'applyDamage', total, {
           types: flags.types ?? [],
           multiplier,
           armorPiercing: flags.armorPiercing,
@@ -84,7 +91,7 @@ async function onAction(message: any, button: HTMLElement) {
       return
     }
     case 'apply-heal': {
-      for (const actor of await rowActors(button, flags.targets ?? [])) await actorAction(actor, 'applyHealing', total)
+      for (const actor of await rowActors(button, flags.targets ?? [])) await healthAction(actor, 'applyHealing', total)
       return
     }
     case 'toggle-block': {
@@ -94,6 +101,9 @@ async function onAction(message: any, button: HTMLElement) {
       return
     }
     case 'undo': {
+      if (flags.undone) return
+      // Newer cards undo everything the change did; older ones only put back the health.
+      if (flags.undo) return undoCardAction(message)
       const actor = await fromUuid(flags.actorUuid)
       if (!actor) return
       await actorAction(actor, 'restoreHealth', flags.snapshot)

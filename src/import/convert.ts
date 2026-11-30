@@ -13,6 +13,7 @@ import { linkedEffects } from '../rules/build-links.ts'
 import { durationSeconds, durationEvent } from '../rules/time.ts'
 import { iconFor } from './icons.ts'
 import { legacySpace } from '../rules/personal-space.ts'
+import { migrateHealingBlock } from '../rules/healing-block.ts'
 
 export type ContentRow = { id: number; content_type: string; name: string; data: Record<string, any> }
 export type Converted = { documentName: 'Item' | 'Actor' | 'JournalEntry' | 'ActiveEffect' | 'RollTable'; pack: string; data: Record<string, any> }
@@ -170,7 +171,7 @@ const hasArea = (data: Record<string, any>) =>
 
 export function rankedSystem(data: Record<string, any>, kind: 'skill' | 'spell'): Record<string, any> {
   const textEffect = kind === 'skill' && !data.isDamageEffectSkill ? damageEffectFromText(data.details) : null
-  return {
+  const system: Record<string, any> = {
     description: toHtml(data.details),
     notes: str(data.notes),
     stat: str(data.stat) || (kind === 'spell' ? 'INT' : 'DEX'),
@@ -212,6 +213,9 @@ export function rankedSystem(data: Record<string, any>, kind: 'skill' | 'spell')
       rank15DamageTypes: types(data.rank15DamageTypes),
     },
   }
+  // A heal's formulas go in the Damage/Healing block, with Healing ticked.
+  migrateHealingBlock(system)
+  return system
 }
 
 /** A spell's cast-time conditions (useEffects) become non-transferring effects to drag onto targets. */

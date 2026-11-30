@@ -246,7 +246,7 @@
 
   {{#if hasDamage}}
   <fieldset class="damage">
-    <legend>{{#if damageEffect.multiplies}}{{localize "CRAWLSPACE.DamageEffect.Multiplier"}}{{else}}{{localize damageLegend}}{{/if}}{{#if damageEffect.atRank}} <span class="hint">{{damageEffect.atRank}}</span>{{/if}}</legend>
+    <legend>{{#if damageEffect.multiplies}}{{localize "CRAWLSPACE.DamageEffect.Multiplier"}}{{else}}{{localize damageLegend}}{{/if}}{{#if damageEffect.atRank}} <span class="hint">{{damageEffect.atRank}}</span>{{else if healsBlock}}{{#if system.healing.atRank}} <span class="hint">{{system.healing.atRank}}</span>{{/if}}{{/if}}</legend>
     <div class="details-grid">
       {{#if damageEffect.multiplies}}
       <label data-tooltip="{{localize 'CRAWLSPACE.DamageEffect.MultiplierHint'}}">{{localize "CRAWLSPACE.DamageEffect.Multiplier"}}<input type="text" name="system.damage.formula" value="{{systemSource.damage.formula}}" placeholder="2"></label>
@@ -254,10 +254,13 @@
       <label {{#if (eq type 'ammunition')}}data-tooltip="{{localize 'CRAWLSPACE.Ammo.DamageHint'}}"{{/if}}>{{localize "CRAWLSPACE.Item.Formula"}}<input type="text" name="system.damage.formula" value="{{systemSource.damage.formula}}" placeholder="{{#if (eq type 'weapon')}}+2{{else if (eq type 'ammunition')}}1d6{{else}}1d6+F{{/if}}"></label>
       {{/if}}
       {{#if damageEffect.trigger}}<label data-tooltip="{{localize 'CRAWLSPACE.DamageEffect.ConditionHint'}}">{{localize "CRAWLSPACE.DamageEffect.Threshold"}}<input type="text" name="system.damageEffect.condition.value" value="{{damageEffect.condition.value}}" placeholder="10"></label>{{/if}}
+      {{#if isRanked}}{{#unless damageEffect.multiplies}}<label class="check" data-tooltip="{{localize 'CRAWLSPACE.Item.HealingBlockHint'}}"><input type="checkbox" name="system.damage.healing" {{checked systemSource.damage.healing}}> {{localize "CRAWLSPACE.Item.Healing"}}</label>{{/unless}}{{/if}}
       {{#unless damageEffect.multiplies}}
+      {{#unless healsBlock}}
       <label class="damage-types" data-tooltip="{{localize 'CRAWLSPACE.Item.DamageTypesHint'}}">{{localize "CRAWLSPACE.Item.DamageTypes"}}<multi-select name="system.damage.types">{{selectOptions damageTypeChoices selected=systemSource.damage.types}}</multi-select></label>
       <label class="check"><input type="checkbox" name="system.damage.armorPiercing" {{checked systemSource.damage.armorPiercing}}> {{localize "CRAWLSPACE.Item.ArmorPiercing"}}</label>
       <label class="check"><input type="checkbox" name="system.damage.magic" {{checked systemSource.damage.magic}}> {{localize "CRAWLSPACE.Item.Magic"}}</label>
+      {{/unless}}
       {{#if (eq type "ammunition")}}
       <label class="check"><input type="checkbox" name="system.replaceTypes" {{checked systemSource.replaceTypes}}> {{localize "CRAWLSPACE.Ammo.ReplaceTypes"}}</label>
       {{else}}
@@ -287,7 +290,7 @@
   </fieldset>
   {{/if}}
 
-  {{#if isRanked}}
+  {{#if legacyHealing}}
   <fieldset class="healing">
     <legend data-tooltip="{{localize 'CRAWLSPACE.Item.HealingHint'}}">{{localize "CRAWLSPACE.Item.Healing"}}{{#if system.healing.atRank}} <span class="hint">{{system.healing.atRank}}</span>{{/if}}</legend>
     <div class="details-grid">
@@ -304,7 +307,7 @@
     <legend>{{localize "CRAWLSPACE.Item.Upgrades"}}</legend>
     <div class="upgrade-row upgrade-head{{#if damageEffect.trigger}} with-trigger{{/if}}">
       <span></span>
-      <span>{{#if damageEffect.multiplies}}{{localize "CRAWLSPACE.DamageEffect.Multiplier"}}{{else}}{{localize "CRAWLSPACE.Item.Damage"}}{{/if}}</span>
+      <span>{{#if damageEffect.multiplies}}{{localize "CRAWLSPACE.DamageEffect.Multiplier"}}{{else if healsBlock}}{{localize "CRAWLSPACE.Item.Healing"}}{{else}}{{localize "CRAWLSPACE.Item.Damage"}}{{/if}}</span>
       {{#if damageEffect.trigger}}<span>{{localize "CRAWLSPACE.DamageEffect.Threshold"}}</span>{{/if}}
       <span>{{localize "CRAWLSPACE.Item.Cooldown"}}</span>
     </div>
@@ -315,13 +318,13 @@
       {{#if @root.damageEffect.multiplies}}
       <input type="text" name="system.upgrades.{{row.key}}Damage" value="{{row.damage}}" placeholder="{{localize 'CRAWLSPACE.DamageEffect.Multiplier'}}" data-tooltip="{{localize 'CRAWLSPACE.DamageEffect.RankMultiplierHint'}}">
       {{else}}
-      <input type="text" name="system.upgrades.{{row.key}}Damage" value="{{row.damage}}" placeholder="{{localize 'CRAWLSPACE.Item.Damage'}}">
+      <input type="text" name="system.upgrades.{{row.key}}Damage" value="{{row.damage}}" placeholder="{{#if @root.healsBlock}}{{localize 'CRAWLSPACE.Item.Healing'}}{{else}}{{localize 'CRAWLSPACE.Item.Damage'}}{{/if}}">
       {{/if}}
       {{#if @root.damageEffect.trigger}}<input type="text" name="system.damageEffect.condition.{{row.key}}" value="{{row.trigger}}" placeholder="{{localize 'CRAWLSPACE.DamageEffect.Threshold'}}" data-tooltip="{{localize 'CRAWLSPACE.DamageEffect.RankTriggerHint'}}">{{/if}}
       <input type="text" name="system.upgrades.{{row.key}}Cooldown" value="{{row.cooldown}}" placeholder="{{localize 'CRAWLSPACE.Item.Cooldown'}}" data-tooltip="{{localize 'CRAWLSPACE.Item.RankCooldownHint'}}">
-      {{#unless @root.damageEffect.multiplies}}
+      {{#unless @root.damageEffect.multiplies}}{{#unless @root.healsBlock}}
       <label class="upgrade-types" data-tooltip="{{localize 'CRAWLSPACE.Item.RankDamageTypesHint'}}">{{localize "CRAWLSPACE.Item.DamageTypes"}}<multi-select name="system.upgrades.{{row.key}}DamageTypes">{{selectOptions @root.damageTypeChoices selected=row.types}}</multi-select></label>
-      {{/unless}}
+      {{/unless}}{{/unless}}
     </div>
     {{/each}}
   </fieldset>

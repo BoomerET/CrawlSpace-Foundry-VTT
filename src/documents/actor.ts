@@ -4,12 +4,15 @@ import { creditKillingBlow, spellKillBonus } from '../effects/killing-blows'
 import { expireActorEvent } from '../time'
 import { endConditionsOn } from '../effects/end-triggers'
 import { HEALTH_MAX } from '../config'
-import { applySlotDamage, dyingAfterHealthChange, type ConditionShield } from '../rules/core'
+import { applySlotDamage, type ConditionShield } from '../rules/core'
+import { statusesAfterHealth, syncDead, syncDying } from '../rules/defeat'
 import { debuffById } from '../rules/debuffs'
 import { CUSTOM_CHANGE_TYPES } from '../effects/mapping'
 import { noteRegen } from '../effects/regen-collector'
 import { capsMagicDamage, halvesAreaDamage, hasRegen, piercingDr, regenAdvance } from '../effects/specials'
 import { afterHit, fireEvent } from '../effects/triggers'
+import { combatantsOf, involvedActors, recordUndo } from './undo'
+import type { ActorUndo } from '../rules/undo-plan'
 
 export type DamageOptions = {
   types?: string[]
@@ -134,6 +137,24 @@ export class CrawlActor extends Actor {
    * resistances, then whole health slots. Returns the breakdown and posts an undoable chat card.
    */
   async applyDamage(amount: number, options: DamageOptions = {}) {
+    return this.#recorded(options, () => this.#damage(amount, options))
+  }
+
+  /** Heal whole health slots (CrawlSpace heals in slots, not points). */
+  async applyHealing(slots: number, options: DamageOptions = {}) {
+    return this.#recorded(options, () => this.#heal(slots, options))
+  }
+
+  /** Run a health change and post its card, whose Undo puts back everything it changed (documents/undo.ts). */
+  async #recorded(options: DamageOptions, run: () => Promise<{ message: string; snapshot: Record<string, any> } | undefined>) {
+    if (options.chat === false) return run()
+    const actors = await involvedActors(this, [options.attacker, options.killingBlowSpell])
+    const { result, undo } = await recordUndo(actors, run)
+    if (!result) return result
+    return this.#postHealthCard(result.message, result.snapshot, options, undo)
+  }
+
+  async #damage(amount: number, options: DamageOptions) {
     const multiplier = options.multiplier ?? 1
     const halved = options.area && halvesAreaDamage(this)
     const incoming = Math.floor(Math.max(0, amount) * multiplier * (halved ? 0.5 : 1))
@@ -150,7 +171,7 @@ export class CrawlActor extends Actor {
       if (system.isDying && incoming > 0) {
         const countdown = Math.max(0, (system.health.dyingCountdown ?? system.attributes.con.mod) - 1)
         await this.update({ 'system.health.dyingCountdown': countdown })
-        return this.#postHealthCard(`${this.name} is Dying: countdown drops to ${countdown}.`, before)
+        return { message: `${this.name} is Dying: countdown drops to ${countdown}.`, snapshot: before }
       }
       const healthValues = system.health.slots
         .filter((slot: any) => slot.filled)
@@ -174,7 +195,7 @@ export class CrawlActor extends Actor {
       if (before.health > 0 && health <= 0) await creditKillingBlow(options.killingBlowSpell)
       const summary = this.#describe(result, types, incoming)
       await this.#afterDamage(result.slotsLost, !wasDying && this.statuses.has('dying'), options)
-      return this.#postHealthCard(`${this.name} lost ${result.slotsLost} health slot${result.slotsLost === 1 ? '' : 's'}. ${summary}`, before, options)
+      return { message: `${this.name} lost ${result.slotsLost} health slot${result.slotsLost === 1 ? '' : 's'}. ${summary}`, snapshot: before }
     }
 
     // Mobs: health slots of CON-mod each.
@@ -197,7 +218,7 @@ export class CrawlActor extends Actor {
     if (remaining > 0 && result.slotsLost >= remaining) await creditKillingBlow(options.killingBlowSpell)
     const summary = this.#describe(result, types, incoming)
     await this.#afterDamage(result.slotsLost, false, options)
-    return this.#postHealthCard(`${this.name} lost ${result.slotsLost} health slot${result.slotsLost === 1 ? '' : 's'}. ${summary}`, before, options)
+    return { message: `${this.name} lost ${result.slotsLost} health slot${result.slotsLost === 1 ? '' : 's'}. ${summary}`, snapshot: before }
   }
 
   /** A player ends their raised minion through the GM relay (the minion's owners only). */
@@ -230,8 +251,7 @@ export class CrawlActor extends Actor {
     if (result.slots > 0 && hurt) await this.applyHealing(result.slots, { source: game.i18n.localize('CRAWLSPACE.Effect.Regeneration'), ...(quiet ? { chat: false } : {}) })
   }
 
-  /** Heal whole health slots (CrawlSpace heals in slots, not points). */
-  async applyHealing(slots: number, options: DamageOptions = {}) {
+  async #heal(slots: number, _options: DamageOptions) {
     const count = Math.floor(Math.max(0, slots))
     if (!count) return
     if (this.statuses.has('the-taint')) {
@@ -247,14 +267,16 @@ export class CrawlActor extends Actor {
       await this.#syncDying(before.health, health)
       if (healed > 0) await expireActorEvent('healed', [this])
       if (healed > 0) await fireEvent(this, 'healed')
-      return this.#postHealthCard(`${this.name} healed ${healed} health slot${healed === 1 ? '' : 's'}.`, before, options)
+      return { message: `${this.name} healed ${healed} health slot${healed === 1 ? '' : 's'}.`, snapshot: before }
     }
     const before = { slotsLost: system.slotsLost }
-    const slotsLost = Math.max(0, system.slotsLost - count)
-    await this.update({ 'system.slotsLost': slotsLost })
-    if (system.slotsLost > slotsLost) await expireActorEvent('healed', [this])
-    if (system.slotsLost > slotsLost) await fireEvent(this, 'healed')
-    return this.#postHealthCard(`${this.name} healed ${system.slotsLost - slotsLost} health slots.`, before, options)
+    const healed = Math.max(0, system.slotsLost - Math.max(0, system.slotsLost - count))
+    await this.update({ 'system.slotsLost': system.slotsLost - healed })
+    // Back above 0 health: no longer dead.
+    if (Number(this.system.health.value) > 0) await this.#clearDefeated()
+    if (healed > 0) await expireActorEvent('healed', [this])
+    if (healed > 0) await fireEvent(this, 'healed')
+    return { message: `${this.name} healed ${healed} health slot${healed === 1 ? '' : 's'}.`, snapshot: before }
   }
 
   /** Restore a snapshot taken before a health change (the chat card's Undo button). */
@@ -263,7 +285,10 @@ export class CrawlActor extends Actor {
       const current = this.system.health.value
       await this.update({ 'system.health.value': snapshot.health, 'system.shield.slots': snapshot.shield ?? [] })
       await this.#syncDying(current, snapshot.health)
-    } else await this.update({ 'system.slotsLost': snapshot.slotsLost })
+    } else {
+      await this.update({ 'system.slotsLost': snapshot.slotsLost })
+      if (Number(this.system.health.value) > 0) await this.#clearDefeated()
+    }
   }
 
   async #updateConditionShields(before: any[], after: ConditionShield[]) {
@@ -287,15 +312,20 @@ export class CrawlActor extends Actor {
   }
 
   async #syncDying(previous: number, next: number) {
-    const dying = this.statuses.has('dying')
-    const shouldBe = dyingAfterHealthChange(previous, next, dying)
-    if (shouldBe !== dying) await this.toggleStatusEffect('dying', { active: shouldBe })
-    if (next <= 0) await this.#markDefeated()
+    const statuses = statusesAfterHealth(previous, next, this.statuses.has('dying'), true)
+    await syncDying(this as any, statuses.dying)
+    if (statuses.dead) await this.#markDefeated()
+    else await this.#clearDefeated()
   }
 
+  /** Dead: the status on the token, and defeated in the combat tracker. */
   async #markDefeated() {
-    const defeated = CONFIG.specialStatusEffects.DEFEATED
-    if (!this.statuses.has(defeated)) await this.toggleStatusEffect(defeated, { active: true, overlay: true })
+    await syncDead(this as any, combatantsOf(this), true, CONFIG.specialStatusEffects.DEFEATED)
+  }
+
+  /** Alive again (healed above 0): the dead status goes, and the combat tracker agrees. */
+  async #clearDefeated() {
+    await syncDead(this as any, combatantsOf(this), false, CONFIG.specialStatusEffects.DEFEATED)
   }
 
   #describe(result: ReturnType<typeof applySlotDamage>, types: string[], incoming: number) {
@@ -311,7 +341,7 @@ export class CrawlActor extends Actor {
     return parts.join('; ') + '.'
   }
 
-  async #postHealthCard(message: string, snapshot: Record<string, any>, options: DamageOptions = {}) {
+  async #postHealthCard(message: string, snapshot: Record<string, any>, options: DamageOptions = {}, undo: ActorUndo[] = []) {
     if (options.chat === false) return { message, snapshot }
     const content = await foundry.applications.handlebars.renderTemplate(
       'systems/crawlspace/templates/chat/health-change.hbs',
@@ -320,7 +350,7 @@ export class CrawlActor extends Actor {
     await ChatMessage.create({
       content,
       speaker: ChatMessage.getSpeaker({ actor: this }),
-      flags: { crawlspace: { kind: 'healthChange', actorUuid: this.uuid, snapshot } },
+      flags: { crawlspace: { kind: 'healthChange', actorUuid: this.uuid, snapshot, undo } },
     })
     return { message, snapshot }
   }

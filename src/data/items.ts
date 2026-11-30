@@ -2,6 +2,7 @@ import { rankCap } from '../effects/rank-cap'
 import { GEAR_SLOTS } from '../config'
 import { rankDie, splitRankDice } from '../rules/core'
 import { damageTypesAtRank, stepsToTiers, tierValue } from '../rules/rank-values.ts'
+import { healingFormulaAtRank, migrateHealingBlock } from '../rules/healing-block.ts'
 
 const f = () => foundry.data.fields
 const text = (initial = '') => new (f().StringField)({ required: true, blank: true, initial })
@@ -30,9 +31,14 @@ const damageSchema = () =>
     magic: new (f().BooleanField)(),
     /** Hits an area (areaDamageHalf halves it for some targets). */
     area: new (f().BooleanField)(),
+    /** Skills and spells: the formula and its Rank upgrades restore health slots instead (rules/healing-block.ts). */
+    healing: new (f().BooleanField)(),
   })
 
-/** A heal: slots restored, with formulas that replace it from Rank 5, 10 and 15 (healing.ts). */
+/**
+ * A heal's slots, with formulas that replace it from Rank 5, 10 and 15 (healing.ts). Heals now use the Damage/Healing
+ * block; this stays for an attack that also heals its caster (Drain Life).
+ */
 const healingSchema = () =>
   new (f().SchemaField)({
     formula: text(),
@@ -115,9 +121,10 @@ function prepareRanked(model: any, kind: 'skill' | 'spell') {
   // cards and resistances read `damage.types`, so the prepared value is the one for this Rank (the sheet edits the source).
   model.damage.baseTypes = model.damage.types
   model.damage.types = damageTypesAtRank(model.damage.types, up, rank)
-  const heal = model.healing ?? {}
-  const healing = (rank >= 15 && heal.rank15) || (rank >= 10 && heal.rank10) || (rank >= 5 && heal.rank5) || heal.formula || ''
-  model.healing.atRank = withRank(String(healing).trim(), rank)
+  // From the source: the owning actor prepares the item a second time, after the block below has cleared the damage.
+  model.healing.atRank = withRank(healingFormulaAtRank(model._source ?? model, rank).trim(), rank)
+  // A healing block is no damage: rolls, attack rows and summaries see none.
+  if (model.damage.healing) Object.assign(model.damage, { formula: '', tier: '', atRank: '', baseAtRank: '', rankDice: '' })
   model.checkBonus = rank + model.rank.mod
   // The cooldown at this Rank: a Rank upgrade's, else the item's.
   model.cooldownAtRank = tierValue(rank, { base: model.cooldown, rank5: up.rank5Cooldown, rank10: up.rank10Cooldown, rank15: up.rank15Cooldown })
@@ -174,6 +181,7 @@ export class SkillData extends foundry.abstract.TypeDataModel {
     }
     const steps = stepsToTiers(effect?.condition?.value)
     if (steps) effect.condition = { ...effect.condition, value: steps.base, rank5: steps.rank5, rank10: steps.rank10, rank15: steps.rank15 }
+    migrateHealingBlock(source)
     return super.migrateData(source)
   }
   prepareDerivedData() {
@@ -219,6 +227,11 @@ export class SpellData extends foundry.abstract.TypeDataModel {
         }),
       ),
     }
+  }
+  /** A heal's own healing formulas move into the Damage/Healing block. */
+  static migrateData(source: any) {
+    migrateHealingBlock(source)
+    return super.migrateData(source)
   }
   prepareActorData() {
     prepareRanked(this, 'spell')
