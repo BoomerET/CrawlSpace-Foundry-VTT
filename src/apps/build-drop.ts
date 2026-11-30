@@ -84,7 +84,7 @@ export function buildAbilities(item: any) {
  * The skills and spells a race or class grants ranks in (its Build effect adds the ranks) that the crawler doesn't
  * have yet, from the compendium (official first) or as a blank entry when no compendium has it.
  */
-async function grantedSkills(actor: any, item: any) {
+export async function grantedSkills(actor: any, item: any) {
   const out: any[] = []
   for (const [key, type] of [['skillBonuses', 'skill'], ['spellBonuses', 'spell']] as const)
     for (const bonus of item.system[key] ?? []) {

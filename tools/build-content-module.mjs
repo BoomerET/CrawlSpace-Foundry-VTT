@@ -99,12 +99,17 @@ for (const skill of byPack.skills) {
 
 // Settings the database has no fields for (a damage effect's multiplier and condition, Rank cooldowns) come from a JSON
 // file named by CONTENT_OVERRIDES: { "<pack>": { "<document name>": { fields merged into it } } }. It holds book
-// numbers, so it lives in the private game modules repository, which sets it when it builds this module.
+// numbers, so it lives in the private game modules repository, which sets it when it builds this module. A key ending in
+// "+" adds to a list instead of replacing it ("effects+": an effect beside the document's own), with stable ids.
 if (process.env.CONTENT_OVERRIDES) {
   const overrides = JSON.parse(fs.readFileSync(process.env.CONTENT_OVERRIDES, 'utf8'))
-  const merge = (target, patch) => {
+  const merge = (target, patch, seed = '') => {
     for (const [key, value] of Object.entries(patch)) {
-      if (value && typeof value === 'object' && !Array.isArray(value) && target[key] && typeof target[key] === 'object') merge(target[key], value)
+      if (key.endsWith('+') && Array.isArray(value)) {
+        const list = key.slice(0, -1)
+        const added = value.map((entry, index) => (entry && typeof entry === 'object' && !entry._id ? { _id: stableId(`override-${seed}-${list}-${index}`), ...entry } : entry))
+        target[list] = [...(Array.isArray(target[list]) ? target[list] : []), ...added]
+      } else if (value && typeof value === 'object' && !Array.isArray(value) && target[key] && typeof target[key] === 'object') merge(target[key], value)
       else target[key] = value
     }
   }
@@ -114,7 +119,7 @@ if (process.env.CONTENT_OVERRIDES) {
     for (const [name, patch] of Object.entries(entries)) {
       const docs = (byPack[pack] ?? []).filter((doc) => plainName(doc.name) === plainName(name))
       if (!docs.length) console.warn(`CONTENT_OVERRIDES: no ${name} in ${pack}`)
-      for (const doc of docs) merge(doc, patch)
+      for (const doc of docs) merge(doc, patch, `${pack}-${doc.name}`)
       applied += docs.length
     }
   }

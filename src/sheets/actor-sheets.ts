@@ -29,6 +29,7 @@ import { chooseSampleVehicle, ramWith } from '../actors/vehicles'
 import { moveInOrder } from '../rules/row-order'
 import { effectMultiplier } from '../rules/damage-effects'
 import { applyBackground, applyBuildItem, openBuildPacks, pickBackground } from '../apps/build-drop'
+import { chooseForm, endForm, forgetForm, formsContext, learnFromTargets, pickForLibrary } from '../actors/forms'
 import { ActionsConfig, actionRowsOf, addActionRow, addToHotlist, HotlistConfig, hotlistOf, openActionPack, postAction, runAction } from '../apps/actions-config'
 
 const { HandlebarsApplicationMixin } = foundry.applications.api
@@ -534,6 +535,7 @@ export class CrawlerSheet extends CrawlActorSheet {
       configureActions: CrawlerSheet.#onConfigureActions,
       browseActions: CrawlerSheet.#onBrowseActions,
       openBuildPack: CrawlerSheet.#onOpenBuildPack,
+      formAction: CrawlerSheet.#onFormAction,
       openPaperDoll: CrawlerSheet.#onOpenPaperDoll,
       openCrafting: CrawlerSheet.#onOpenCrafting,
       toggleValueSort: CrawlerSheet.#onToggleValueSort,
@@ -690,6 +692,7 @@ export class CrawlerSheet extends CrawlActorSheet {
       // Achievements are listed on the Biography tab, the rest on Abilities.
       case 'abilities':
         context.featureSections = (await this.#featureSections(items)).filter((section) => section.key !== 'achievement')
+        context.forms = await formsContext(this.actor, (item: any) => this.itemRow(item))
         break
       case 'biography':
         context.achievementSection = (await this.#featureSections(items)).find((section) => section.key === 'achievement')
@@ -803,7 +806,8 @@ export class CrawlerSheet extends CrawlActorSheet {
       base.children = children
       return base
     }
-    const abilities = items.filter((item: any) => item.type === 'ability')
+    // What an adopted form gave is listed under its rule in the Forms section.
+    const abilities = items.filter((item: any) => item.type === 'ability' && !item.flags?.crawlspace?.adoptedBy)
     const claimed = new Set<string>()
     const build = async (type: 'race' | 'class', category: string) => {
       const owners = items.filter((item: any) => item.type === type)
@@ -1131,6 +1135,23 @@ export class CrawlerSheet extends CrawlActorSheet {
       return null
     }
     return super._onDropDocument(event, document)
+  }
+
+  /** The Forms section's buttons: choose a form, change back, learn or forget one. */
+  static #onFormAction(this: CrawlerSheet, _event: PointerEvent, target: HTMLElement) {
+    const key = target.closest<HTMLElement>('[data-form-key]')?.dataset.formKey ?? ''
+    switch (target.dataset.op) {
+      case 'choose':
+        return chooseForm(this.actor, key)
+      case 'end':
+        return endForm(this.actor, key)
+      case 'learn':
+        return learnFromTargets(this.actor, key)
+      case 'add':
+        return pickForLibrary(this.actor, key)
+      case 'forget':
+        return forgetForm(this.actor, key, target.dataset.name ?? '')
+    }
   }
 
   static #onOpenBuildPack(this: CrawlerSheet, _event: PointerEvent, target: HTMLElement) {

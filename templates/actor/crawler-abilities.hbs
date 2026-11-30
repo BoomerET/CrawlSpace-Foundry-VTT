@@ -1,4 +1,36 @@
 <section class="tab abilities {{tab.cssClass}}" data-group="{{tab.group}}" data-tab="{{tab.id}}">
+  {{#if forms.length}}
+  <section class="feature-section crawl-forms">
+    <header class="feature-head"><h3>{{localize "CRAWLSPACE.Form.Title"}}</h3></header>
+    {{#each forms as |form|}}
+    <div class="crawl-form" data-form-key="{{form.key}}">
+      <div class="crawl-form-head">
+        <strong>{{form.name}}</strong>
+        <span class="hint">{{form.kind}}: {{#if form.current}}{{form.current}}{{else}}{{localize "CRAWLSPACE.Form.None"}}{{/if}}{{#if form.lastsFloor}} · {{localize "CRAWLSPACE.Form.LastsFloor"}}{{/if}}</span>
+        {{#if @root.editable}}
+        <span class="feature-head-controls">
+          <button type="button" class="feature-browse" data-action="formAction" data-op="choose"><i class="fa-solid fa-masks-theater"></i> {{localize "CRAWLSPACE.Form.ChooseButton"}}</button>
+          {{#if form.current}}<button type="button" class="feature-browse" data-action="formAction" data-op="end"><i class="fa-solid fa-rotate-left"></i> {{localize "CRAWLSPACE.Form.End"}}</button>{{/if}}
+        </span>
+        {{/if}}
+      </div>
+      {{#if form.hasLibrary}}
+      <div class="crawl-form-library">
+        <span class="hint">{{localize "CRAWLSPACE.Form.Library"}}:</span>
+        {{#each form.library as |entry|}}<span class="pf-tag">{{entry.name}}{{#if @root.editable}} <a data-action="formAction" data-op="forget" data-name="{{entry.name}}" data-tooltip="{{localize 'CRAWLSPACE.Form.Forget'}}"><i class="fa-solid fa-xmark"></i></a>{{/if}}</span>{{else}}<span class="hint">{{localize "CRAWLSPACE.Form.LibraryEmpty"}}</span>{{/each}}
+        {{#if @root.editable}}
+        <a data-action="formAction" data-op="learn" data-tooltip="{{localize 'CRAWLSPACE.Form.LearnTarget'}}"><i class="fa-solid fa-hand"></i></a>
+        <a data-action="formAction" data-op="add" data-tooltip="{{localize 'CRAWLSPACE.Form.AddToLibrary'}}"><i class="fa-solid fa-plus"></i></a>
+        {{/if}}
+      </div>
+      {{/if}}
+      <ol class="feature-list">
+        {{#each form.rows as |item|}}{{> "systems/crawlspace/templates/actor/feature-row.hbs" item=item}}{{/each}}
+      </ol>
+    </div>
+    {{/each}}
+  </section>
+  {{/if}}
   {{#each featureSections as |section|}}
   {{> "systems/crawlspace/templates/actor/feature-section.hbs" section=section editable=@root.editable}}
   {{/each}}

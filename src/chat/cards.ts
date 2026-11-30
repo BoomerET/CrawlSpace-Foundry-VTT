@@ -1,6 +1,7 @@
 import { answerUpkeepRequest } from '../apps/upkeep'
 import { placeArea } from '../effects/areas'
 import { undoAward } from '../apps/awards'
+import { chooseForm } from '../actors/forms'
 import { rollDamage } from '../dice/rolls'
 import { actorAction, combatAction, gmActorAction, undoCardAction } from '../socket'
 import { applyCondition, mayGive } from '../effects/use-conditions'
@@ -109,6 +110,11 @@ async function onAction(message: any, button: HTMLElement) {
       await actorAction(actor, 'restoreHealth', flags.snapshot)
       if (message.isOwner || game.user.isGM) await message.update({ 'flags.crawlspace.undone': true })
       return
+    }
+    case 'choose-form': {
+      const actor: any = await fromUuid(button.dataset.actorUuid ?? '')
+      if (!actor?.isOwner) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NotYours'))
+      return chooseForm(actor, button.dataset.formKey ?? '')
     }
     case 'undo-award':
       return undoAward(message)

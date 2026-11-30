@@ -8,6 +8,7 @@ import { DAMAGE_TYPES, STATS, STAT_KEYS, statKeyFromCode } from '../config'
 import { DEBUFFS } from '../rules/debuffs'
 import { CUSTOM_CHANGE_TYPES } from './mapping'
 import { TRIGGER_GROUPS, unwrapTriggered, wrapTriggered } from './trigger-events'
+import { formConfig } from '../rules/forms'
 
 /**
  * Field kinds. Besides plain text and numbers: selects (stat, damageType, debuff, rollKind, rollValue, changeType,
@@ -43,6 +44,10 @@ type Field = {
     | 'statOrNone'
     | 'lossScope'
     | 'textarea'
+    | 'formKind'
+    | 'formPool'
+    | 'formPart'
+    | 'formLasts'
 }
 type Values = Record<string, any>
 type Change = { key: string; type: string; value: any; phase?: string; priority?: number | null }
@@ -161,6 +166,26 @@ const SPLIT_SPECIALS: RuleType[] = [
     (d) => ({ condition: d.condition ?? '', stacks: d.stacks ?? 1, target: d.target === 'other' ? 'other' : 'self' }),
     (v) => ({ condition: String(v.condition ?? '').trim(), stacks: Math.max(1, Math.floor(num(v.stacks) || 1)), target: v.target === 'other' ? 'other' : 'self' }),
   ),
+  // Take on another race's or class's abilities for a while (rules/forms.ts): a Changeling's shapeshifting, a
+  // Character Actor's class for the floor. The holder picks the form on the Abilities tab.
+  specialRule(
+    'adoptForm',
+    [
+      field('kind', 'formKind', 'formKind'),
+      field('pool', 'formPool', 'formPool'),
+      field('offer', 'formOffer', 'number'),
+      field('anyFromRank', 'formAnyFromRank', 'number'),
+      field('stats', 'formStats', 'formPart'),
+      field('skills', 'formSkills', 'formPart'),
+      field('abilities', 'formAbilities', 'formPart'),
+      field('roll', 'formRoll', 'text'),
+      field('need', 'formNeed', 'number'),
+      field('lasts', 'formLasts', 'formLasts'),
+      field('keepRanksFromRank', 'formKeepRanks', 'number'),
+    ],
+    (d) => ({ ...formConfig(d) }),
+    (v) => ({ target: '', value: '', ...formConfig(v) }),
+  ),
   // Always triggered: its text goes on the chat card.
   specialRule('note', [field('text', 'text', 'textarea')], (d) => ({ text: d.text ?? '' }), (v) => ({ text: String(v.text ?? '') })),
 ]
@@ -176,7 +201,7 @@ const CATEGORIES: { id: string; rules: string[] }[] = [
   { id: 'damageResponse', rules: ['dr', 'resistance', 'vulnerability', 'immunity', 'conditionImmunity', 'magicDamageCap', 'areaDamageHalf'] },
   { id: 'health', rules: ['healthBonus', 'conditionShield', 'regenPerRound'] },
   { id: 'mana', rules: ['mana', 'manaPerRound'] },
-  { id: 'special', rules: ['applyCondition', 'note', 'hotlist', 'extraActions', 'cleanupDamage', 'lightOrb', 'raiseMinion', 'custom'] },
+  { id: 'special', rules: ['applyCondition', 'note', 'adoptForm', 'hotlist', 'extraActions', 'cleanupDamage', 'lightOrb', 'raiseMinion', 'custom'] },
 ]
 
 export const RULE_TYPES: RuleType[] = [
@@ -378,6 +403,10 @@ const OPTIONS: Record<string, () => { value: string; label: string }[]> = {
   damageScope: () => ['', 'weapon', 'skills', 'spells'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.DamageScope.${value || 'named'}`) })),
   yesNo: () => ['no', 'yes'].map((value) => ({ value, label: game.i18n.localize(value === 'yes' ? 'Yes' : 'No') })),
   magicKind: () => ['', 'Skills', 'Spells'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.MagicKind.${value || 'any'}`) })),
+  formKind: () => ['race', 'class'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Form.${value === 'race' ? 'Race' : 'Class'}`) })),
+  formPool: () => ['library', 'random', 'any'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Form.Pool.${value}`) })),
+  formPart: () => ['yes', 'no', 'roll'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Form.Part.${value}`) })),
+  formLasts: () => ['revert', 'floor'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Form.Lasts.${value}`) })),
   statOrNone: () => [{ value: '', label: '—' }, ...Object.values(STATS).map((stat) => ({ value: stat.code, label: stat.label }))],
   changeType: () => Object.keys(CONFIG.ActiveEffect.changeTypes ?? { add: 1 }).map((value) => ({ value, label: value })),
 }

@@ -4821,3 +4821,9 @@
   .crawlspace .tab.history li time { margin-left: auto; font-size: 11px; opacity: 0.6; }
   .crawlspace .crawl-credit { margin-top: 10px; font-size: 11px; opacity: 0.8; }
 }
+
+/* Adopted forms (actors/forms.ts): each rule's current form, library and what it gave. */
+.crawlspace .crawl-forms .crawl-form { margin-bottom: 0.5rem; }
+.crawlspace .crawl-forms .crawl-form-head { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.crawlspace .crawl-forms .crawl-form-head .feature-head-controls { margin-left: auto; display: flex; gap: 0.25rem; }
+.crawlspace .crawl-forms .crawl-form-library { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; margin: 0.25rem 0; }
