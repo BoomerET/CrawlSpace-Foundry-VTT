@@ -524,6 +524,8 @@
       "StatHint": "Roll a check. Shift-click to skip the dialog.",
       "EvadeHint": "Roll Evade. Shift-click to skip the dialog.",
       "NoTargets": "No targets. Target tokens before attacking to see hit or miss.",
+      "OpposedDc": "{stat} DC {dc}",
+      "OpposedNoTargets": "{stat}-Opposed: target tokens before rolling to see each one's success or failure against its {stat} Difficulty.",
       "FloorCheck": "Floor check · DC {dc}"
     },
     "Damage": {
@@ -3017,6 +3019,13 @@
       "PickExactly": "Pick exactly {count}.",
       "NoSpecials": "No pet special abilities found in the world or the compendia.",
       "ReplaceRole": "Replace {old} with {new}? The abilities it gave go too.",
+      "RoleLabel": "Role",
+      "SkillsFromDatabase": "Add skills from the database (drag them onto the sheet)",
+      "SpellsFromDatabase": "Add spells from the database (drag them onto the sheet)",
+      "AbilitiesFromDatabase": "Pet roles, abilities and mount upgrades from the database (drag them onto the sheet)",
+      "RoleNone": "None",
+      "RoleHint": "The pet's role decides its level 1 abilities: Tank picks one Special Ability, Aggressive gains Back Claw and Bite, Utility picks two.",
+      "RemoveRole": "Take away {old}? The abilities it gave go too.",
       "AttitudeLabel": "Attitude",
       "AttitudeHint": "Hostile, Calm, Friendly or Bonded toward its crawler. Tame moves it up a step.",
       "Attitude": {

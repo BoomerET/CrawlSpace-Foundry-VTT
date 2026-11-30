@@ -12,7 +12,7 @@
       "override": null,
       "modOverride": null
     },
-    "checkType": "Opposed",
+    "checkType": "Int-Opposed",
     "cooldown": "",
     "marked": false,
     "isAttack": false,
@@ -66,7 +66,7 @@
         "rank15": "On a successful Surprise check, may also Move and Step; a Surprise attack doubles its base damage dice.",
         "details": "You move through a watched space without becoming its most interesting feature.\n\nOpposed by INT. Start out of sight. Success grants a non-attack Action before surprise; outside combat, may Move and Step.",
         "effects": [],
-        "checkType": "Opposed",
+        "checkType": "Int-Opposed",
         "completed": false,
         "isHealing": false,
         "builderSeed": "background-skill:Quiet Passage",

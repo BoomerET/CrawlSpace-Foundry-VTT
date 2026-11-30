@@ -12,7 +12,7 @@
       "override": null,
       "modOverride": null
     },
-    "checkType": "Opposed",
+    "checkType": "Int-Opposed",
     "cooldown": "",
     "marked": false,
     "isAttack": false,
@@ -66,7 +66,7 @@
         "rank15": "Gain a second surprise Action, which cannot be an attack.",
         "details": "You choose the right approach and the right moment to become a threat.\n\nApproach a mob unseen to gain an action before surprise; attack with Advantage.",
         "effects": [],
-        "checkType": "Opposed",
+        "checkType": "Int-Opposed",
         "completed": false,
         "isHealing": false,
         "builderSeed": "background-skill:Waiting Pounce",

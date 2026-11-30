@@ -12,7 +12,7 @@
       "override": null,
       "modOverride": null
     },
-    "checkType": "Opposed",
+    "checkType": "Int-Opposed",
     "cooldown": "",
     "marked": false,
     "isAttack": false,
@@ -66,7 +66,7 @@
         "rank15": "May have up to two pets.",
         "details": "You read an animal’s signals and answer with a calm, steady presence.\n\nOpposed by INT. Handle animals and discourage friendly animals from attacking.",
         "effects": [],
-        "checkType": "Opposed",
+        "checkType": "Int-Opposed",
         "completed": false,
         "isHealing": false,
         "builderSeed": "background-skill:Creature Rapport",

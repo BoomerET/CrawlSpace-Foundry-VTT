@@ -64,7 +64,9 @@
     </label>
     {{/if}}
     {{#if companion}}
-    {{#if companion.vehicle}}<label><span>{{localize "CRAWLSPACE.Companion.Occupants"}}</span><input type="text" name="system.companion.occupants" value="{{systemSource.companion.occupants}}"></label>{{else}}<span></span>{{/if}}
+    {{#if companion.vehicle}}<label><span>{{localize "CRAWLSPACE.Companion.Occupants"}}</span><input type="text" name="system.companion.occupants" value="{{systemSource.companion.occupants}}"></label>
+    {{else if petHeader.roleChoices.length}}<label data-tooltip="{{localize 'CRAWLSPACE.Pet.RoleHint'}}"><span>{{localize "CRAWLSPACE.Pet.RoleLabel"}}</span><select data-pet-role {{#unless editable}}disabled{{/unless}}><option value="">{{localize "CRAWLSPACE.Pet.RoleNone"}}</option>{{#each petHeader.roleChoices}}<option value="{{this}}" {{#if (eq this ../petHeader.role)}}selected{{/if}}>{{this}}</option>{{/each}}</select></label>
+    {{else}}<span></span>{{/if}}
     {{else}}
     <label><span>{{localize "CRAWLSPACE.Crawler.Floor"}}</span><input type="number" name="system.floor" value="{{systemSource.floor}}" min="0"></label>
     {{/if}}

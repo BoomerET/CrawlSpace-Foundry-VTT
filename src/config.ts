@@ -44,7 +44,10 @@ export const GEAR_SLOTS = {
 } as const
 export const ACCESSORY_LIMIT = 10
 
-export const CHECK_TYPES = ['Unopposed', 'Opposed', 'Attack', 'Passive', 'Other'] as const
+/** Check types. A Stat-Opposed check rolls against its target's Difficulty in that stat (rules/opposed.ts). */
+export const CHECK_TYPES = ['Unopposed', 'Str-Opposed', 'Int-Opposed', 'Con-Opposed', 'Dex-Opposed', 'Cha-Opposed', 'Opposed', 'Attack', 'Passive', 'Other'] as const
+/** The skill and spell tables' check filters: Opposed takes in every Stat-Opposed check. */
+export const CHECK_FILTERS = ['Unopposed', 'Opposed', 'Attack', 'Passive', 'Other'] as const
 
 export const COMBAT_PHASES = [
   { id: 'mobDeclaration', label: 'Mob Action Declaration', side: 'mob' },

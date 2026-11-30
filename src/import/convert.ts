@@ -14,6 +14,7 @@ import { durationSeconds, durationEvent } from '../rules/time.ts'
 import { iconFor } from './icons.ts'
 import { legacySpace } from '../rules/personal-space.ts'
 import { migrateHealingBlock } from '../rules/healing-block.ts'
+import { normalizeCheckType, opposedInsteadOfAttack } from '../rules/opposed.ts'
 
 export type ContentRow = { id: number; content_type: string; name: string; data: Record<string, any> }
 export type Converted = { documentName: 'Item' | 'Actor' | 'JournalEntry' | 'ActiveEffect' | 'RollTable'; pack: string; data: Record<string, any> }
@@ -176,7 +177,8 @@ export function rankedSystem(data: Record<string, any>, kind: 'skill' | 'spell')
     notes: str(data.notes),
     stat: str(data.stat) || (kind === 'spell' ? 'INT' : 'DEX'),
     rank: { value: int(data.unenhancedRank), override: null, modOverride: null },
-    checkType: str(data.checkType) || 'Unopposed',
+    // "Opposed" names its stat when the text does (Cha-Opposed): the check rolls against that Difficulty.
+    checkType: normalizeCheckType(str(data.checkType) || 'Unopposed', data.details),
     cooldown: str(data.cooldown),
     marked: !!data.completed,
     ...(kind === 'spell' ? { killingBlowStacking: !!data.killingBlowStacking, killingBlowStacks: int(data.killingBlowStacks), killingBlowAt: data.killingBlowAt ?? null, killingBlowGameClock: data.killingBlowGameClock ?? null, killingBlowFloor: str(data.killingBlowFloor) } : {}),
@@ -215,6 +217,9 @@ export function rankedSystem(data: Record<string, any>, kind: 'skill' | 'spell')
   }
   // A heal's formulas go in the Damage/Healing block, with Healing ticked.
   migrateHealingBlock(system)
+  // An undamaging "Attack" whose text asks for a Stat-Opposed check (Turn Undead) is that check, against its targets.
+  const opposed = opposedInsteadOfAttack(system.checkType, system.damage?.formula, data.details)
+  if (opposed) Object.assign(system, { checkType: opposed, isAttack: false })
   return system
 }
 

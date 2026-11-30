@@ -12,7 +12,7 @@
       "override": null,
       "modOverride": null
     },
-    "checkType": "Opposed",
+    "checkType": "Int-Opposed",
     "cooldown": "",
     "marked": false,
     "isAttack": false,
@@ -66,7 +66,7 @@
         "rank15": "On a failed check, may take one Action before opponents react.",
         "details": "A convincing delivery can make a flimsy story sound perfectly ordinary.\n\nLie or misdirect, opposed by INT. Disadvantage against Read the Tell.",
         "effects": [],
-        "checkType": "Opposed",
+        "checkType": "Int-Opposed",
         "completed": false,
         "isHealing": false,
         "builderSeed": "background-skill:Silver Bluff",

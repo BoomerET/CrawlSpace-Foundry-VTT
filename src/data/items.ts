@@ -4,6 +4,7 @@ import { GEAR_SLOTS } from '../config'
 import { rankDie, splitRankDice } from '../rules/core'
 import { damageTypesAtRank, stepsToTiers, tierValue } from '../rules/rank-values.ts'
 import { healingFormulaAtRank, migrateHealingBlock } from '../rules/healing-block.ts'
+import { normalizeCheckType } from '../rules/opposed.ts'
 
 const f = () => foundry.data.fields
 const text = (initial = '') => new (f().StringField)({ required: true, blank: true, initial })
@@ -99,6 +100,11 @@ const rankedSchema = () => {
 }
 
 /** Effective rank and damage at that rank; the actor's rank bonuses come from ActiveEffects. */
+/** A plain "Opposed" check names the stat its text opposes (Cha-Opposed), so it rolls against that Difficulty. */
+function migrateCheckType(source: any) {
+  if (typeof source?.checkType === 'string' && /opposed/i.test(source.checkType)) source.checkType = normalizeCheckType(source.checkType, source.description)
+}
+
 function prepareRanked(model: any, kind: 'skill' | 'spell') {
   const actor = model.parent?.actor
   const name = String(model.parent?.name ?? '').trim().toLowerCase()
@@ -189,6 +195,7 @@ export class SkillData extends foundry.abstract.TypeDataModel {
     const steps = stepsToTiers(effect?.condition?.value)
     if (steps) effect.condition = { ...effect.condition, value: steps.base, rank5: steps.rank5, rank10: steps.rank10, rank15: steps.rank15 }
     migrateHealingBlock(source)
+    migrateCheckType(source)
     return super.migrateData(source)
   }
   prepareDerivedData() {
@@ -238,6 +245,7 @@ export class SpellData extends foundry.abstract.TypeDataModel {
   /** A heal's own healing formulas move into the Damage/Healing block. */
   static migrateData(source: any) {
     migrateHealingBlock(source)
+    migrateCheckType(source)
     return super.migrateData(source)
   }
   prepareActorData() {

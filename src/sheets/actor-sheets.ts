@@ -7,14 +7,15 @@ import { actorTurnedOff, itemEffectKey } from '../data/effect'
 import { repairShields } from '../rules/repair'
 import { equippedShields } from '../rules/shield-block'
 import { cooldownFor, cooldownLabel } from '../effects/cooldowns'
-import { CHECK_TYPES, CREATURE_SIZES, CREATURE_TYPES, DAMAGE_TYPES, GEAR_SLOTS, STATS, STAT_KEYS } from '../config'
+import { CHECK_FILTERS, CHECK_TYPES, CREATURE_SIZES, CREATURE_TYPES, DAMAGE_TYPES, GEAR_SLOTS, STATS, STAT_KEYS } from '../config'
 import { DEBUFFS } from '../rules/debuffs'
 import { penaltyModifiers, rollAttack, rollCheck, rollDamage } from '../dice/rolls'
 import { combatantSide, promptDeclaration } from '../combat/combat'
 import { openUpkeep } from '../apps/upkeep'
 import { gmActorAction, upkeepAction } from '../socket'
 import { createFollower, followerKind, followersOf, linkFollower, unlinkFollower } from '../actors/companions'
-import { applyFollowerAbility, assignPetStats, commandFollower, hasRegeneration, isFollowerAbility, regeneratePet, tameFollower } from '../actors/pets'
+import { isOpposed } from '../rules/opposed'
+import { applyFollowerAbility, assignPetStats, commandFollower, currentPetRole, hasRegeneration, isFollowerAbility, petRoles, regeneratePet, setPetRole, tameFollower } from '../actors/pets'
 import { ATTITUDES } from '../rules/pets'
 import { pendingStatPoints } from '../rules/upkeep'
 import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, resolveAttack, rowAmmunition, UNARMED_ID, unarmedRow } from '../actors/attacks'
@@ -282,6 +283,12 @@ class CrawlActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       event.stopPropagation()
       void setCrawlerParty(this.actor, (event.currentTarget as HTMLSelectElement).value)
     })
+    // A pet's role brings its level 1 abilities; a cancelled change puts the menu back.
+    this.element.querySelector('[data-pet-role]')?.addEventListener('change', async (event: Event) => {
+      event.stopPropagation()
+      await setPetRole(this.actor, (event.currentTarget as HTMLSelectElement).value)
+      this.render()
+    })
     // Inline edits on embedded items (rank, quantity, stat...).
     for (const input of this.element.querySelectorAll('[data-item-field]')) {
       input.addEventListener('change', async (event: Event) => {
@@ -325,7 +332,8 @@ class CrawlActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       const visible =
         (!search || (data.fName ?? '').includes(search)) &&
         (!filter.stat || data.fStat === filter.stat) &&
-        (!filter.check || data.fCheck === filter.check) &&
+        // Opposed takes in every Stat-Opposed check.
+        (!filter.check || data.fCheck === filter.check || (filter.check === 'Opposed' && isOpposed(data.fCheck))) &&
         (!filter.category || data.fCategory === filter.category) &&
         (!filter.subtype || data.fSubtype === filter.subtype)
       row.hidden = !visible
@@ -652,13 +660,13 @@ export class CrawlerSheet extends CrawlActorSheet {
         break
       case 'skills':
         context.filterStats = STAT_CODES
-        context.filterChecks = CHECK_TYPES
+        context.filterChecks = CHECK_FILTERS
         context.skills = await Promise.all(items.filter((i: any) => i.type === 'skill').map((i: any) => this.itemRow(i)))
         context.packs = SKILL_PACKS
         break
       case 'spells':
         context.filterStats = STAT_CODES
-        context.filterChecks = CHECK_TYPES
+        context.filterChecks = CHECK_FILTERS
         context.spells = await Promise.all(items.filter((i: any) => i.type === 'spell' && i.system.usage !== 'inherent').map((i: any) => this.itemRow(i)))
         context.inherent = await this.#inherentContext()
         context.packs = SPELL_PACKS
@@ -1296,6 +1304,7 @@ export class MobSheet extends CrawlActorSheet {
       tameFollower: MobSheet.#onTameFollower,
       assignPetStats: MobSheet.#onAssignPetStats,
       addFollowerSkill: MobSheet.#onAddFollowerSkill,
+      openPetAbilities: MobSheet.#onOpenPetAbilities,
       regeneratePet: MobSheet.#onRegeneratePet,
     },
   }
@@ -1346,6 +1355,8 @@ export class MobSheet extends CrawlActorSheet {
             attitudeChoices: Object.fromEntries(ATTITUDES.map((key) => [key, `CRAWLSPACE.Pet.Attitude.${key}`])),
             pendingStats: system.pendingStatPoints,
             canRegenerate: system.kind === 'pet' && system.health.value <= 0 && hasRegeneration(actor),
+            role: currentPetRole(actor),
+            roleChoices: system.kind === 'pet' ? (await petRoles()).map((role) => role.name) : [],
           }
         if (actor.type === 'companion' || actor.type === 'minion') context.followerFloor = system.floor
         if (actor.type === 'minion') context.minionCommand = { command: system.command, bereft: system.bereft }
@@ -1568,6 +1579,16 @@ export class MobSheet extends CrawlActorSheet {
   }
 
   /** A new skill for a pet, mount or minion: most use an unarmed attack (Bite, Slice), at Rank = floor. */
+  /** The game content's Items & Gear, open at its Pets, Mounts & Minions folder (homebrew items if it isn't installed). */
+  static async #onOpenPetAbilities(this: MobSheet) {
+    const pack = game.packs.get('crawlspace-content.items') ?? game.packs.get('crawlspace.homebrew-items')
+    if (!pack) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NoPack'))
+    const folder = pack.folders?.find((entry: any) => entry.name === 'Pets, Mounts & Minions')
+    // Folder#expanded only reads the sidebar's record of open folders.
+    if (folder) game.folders._expanded[folder.uuid] = true
+    return pack.render(true)
+  }
+
   static async #onAddFollowerSkill(this: MobSheet) {
     const [item] = await this.actor.createEmbeddedDocuments('Item', [
       { name: game.i18n.localize('CRAWLSPACE.Pet.NewSkill'), type: 'skill', system: { stat: 'STR', checkType: 'Attack', isAttack: true, isUnarmed: true, damage: { formula: '1d4+STR', types: ['Slashing'] } } },

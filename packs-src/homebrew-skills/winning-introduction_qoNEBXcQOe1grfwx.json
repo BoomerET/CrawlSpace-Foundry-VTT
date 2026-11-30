@@ -12,7 +12,7 @@
       "override": null,
       "modOverride": null
     },
-    "checkType": "Opposed",
+    "checkType": "Int-Opposed",
     "cooldown": "",
     "marked": false,
     "isAttack": false,
@@ -66,7 +66,7 @@
         "rank15": "May affect a group of the same Mob type, each up to twice your level, under the same non-aggression conditions.",
         "details": "You find the friendly opening before a stranger finds a reason to distrust you.\n\nOpposed by INT; affects one non-hostile NPC or Mob, excluding crawlers, bosses and elites.",
         "effects": [],
-        "checkType": "Opposed",
+        "checkType": "Int-Opposed",
         "completed": false,
         "isHealing": false,
         "builderSeed": "background-skill:Winning Introduction",

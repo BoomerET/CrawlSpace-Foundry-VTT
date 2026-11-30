@@ -12,7 +12,7 @@
       "override": null,
       "modOverride": null
     },
-    "checkType": "Opposed",
+    "checkType": "Int-Opposed",
     "cooldown": "",
     "marked": false,
     "isAttack": false,
@@ -66,7 +66,7 @@
         "rank15": "Make the free Evade checks against redirected attacks with Advantage.",
         "details": "One perfectly irritating remark can make an enemy forget its original target.\n\nInterrupt within 30 feet, opposed by INT, to redirect an attack to yourself; higher success tiers redirect more attacks.",
         "effects": [],
-        "checkType": "Opposed",
+        "checkType": "Int-Opposed",
         "completed": false,
         "isHealing": false,
         "builderSeed": "background-skill:Needling Remark",

@@ -168,7 +168,8 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       damageLegend: item.type === 'weapon' ? 'CRAWLSPACE.Item.DamageBonus' : item.type === 'ammunition' ? 'CRAWLSPACE.Ammo.Damage' : ['skill', 'spell'].includes(item.type) ? 'CRAWLSPACE.Item.DamageHealing' : 'CRAWLSPACE.Item.Damage',
       hasBenefits: item.type === 'race' || item.type === 'class',
       statChoices: Object.fromEntries(Object.values(STATS).map((stat) => [stat.code, stat.label])),
-      checkTypes: Object.fromEntries(CHECK_TYPES.map((type) => [type, type])),
+      // A check type the list doesn't have (the database's "Special") stays shown, not swapped for the first.
+      checkTypes: Object.fromEntries([...new Set([...CHECK_TYPES, ...(item._source.system?.checkType ? [item._source.system.checkType] : [])])].map((type) => [type, type])),
       slotChoices: GEAR_SLOTS,
       damageTypeList: DAMAGE_TYPES.join(', '),
       damageTypesText: (system.damage?.types ?? []).join(', '),

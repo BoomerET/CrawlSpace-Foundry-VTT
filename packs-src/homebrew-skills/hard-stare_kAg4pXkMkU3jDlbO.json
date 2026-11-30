@@ -12,7 +12,7 @@
       "override": null,
       "modOverride": null
     },
-    "checkType": "Opposed",
+    "checkType": "Cha-Opposed",
     "cooldown": "",
     "marked": false,
     "isAttack": false,
@@ -66,7 +66,7 @@
         "rank15": "The target drops everything held and also gains Paralyzed.",
         "details": "You can make your intentions clear without raising your voice.\n\nOpposed by CHA; Disadvantage after hostilities begin. Success inflicts Staggered.",
         "effects": [],
-        "checkType": "Opposed",
+        "checkType": "Cha-Opposed",
         "completed": false,
         "isHealing": false,
         "builderSeed": "background-skill:Hard Stare",

@@ -13,6 +13,7 @@ import { attackWithRow, resolveAttack, rowForItem, withEffectBonuses } from '../
 import { conditionRows, itemCardDetails } from '../effects/use-conditions'
 import { advancementPick, joinFormula } from '../rules/damage-effects'
 import { applyCastChange, type CastChoice } from '../rules/cast-options'
+import { opposedStat } from '../rules/opposed'
 import { castOptionAt, choiceLabel, chooseCastOption, spellCastChoices } from '../actors/cast-options'
 
 /** Targeted tokens, or the user themself when nothing is targeted. */
@@ -199,6 +200,9 @@ export class CrawlItem extends Item {
       modifiers: this.checkModifiers(),
       sources: [this.name],
       fast: options.fast,
+      // Stat-Opposed: each targeted token's Difficulty in that stat (rules/opposed.ts).
+      opposed: opposedStat(system.checkType),
+      targets: [...game.user.targets].map((token: any) => token.actor).filter(Boolean),
       flavor: this.type === 'spell' && (cost ?? this.system.manaCost) ? game.i18n.format('CRAWLSPACE.Spell.Cast', { mana: cost ?? this.system.manaCost }) : '',
     })
   }

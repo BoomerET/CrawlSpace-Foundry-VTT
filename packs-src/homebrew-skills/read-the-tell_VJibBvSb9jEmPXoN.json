@@ -12,7 +12,7 @@
       "override": null,
       "modOverride": null
     },
-    "checkType": "Opposed",
+    "checkType": "Cha-Opposed",
     "cooldown": "",
     "marked": false,
     "isAttack": false,
@@ -66,7 +66,7 @@
         "rank15": "May detect lies in text or audio without seeing the speaker.",
         "details": "You listen for the awkward pause that a polished story cannot quite conceal.\n\nDetect deception, opposed by CHA. Disadvantage against Silver Bluff.",
         "effects": [],
-        "checkType": "Opposed",
+        "checkType": "Cha-Opposed",
         "completed": false,
         "isHealing": false,
         "builderSeed": "background-skill:Read the Tell",

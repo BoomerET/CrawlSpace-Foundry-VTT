@@ -159,8 +159,9 @@ async function specialAbilities(category = 'petSpecial') {
 }
 
 /** Ask which special abilities a role (or a treat) gives: `count` different ones the pet doesn't have. */
-async function pickSpecials(actor: any, item: any, count: number): Promise<any[] | null> {
-  const owned = new Set(actor.items.map((owned: any) => owned.name.toLowerCase()))
+async function pickSpecials(actor: any, item: any, count: number, leaving: Set<string> = new Set()): Promise<any[] | null> {
+  // What the pet already has can't be picked again, unless it goes with the role being replaced.
+  const owned = new Set(actor.items.filter((owned: any) => !leaving.has(owned.id)).map((owned: any) => owned.name.toLowerCase()))
   const options = (await specialAbilities()).filter((option) => !owned.has(option.name.toLowerCase()))
   if (!options.length) {
     ui.notifications.warn(t('NoSpecials'))
@@ -205,6 +206,8 @@ async function withChoices(actor: any, item: any) {
  */
 export async function applyFollowerAbility(actor: any, item: any) {
   const category = categoryOf(item)
+  // A new role replaces the old one and what it gave, once its own choices are made (a cancel keeps the old one).
+  let leaving: any[] = []
   if (category === 'petRole') {
     const current = actor.items.filter((owned: any) => categoryOf(owned) === 'petRole')
     if (current.length) {
@@ -215,14 +218,13 @@ export async function applyFollowerAbility(actor: any, item: any) {
       })
       if (!ok) return null
       const names = new Set(current.map((owned: any) => owned.name))
-      const given = actor.items.filter((owned: any) => names.has(owned.flags?.crawlspace?.grantedBy))
-      await actor.deleteEmbeddedDocuments('Item', [...current, ...given].map((owned: any) => owned.id))
+      leaving = [...current, ...actor.items.filter((owned: any) => names.has(owned.flags?.crawlspace?.grantedBy))]
     }
   }
   const data = await withChoices(actor, item)
   if (!data) return null
   const count = Math.max(0, Math.floor(Number(item.system?.petPicks) || 0))
-  const specials = count ? await pickSpecials(actor, item, count) : []
+  const specials = count ? await pickSpecials(actor, item, count, new Set(leaving.map((owned: any) => owned.id))) : []
   if (!specials) return null
   const extra: any[] = []
   for (const special of specials) {
@@ -231,7 +233,37 @@ export async function applyFollowerAbility(actor: any, item: any) {
     foundry.utils.setProperty(resolved, 'flags.crawlspace.grantedBy', item.name)
     extra.push(resolved)
   }
+  if (leaving.length) await actor.deleteEmbeddedDocuments('Item', leaving.map((owned: any) => owned.id))
   return actor.createEmbeddedDocuments('Item', [data, ...extra])
+}
+
+/** The pet roles to choose from (world items, then the compendia), by name. */
+export const petRoles = () => specialAbilities('petRole')
+
+/** The pet's role, as the sheet's Role menu shows it. */
+export const currentPetRole = (actor: any) => actor.items.find((owned: any) => categoryOf(owned) === 'petRole')?.name ?? ''
+
+/**
+ * The sheet's Role menu: a role brings its level 1 abilities (Tank picks one Special Ability, Aggressive gets Back
+ * Claw and Bite, Utility picks two). None takes the role away, with what it gave.
+ */
+export async function setPetRole(actor: any, name: string) {
+  if (name) {
+    const role = (await petRoles()).find((entry) => entry.name === name)
+    const item = role ? await fromUuid(role.uuid) : null
+    return item ? applyFollowerAbility(actor, item) : null
+  }
+  const current = actor.items.filter((owned: any) => categoryOf(owned) === 'petRole')
+  if (!current.length) return null
+  const ok = await DialogV2.confirm({
+    window: { title: t('RoleLabel') },
+    content: `<p>${esc(t('RemoveRole', { old: current.map((owned: any) => owned.name).join(', ') }))}</p>`,
+    rejectClose: false,
+  })
+  if (!ok) return null
+  const names = new Set(current.map((owned: any) => owned.name))
+  const given = actor.items.filter((owned: any) => names.has(owned.flags?.crawlspace?.grantedBy))
+  return actor.deleteEmbeddedDocuments('Item', [...current, ...given].map((owned: any) => owned.id))
 }
 
 /** Is this an item the pet and mount drop handling takes? */

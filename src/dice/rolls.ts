@@ -7,6 +7,8 @@ import { damageRollFormula, joinFormula, toggledRollMode, type EffectNote } from
 import { mobDifficulty, netMode } from '../rules/mob-advantage'
 import { modLostFor } from '../rules/mod-loss'
 import { wearShields } from '../rules/repair'
+import { opposedDifficulty } from '../rules/opposed'
+import { STATS, type StatKey } from '../config'
 import type { AttackDamage } from '../actors/attacks'
 import { playItemAnimation } from '../tokens/animations'
 
@@ -55,6 +57,16 @@ export type CheckOptions = {
   details?: string
   /** Rolled with Advantage by the rules (an infusion); effects with Disadvantage cancel it. */
   advantage?: boolean
+  /** A Stat-Opposed check: the stat its targets resist with (one outcome each, as attacks have). */
+  opposed?: StatKey | null
+}
+
+/** The floor an actor is on: a crawler's, a mob's, a follower's (its master's). */
+const floorOf = (actor: any) => Math.floor(Number(actor?.system?.details?.floor ?? actor?.system?.floor) || 0)
+
+/** A target's Difficulty against a Stat-Opposed check: 10 + its stat modifier + its floor (else the roller's). */
+export function opposedDifficultyOf(target: any, stat: StatKey, roller?: any) {
+  return opposedDifficulty(target?.system?.attributes?.[stat]?.mod, floorOf(target) || floorOf(roller))
 }
 
 const MODE_FORMULA: Record<RollModeName, string> = { normal: '1d20', advantage: '2d20kh', disadvantage: '2d20kl' }
@@ -209,6 +221,15 @@ export async function rollCheck(actor: any, options: CheckOptions) {
   const success = outcome ? SUCCESS_OUTCOMES.includes(outcome) : null
   // A successful Repair check can mend one broken item from its card.
   const repair = !!success && (options.sources ?? []).some((name) => isRepairSkill(name))
+  // A Stat-Opposed check against targets: each target's Difficulty in that stat, and how the roll fared against it.
+  const opposed = options.opposed ?? null
+  const targets = opposed
+    ? (options.targets ?? []).map((target: any) => {
+        const difficulty = opposedDifficultyOf(target, opposed, actor)
+        const result = outcomeFor(roll, difficulty)
+        return { name: target.name, uuid: target.uuid, difficulty, outcome: outcomeLabel(result, true), success: SUCCESS_OUTCOMES.includes(result) }
+      })
+    : []
   const flavor = await foundry.applications.handlebars.renderTemplate('systems/crawlspace/templates/chat/check.hbs', {
     label: options.label,
     flavor: options.flavor,
@@ -218,9 +239,11 @@ export async function rollCheck(actor: any, options: CheckOptions) {
     difficulty: options.difficulty,
     details: options.details ?? '',
     repair,
+    opposedStat: opposed ? STATS[opposed].code : '',
+    targets,
   })
   await roll.toMessage(
-    { speaker: ChatMessage.getSpeaker({ actor }), flavor, flags: { crawlspace: { kind: 'check', outcome, sources: options.sources ?? [], ...options.flags } } },
+    { speaker: ChatMessage.getSpeaker({ actor }), flavor, flags: { crawlspace: { kind: 'check', outcome, sources: options.sources ?? [], ...(opposed ? { opposed, targets } : {}), ...options.flags } } },
     { messageMode: messageMode() },
   )
   // A Shield Block check that Major or Critically Fails wears the shield down.
