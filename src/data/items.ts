@@ -326,6 +326,8 @@ export class ConsumableData extends foundry.abstract.TypeDataModel {
       damage: damageSchema(),
       healing: new fields.SchemaField({ formula: text(), slots: new fields.BooleanField({ initial: true }) }),
       manaRestore: text(),
+      /** A scroll's spell: using the consumable casts it at this Rank, free of Mana, and uses one up (actors/scrolls.ts). */
+      spell: new fields.SchemaField({ name: text(), rank: integer(1, { min: 1 }) }),
     }
   }
 }

@@ -64,6 +64,8 @@
     <label>{{localize "CRAWLSPACE.Item.Healing"}}<input type="text" name="system.healing.formula" value="{{systemSource.healing.formula}}"></label>
     <label class="check"><input type="checkbox" name="system.healing.slots" {{checked systemSource.healing.slots}}> {{localize "CRAWLSPACE.Item.HealSlots"}}</label>
     <label>{{localize "CRAWLSPACE.Item.ManaRestore"}}<input type="text" name="system.manaRestore" value="{{systemSource.manaRestore}}"></label>
+    <label data-tooltip="{{localize 'CRAWLSPACE.Scroll.SpellHint'}}">{{localize "CRAWLSPACE.Scroll.Spell"}}<input type="text" name="system.spell.name" value="{{systemSource.spell.name}}"></label>
+    <label>{{localize "CRAWLSPACE.Scroll.Rank"}}<input type="number" name="system.spell.rank" value="{{systemSource.spell.rank}}" min="1"></label>
   {{/if}}
 
   {{#if (eq type "ammunition")}}

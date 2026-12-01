@@ -7,6 +7,7 @@ import { orderRows } from '../rules/row-order'
 import { penaltyModifiers, rollCheck } from '../dice/rolls'
 import { markForAdvancement } from '../documents/item'
 import { STATS, STAT_KEYS } from '../config'
+import { scrollSpellItem } from '../actors/scrolls'
 
 const { HandlebarsApplicationMixin, ApplicationV2, DialogV2 } = foundry.applications.api
 const TextEditor = () => foundry.applications.ux.TextEditor.implementation
@@ -41,7 +42,7 @@ export async function addActionRow(actor: any, item: any, kind: 'action' | 'inte
 /** Saved rows of one kind, plus the ones the hotlist adds (its non-attack spells). */
 export function actionRowsOf(actor: any) {
   const saved = (actor.system.sheetActions ?? []).map((action: any, index: number) => ({ ...action, kind: action.kind || 'action', index, auto: false }))
-  const auto = hotlistActions([...actor.items], hotlistOf(actor)).map((row) => ({ ...row, index: -1 }))
+  const auto = hotlistActions([...actor.items], hotlistOf(actor), (item) => scrollSpellItem(actor, item)).map((row) => ({ ...row, index: -1 }))
   return orderRows([...saved, ...auto], actor.flags?.crawlspace?.rowOrder?.actions)
 }
 

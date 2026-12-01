@@ -29,13 +29,18 @@ export function actionKinds(item: ItemLike): ActionKind[] {
   return /\binterrupt/i.test(String(item.system?.description ?? '')) ? ['action', 'interrupt'] : ['action']
 }
 
-/** Rows the hotlist adds to the Actions and Interrupt Actions tables: its non-attack spells, in hotlist order. */
-export function hotlistActions(items: ItemLike[], hotlist: string[]) {
+/**
+ * Rows the hotlist adds to the Actions and Interrupt Actions tables: its non-attack spells, in hotlist order, and
+ * scrolls of them (`scrollSpellOf`: the spell a scroll casts), listed under the scroll's name.
+ */
+export function hotlistActions(items: ItemLike[], hotlist: string[], scrollSpellOf?: (item: ItemLike) => ItemLike | null) {
   const byId = new Map(items.map((item) => [item.id, item]))
   return hotlist.flatMap((id) => {
     const item = id ? byId.get(id) : undefined
-    if (!item || item.type !== 'spell' || item.system?.isAttack || item.system?.broken) return []
-    return actionKinds(item).map((kind) => ({ id: `hotlist-${kind}-${item.id}`, kind, name: item.name, img: item.img ?? '', sourceId: item.id, auto: true }))
+    if (!item || item.system?.broken) return []
+    const spell = item.type === 'spell' ? item : item.type === 'consumable' ? (scrollSpellOf?.(item) ?? null) : null
+    if (!spell || spell.system?.isAttack) return []
+    return actionKinds(spell).map((kind) => ({ id: `hotlist-${kind}-${item.id}`, kind, name: item.name, img: item.img ?? '', sourceId: item.id, auto: true }))
   })
 }
 

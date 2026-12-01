@@ -415,6 +415,11 @@
       "CastInherent": "Cast (no mana)",
       "CastAs": "{label} ({mana} Mana)"
     },
+    "Scroll": {
+      "Spell": "Casts spell",
+      "SpellHint": "A scroll: using this item casts the spell named here at the Rank below, free of Mana, and uses one up. On the hotlist, an attack spell joins the Attacks table and any other spell the Actions table.",
+      "Rank": "Spell Rank"
+    },
     "Achievement": {
       "Reward": "Reward",
       "Rewards": "Linked rewards",

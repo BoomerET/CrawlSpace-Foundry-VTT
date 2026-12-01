@@ -1,5 +1,6 @@
 import { CREATE_ITEM_CLASS } from '../apps/item-create'
 import { applyCastEffects, runReductions } from '../effects/use-conditions'
+import { castScroll, scrollSpell } from '../actors/scrolls'
 import { openLootBoxes } from '../loot/boxes'
 import { recordUse } from '../actors/item-value'
 import { buildEffect, effectDuration, stableId } from '../import/convert'
@@ -66,7 +67,7 @@ export class CrawlItem extends Item {
   async payMana(manaCost?: number): Promise<boolean> {
     const actor = this.actor
     const cost = Math.floor(Number(manaCost ?? this.system.manaCost) || 0)
-    if (!actor || this.type !== 'spell' || cost <= 0 || this.system.usage === 'inherent') return true
+    if (!actor || this.type !== 'spell' || cost <= 0 || ['inherent', 'scroll'].includes(this.system.usage)) return true
     if (actor.statuses.has('muted')) {
       ui.notifications.warn(game.i18n.format('CRAWLSPACE.Warn.Muted', { name: actor.name }))
       return false
@@ -127,6 +128,8 @@ export class CrawlItem extends Item {
       case 'weapon':
         return this.#useWeapon(options)
       case 'consumable':
+        // A scroll casts its spell and is used up.
+        if (scrollSpell(this)) return castScroll(this, options)
         if (this.system.consumableType === 'explosives') return attackWithRow(actor, rowForItem(this), options)
         return this.#useConsumable().then((result) => {
           if (result) playItemAnimation(actor, this)
@@ -340,6 +343,8 @@ export async function markForAdvancement(items: any[]) {
  * used: an unmarked one when the rest already are, else the player's pick.
  */
 export async function markAttackAdvancement(actor: any, attackItems: any[], effectNames: string[] = []) {
+  // A temporary copy (an inherent spell or a scroll's) isn't the actor's own spell, so it can't advance.
+  attackItems = attackItems.filter((item) => !item || actor.items.get(item.id) === item)
   const effects = [...new Set(effectNames)].map((name) => actor.items.find((item: any) => item.type === 'skill' && item.name === name)).filter(Boolean)
   if (!effects.length) return markForAdvancement(attackItems)
   if (actor.type !== 'crawler' || !actor.isOwner) return

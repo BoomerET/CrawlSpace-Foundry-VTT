@@ -24,6 +24,25 @@ export async function findSpellData(name: string) {
   return data
 }
 
+/**
+ * A spell's data if it has been looked up already, for code that can't wait (the attacks and actions tables). A miss
+ * looks it up in the background and redraws open actor sheets once it is found.
+ */
+export function cachedSpellData(name: string) {
+  const key = name.trim().toLowerCase()
+  if (cache.has(key)) return cache.get(key)
+  if (!pending.has(key)) {
+    pending.add(key)
+    findSpellData(name)
+      .then((data) => {
+        if (data) for (const app of foundry.applications.instances.values() as any) if ((app as any).document?.documentName === 'Actor' && (app as any).rendered) (app as any).render()
+      })
+      .finally(() => pending.delete(key))
+  }
+  return null
+}
+const pending = new Set<string>()
+
 export type InherentRow = {
   key: string
   name: string

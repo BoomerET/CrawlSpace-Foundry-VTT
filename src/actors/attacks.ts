@@ -13,6 +13,7 @@ import { cooldownFor, cooldownLabel, itemCooldown, startCooldowns, withCooldowns
 import { penaltyModifiers, rollAttack, rollDamage, type AttackSource, type Modifier } from '../dice/rolls'
 import { resolveFormulaTokens } from '../rules/core'
 import { damageBonuses, piercesArmor, type DamageKind } from '../effects/specials'
+import { scrollSpell, scrollSpellItem } from './scrolls'
 import { automaticAttackItems, healthPercent, isRangedAttackText, joinFormula, linkedDamageEffects, spaceDataMinus, usableAlone } from '../rules/damage-effects'
 
 export type AttackRow = {
@@ -106,7 +107,7 @@ export function attackRows(actor: any): AttackRow[] {
   }
   const saved: AttackRow[] = (actor.system.attacks ?? []).filter(usable)
   const used = new Set((actor.system.attacks ?? []).map((row: AttackRow) => row.sourceId).filter(Boolean))
-  const automatic = automaticAttackItems([...actor.items], (item: any) => item.weaponSkill(), hotlisted)
+  const automatic = automaticAttackItems([...actor.items], (item: any) => item.weaponSkill(), hotlisted, (item: any) => !!scrollSpellItem(actor, item)?.system?.isAttack)
     .filter((item: any) => !used.has(item.id))
     .sort((a: any, b: any) => (a.sort || 0) - (b.sort || 0))
     .map(rowForItem)
@@ -166,7 +167,9 @@ function damageEffectModifiers(actor: any, attackSkill: string): Modifier[] {
  */
 export function resolveAttack(actor: any, row: AttackRow, sourceItem?: any): AttackSource & { toHit: number; img: string } {
   const items = actor.items
-  const source = sourceItem ?? (row.sourceId ? items.get(row.sourceId) : null)
+  const owned = row.sourceId ? items.get(row.sourceId) : null
+  // A scroll attacks with its spell (a temporary copy at the scroll's Rank).
+  const source = sourceItem ?? scrollSpellItem(actor, owned) ?? owned
   const linkedSkill = row.skillId ? items.get(row.skillId) : null
   const skill =
     linkedSkill ??
@@ -278,6 +281,8 @@ export function displayFormula(actor: any, formula: string) {
 export async function attackWithRow(actor: any, row: AttackRow, options: { fast?: boolean } = {}) {
   const source = actor.items.get(row.sourceId)
   if (source?.system?.broken) return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Warn.Broken', { name: source.name }))
+  // A scroll casts its spell (which rolls this attack) and is used up.
+  if (scrollSpell(source)) return source.use(options)
   // A spell with cast options open at its Rank asks which to use; casting it does that and rolls this same attack.
   if (source?.type === 'spell' && spellCastChoices(source).length > 1) return source.use(options)
   const skill = actor.items.get(row.skillId) ?? (['weapon', 'consumable'].includes(source?.type) ? source.weaponSkill() : null)
