@@ -221,7 +221,8 @@
     "Flavor": {
       "Label": "Flavor text",
       "Placeholder": "What people notice at a glance",
-      "Hint": "Shown when someone holds Shift while hovering the token. Mobs and NPCs without it show their description."
+      "Hint": "Shown when someone holds Shift while hovering the token. Mobs and NPCs without it show their description.",
+      "Level": "Level {level}"
     },
     "Feature": {
       "Race": "Race",

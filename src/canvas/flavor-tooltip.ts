@@ -1,5 +1,5 @@
 /**
- * Hold Shift while hovering a token to read its actor's flavor text (a crawler shows only its System card: number, name, level, race and class) (the app's TokenFlavorTooltip): a card above
+ * Hold Shift while hovering a token to read its actor's flavor text (a crawler shows only its System card: number, name, level, race and class; a mob or boss adds its level under its name) (the app's TokenFlavorTooltip): a card above
  * the token when it fits, otherwise below, always kept on screen. It sits on the page, not the canvas, so fog and
  * zoom can't hide or shrink it.
  */
@@ -20,11 +20,18 @@ function show() {
   // A crawler's card is built from its sheet (number, name, level, race, class), like the app's.
   const crawler = actor?.type === 'crawler'
   const text = !actor ? '' : crawler ? crawlerFlavorText(actor.system.details, actor.name) : flavorText(actor.system)
-  if (!token || !shift || !text || !token.visible) return hide()
+  // A mob's or boss's card names its level under the name, as the Boss Battle screen shows it to everyone.
+  const rawLevel = actor?.type === 'mob' ? actor.system?.level : null
+  const level = rawLevel === null || rawLevel === undefined || rawLevel === '' ? null : Number(rawLevel)
+  const levelLine = level === null || !Number.isFinite(level) ? '' : game.i18n.format('CRAWLSPACE.Flavor.Level', { level })
+  if (!token || !shift || !(text || levelLine) || !token.visible) return hide()
   card ??= document.body.appendChild(Object.assign(document.createElement('div'), { id: 'crawl-flavor-tip' }))
   card.className = `crawlspace crawl-flavor-tip${crawler ? ' crawler' : ''}`
   const body = foundry.utils.escapeHTML(text).replace(/\n/g, '<br>')
-  card.innerHTML = crawler ? `<p>${body}</p>` : `<strong>${foundry.utils.escapeHTML(token.document.name)}</strong><p>${body}</p>`
+  const levelHtml = levelLine ? `<small class="crawl-flavor-level">${foundry.utils.escapeHTML(levelLine)}</small>` : ''
+  card.innerHTML = crawler
+    ? `<p>${body}</p>`
+    : `<strong>${foundry.utils.escapeHTML(token.document.name)}</strong>${levelHtml}${body ? `<p>${body}</p>` : ''}`
   const box = canvas.app.view.getBoundingClientRect()
   const top = canvas.clientCoordinatesFromCanvas({ x: token.center.x, y: token.document.y })
   const bottom = canvas.clientCoordinatesFromCanvas({ x: token.center.x, y: token.document.y + token.h })
