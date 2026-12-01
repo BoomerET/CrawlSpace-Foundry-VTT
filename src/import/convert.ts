@@ -373,6 +373,11 @@ export function inventoryToItem(entry: Record<string, any>, contentType = '') {
         healing: { formula: isHealingSource(properties) ? str(properties.healingFormula) : '', slots: true },
         manaRestore: manaRestoreAmount(properties),
       }
+      {
+        // A scroll's one-use spell (actors/scrolls.ts).
+        const scroll = list(properties.spells).find((grant: any) => grant?.usage === 'scroll' && str(grant.spell?.name))
+        if (scroll) system.spell = { name: str(scroll.spell.name), rank: Math.max(1, int(scroll.rank, 1)) }
+      }
       break
     case 'tattoo':
       system = { ...base, equipped: true, location: str(properties.tattoo?.location) }
