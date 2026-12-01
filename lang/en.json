@@ -3022,7 +3022,7 @@
       "RoleLabel": "Role",
       "SkillsFromDatabase": "Add skills from the database (drag them onto the sheet)",
       "SpellsFromDatabase": "Add spells from the database (drag them onto the sheet)",
-      "AbilitiesFromDatabase": "Pet roles, abilities and mount upgrades from the database (drag them onto the sheet)",
+      "AbilitiesFromDatabase": "The Pets, Mounts & Minions compendium: roles, special abilities, gear and mount upgrades (drag them onto the sheet)",
       "RoleNone": "None",
       "RoleHint": "The pet's role decides its level 1 abilities: Tank picks one Special Ability, Aggressive gains Back Claw and Bite, Utility picks two.",
       "RemoveRole": "Take away {old}? The abilities it gave go too.",
@@ -3081,7 +3081,7 @@
       "NoToken": "{name} has no token on this scene to split.",
       "CopyName": "{name} (Clockwork {number})",
       "Split": "{name} splits into three ({count} copies) for {minutes} minutes. Each copy needs its own command.",
-      "Ended": "{name}'s clockwork copies wind down and vanish."
+      "Ended": "Clockwork Triplicate ends: {name}'s clockwork copies explode."
     },
     "Riding": {
       "Keybind": "Mount or dismount",

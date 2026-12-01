@@ -8,7 +8,10 @@
  */
 
 /** Raise this when entries are added, so worlds that merged an older set merge again (and only get the new labels). */
-export const ANIMATION_DEFAULTS_VERSION = 1
+export const ANIMATION_DEFAULTS_VERSION = 2
+
+/** The entry Clockwork Triplicate's copies explode with when they end (actors/clockwork.ts). */
+export const CLOCKWORK_DETONATION = 'Clockwork Detonation'
 
 type Video = [dbSection: string, menuType: string, animation: string, variant: string, color: string]
 
@@ -119,6 +122,8 @@ export function animationDefaults() {
       onToken('Vine Porn', ['static', 'spell', 'entangle', '01', 'green'], 'target'),
       onToken('Web', ['static', 'spell', 'web', '01', 'white'], 'target'),
       onToken('Holy Aura', ['static', 'spell', 'sacredflame', 'target', 'yellow'], 'source', 1.5),
+      // Clockwork Triplicate's copies blowing up when the spell ends
+      onToken(CLOCKWORK_DETONATION, ['static', 'generic', 'explosion', '01', 'orange'], 'source', 2.5),
     ],
   }
 }

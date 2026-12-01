@@ -323,7 +323,23 @@ export const hasRegeneration = (actor: any) => actor.items.some((item: any) => i
  * Pets die at 0% Health (no Dying for them); a pet with Regeneration offers to come back. When a crawler dies, their
  * minions with no duration become Bereft Minions, carrying on with their last command.
  */
+/** The game content's Pets, Mounts & Minions compendium. */
+export const PET_PACK = 'crawlspace-content.pets'
+
+/**
+ * Its folders read Roles, Level 1 and Level 15 Special Abilities, Items, Other: manual sorting, set once per user (a
+ * per-user setting), so someone who switches it back to by-name keeps that.
+ */
+function sortPetPack() {
+  const pack = game.packs.get(PET_PACK)
+  const done: string[] = game.user.getFlag('crawlspace', 'manualSortPacks') ?? []
+  if (!pack || done.includes(PET_PACK)) return
+  if (pack.sortingMode === 'a') pack.toggleSortingMode()
+  void game.user.setFlag('crawlspace', 'manualSortPacks', [...done, PET_PACK])
+}
+
 export function registerPets() {
+  sortPetPack()
   Hooks.on('updateActor', async (actor: any, changes: any) => {
     if (!game.user.isActiveGM) return
     if (actor.type === 'companion' && actor.system.kind === 'pet' && foundry.utils.hasProperty(changes, 'system.slotsLost') && actor.system.health.value <= 0 && hasRegeneration(actor))

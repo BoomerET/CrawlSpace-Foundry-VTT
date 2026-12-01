@@ -22,6 +22,7 @@ const PACKS = {
   skills: { label: 'Skills', type: 'Item' },
   spells: { label: 'Spells', type: 'Item' },
   items: { label: 'Items & Gear', type: 'Item' },
+  pets: { label: 'Pets, Mounts & Minions', type: 'Item' },
   'races-classes': { label: 'Races & Classes', type: 'Item' },
   backgrounds: { label: 'Backgrounds', type: 'Item' },
   achievements: { label: 'Achievements', type: 'Item' },
@@ -181,9 +182,15 @@ for (const npc of byPack.npcs) {
   npc.system.statBlock = mobIds.has(id) ? `Compendium.${MODULE_ID}.mobs.Actor.${id}` : ''
 }
 
+/** The Pets, Mounts & Minions pack's folders, by ability category, in the order they're listed. */
+const PET_FOLDERS = { petRole: 'Roles', petSpecial: 'Level 1 Special Abilities', petMature: 'Level 15 Special Abilities' }
+const PET_FOLDER_ORDER = ['Roles', 'Level 1 Special Abilities', 'Level 15 Special Abilities', 'Items', 'Other']
+/** Folders listed in this order rather than by name (the system sets these packs to manual sorting). */
+const folderOrder = { pets: PET_FOLDER_ORDER }
+
 const folderLabel = {
-  // An addition can name its own folder (the pets, mounts and minions content sits together in Items & Gear).
-  items: (doc) => doc.flags?.crawlspace?.folder ?? ITEM_TYPE_LABELS[doc.type],
+  items: (doc) => ITEM_TYPE_LABELS[doc.type],
+  pets: (doc) => PET_FOLDERS[doc.system?.category] ?? (['equipment', 'loot', 'consumable', 'weapon'].includes(doc.type) ? 'Items' : 'Other'),
   'races-classes': (doc) => ITEM_TYPE_LABELS[doc.type],
   backgrounds: (doc) => titleCase(doc.system?.stage),
   mobs: (doc) => (doc.system?.kind === 'boss' ? 'Bosses' : `Floor ${doc.system?.floor ?? '?'}`),
@@ -201,6 +208,7 @@ for (const [pack, { label, type }] of Object.entries(PACKS)) {
   const docs = byPack[pack].map((doc) => keyify(doc, COLLECTION_FOR[type]))
   if (!docs.length) continue
   const folders = folderLabel[pack] ? foldersFor(docs, type, folderLabel[pack], `${MODULE_ID}/${pack}`) : []
+  if (folderOrder[pack]) for (const folder of folders) folder.sort = (folderOrder[pack].indexOf(folder.name) + 1) * 100000
   const src = path.join(SRC, pack)
   writeSource(src, [...folders, ...docs])
   await compile(src, path.join(OUT, 'packs', pack))

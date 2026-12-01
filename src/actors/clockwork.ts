@@ -4,6 +4,8 @@
  * unlinked token of the same actor), adds them to the fight it is in, and takes them away when the condition ends:
  * its time runs out on the game clock, it is removed or turned off.
  */
+import { CLOCKWORK_DETONATION } from '../tokens/animation-defaults'
+
 const copiesRule = (effect: any) =>
   (effect?.system?.changes ?? effect?.changes ?? []).find((change: any) => change.type === 'crawlspace.special' && change.key === 'clockworkCopies')
 
@@ -83,6 +85,9 @@ async function makeCopies(effect: any) {
     data.name = game.i18n.format('CRAWLSPACE.Clockwork.CopyName', { name: token.name, number: index + 1 })
     // A copy of an unlinked token carries its changes, but not the condition that made it.
     if (data.delta?.effects) data.delta.effects = data.delta.effects.filter((entry: any) => !clockworkCopies(entry))
+    // A copy of a linked actor would inherit the condition from it (and Foundry would try to expire it there too): a
+    // tombstone leaves it out.
+    if (!actor.isToken) data.delta = { ...data.delta, effects: [...(data.delta?.effects ?? []), { _id: effect.id, _tombstone: true }] }
     foundry.utils.setProperty(data, 'flags.crawlspace.clockwork', { copy: true, effectUuid: effect.uuid, actorUuid: actor.uuid, sourceToken: token.id })
     return data
   })
@@ -100,9 +105,29 @@ async function makeCopies(effect: any) {
   return card(actor, t('Split', { count: created.length, minutes }))
 }
 
+/** How long the copies stay on the board once their explosion starts, so they vanish in the blast. */
+const DETONATION_MS = 600
+
+/**
+ * The copies explode: Automated Animations' Clockwork Detonation entry (animation-defaults.ts, editable in its menu)
+ * played on each copy on the viewed scene. Returns whether anything played.
+ */
+function detonate(copies: any[]): boolean {
+  const api = (globalThis as any).AutomatedAnimations
+  if (!api?.playAnimation || !game.modules.get('autoanimations')?.active || !canvas?.ready) return false
+  const tokens = copies.filter((copy) => copy.parent === canvas.scene).map((copy) => copy.object).filter(Boolean)
+  if (!tokens.length) return false
+  const item = new Item.implementation({ name: CLOCKWORK_DETONATION, type: 'ability' })
+  for (const token of tokens) {
+    Promise.resolve(api.playAnimation(token, item, { targets: [] })).catch((error: unknown) => console.warn('CrawlSpace | Clockwork Detonation', error))
+  }
+  return true
+}
+
 async function removeCopies(effect: any) {
   const copies = copiesFor(effect.uuid)
   if (!copies.length) return
+  if (detonate(copies)) await new Promise((resolve) => setTimeout(resolve, DETONATION_MS))
   for (const combat of game.combats.contents) {
     const ids = combat.combatants.filter((entry: any) => copies.some((copy: any) => copy.id === entry.tokenId)).map((entry: any) => entry.id)
     if (ids.length) await combat.deleteEmbeddedDocuments('Combatant', ids)

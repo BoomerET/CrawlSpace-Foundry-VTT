@@ -15,7 +15,7 @@ import { openUpkeep } from '../apps/upkeep'
 import { gmActorAction, upkeepAction } from '../socket'
 import { createFollower, followerKind, followersOf, linkFollower, unlinkFollower } from '../actors/companions'
 import { isOpposed } from '../rules/opposed'
-import { applyFollowerAbility, assignPetStats, commandFollower, currentPetRole, hasRegeneration, isFollowerAbility, petRoles, regeneratePet, setPetRole, tameFollower } from '../actors/pets'
+import { applyFollowerAbility, assignPetStats, commandFollower, currentPetRole, hasRegeneration, isFollowerAbility, PET_PACK, petRoles, regeneratePet, setPetRole, tameFollower } from '../actors/pets'
 import { ATTITUDES } from '../rules/pets'
 import { pendingStatPoints } from '../rules/upkeep'
 import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, resolveAttack, rowAmmunition, UNARMED_ID, unarmedRow } from '../actors/attacks'
@@ -1578,17 +1578,14 @@ export class MobSheet extends CrawlActorSheet {
     return regeneratePet(this.actor)
   }
 
-  /** A new skill for a pet, mount or minion: most use an unarmed attack (Bite, Slice), at Rank = floor. */
-  /** The game content's Items & Gear, open at its Pets, Mounts & Minions folder (homebrew items if it isn't installed). */
+  /** The game content's Pets, Mounts & Minions compendium (homebrew items if it isn't installed). */
   static async #onOpenPetAbilities(this: MobSheet) {
-    const pack = game.packs.get('crawlspace-content.items') ?? game.packs.get('crawlspace.homebrew-items')
+    const pack = game.packs.get(PET_PACK) ?? game.packs.get('crawlspace.homebrew-items')
     if (!pack) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NoPack'))
-    const folder = pack.folders?.find((entry: any) => entry.name === 'Pets, Mounts & Minions')
-    // Folder#expanded only reads the sidebar's record of open folders.
-    if (folder) game.folders._expanded[folder.uuid] = true
     return pack.render(true)
   }
 
+  /** A new skill for a pet, mount or minion: most use an unarmed attack (Bite, Slice), at Rank = floor. */
   static async #onAddFollowerSkill(this: MobSheet) {
     const [item] = await this.actor.createEmbeddedDocuments('Item', [
       { name: game.i18n.localize('CRAWLSPACE.Pet.NewSkill'), type: 'skill', system: { stat: 'STR', checkType: 'Attack', isAttack: true, isUnarmed: true, damage: { formula: '1d4+STR', types: ['Slashing'] } } },
