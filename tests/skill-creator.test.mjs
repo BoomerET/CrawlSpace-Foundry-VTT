@@ -70,3 +70,33 @@ test("the compare box lists each skill once, this purpose's skills first, then t
   assert.equal(compareChoices(skills, 'sneak').find((skill) => skill.name === 'Stealth').uuid, 'Item.s')
   assert.deepEqual(compareChoices(skills, 'fight').map((skill) => skill.name), ['Alchemy', 'Pickpocket', 'Stealth', 'Zoology'])
 })
+
+test('a spell is made as a spell item that costs Mana, and its attack can use INT', () => {
+  const answers = { ...defaultAnswers(), name: 'Acid Spit', spell: true, mana: '4', kind: 'attack', stat: 'INT', die: 6, damageType: 'Acid' }
+  const item = skillItemData(answers, labels)
+  assert.equal(item.type, 'spell')
+  assert.equal(item.system.mana, '4')
+  assert.equal(item.system.stat, 'INT')
+  assert.equal(item.system.checkType, 'Attack')
+  assert.equal(item.system.isAttack, true)
+  assert.equal(item.system.isUnarmed, false)
+  assert.equal(item.system.damage.formula, '1d6+INT')
+  assert.equal(item.system.damage.magic, true)
+  assert.equal(item.system.upgrades.rank15Damage, '4d6+INT')
+  assert.ok(!balanceHints(answers).includes('NoMana'))
+  assert.ok(balanceHints({ ...answers, mana: '' }).includes('NoMana'))
+  // A skill attack still only uses STR or DEX.
+  assert.equal(skillItemData({ ...answers, spell: false }, labels).system.stat, 'DEX')
+  assert.equal(skillItemData({ ...answers, spell: false }, labels).type, 'skill')
+})
+
+test('the compare box lists spells too, the kind being made first', () => {
+  const list = [
+    { name: 'Fire Fingers', uuid: 'Compendium.x.Item.1', type: 'spell' },
+    { name: 'Dodge', uuid: 'Compendium.x.Item.2', type: 'skill' },
+    { name: 'Flame', uuid: 'Compendium.x.Item.3', type: 'skill' },
+    { name: 'Flame', uuid: 'Compendium.x.Item.4', type: 'spell' },
+  ]
+  assert.deepEqual(compareChoices(list, 'other', true).map((entry) => `${entry.type}:${entry.name}`), ['spell:Fire Fingers', 'spell:Flame', 'skill:Dodge', 'skill:Flame'])
+  assert.deepEqual(compareChoices(list, 'other').map((entry) => `${entry.type}:${entry.name}`), ['skill:Dodge', 'skill:Flame', 'spell:Fire Fingers', 'spell:Flame'])
+})

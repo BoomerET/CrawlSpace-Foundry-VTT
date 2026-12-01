@@ -5,7 +5,8 @@ import { CONDITION_TYPES, damageModeOf, type ConditionType, type DamageMode } fr
  * unarmed, DEX or STR, damage type, passive, damage die and whether a stat adds; for utility its stat, passive, range
  * and targets; then optional limitations and a cooldown, a balance check, and rank upgrades at 5, 10 and 15. Skills are
  * grouped by what they are for ("what do you want to do?") so a GM can compare, and maybe reflavor an existing skill
- * instead. Pure module: apps/skill-creator.ts is the window.
+ * instead. It makes spells too: a spell is a skill that costs Mana, created as a spell item, whose attack can use any
+ * stat (INT by default). Pure module: apps/skill-creator.ts is the window.
  */
 
 export const CREDIT_URL = 'https://youtu.be/YBPPANDlgYw'
@@ -37,6 +38,9 @@ export type Cooldown = (typeof COOLDOWNS)[number]
 export type SkillAnswers = {
   name: string
   intent: string
+  /** A spell (a spell item that costs `mana`) instead of a skill. */
+  spell: boolean
+  mana: string
   kind: 'attack' | 'utility'
   /** Attack: melee or ranged. Utility: whether it works at range. */
   ranged: boolean
@@ -72,7 +76,7 @@ export type SkillAnswers = {
 
 export function defaultAnswers(): SkillAnswers {
   return {
-    name: '', intent: 'other', kind: 'utility', ranged: false, unarmed: false, stat: 'DEX', damageType: 'Bludgeoning', passive: false, die: 6, addStat: true, targets: ['self'], limitations: '', cooldown: 'none', cooldownAmount: 1, description: '', rank5: '', rank10: '', rank15: '',
+    name: '', intent: 'other', spell: false, mana: '3', kind: 'utility', ranged: false, unarmed: false, stat: 'DEX', damageType: 'Bludgeoning', passive: false, die: 6, addStat: true, targets: ['self'], limitations: '', cooldown: 'none', cooldownAmount: 1, description: '', rank5: '', rank10: '', rank15: '',
     effect: false, effectSkills: '', effectMode: 'add', effectMultiplier: '', effectCondition: '', effectThreshold: '',
   }
 }
@@ -115,10 +119,14 @@ export function cooldownText(cooldown: Cooldown, amount = 1): string {
   }
 }
 
+/** An attack's stat: STR or DEX for a skill, any stat (INT by default) for a spell. */
+export const attackStat = (answers: Pick<SkillAnswers, 'stat'> & { spell?: boolean }) =>
+  answers.spell ? (STATS.includes(answers.stat as any) ? answers.stat : 'INT') : answers.stat === 'STR' ? 'STR' : 'DEX'
+
 /** An attack's damage at Rank 1 and after each upgrade: one more die at Rank 5, 10 and 15 (like the core weapon skills). */
-export function damageFormulas(answers: Pick<SkillAnswers, 'die' | 'addStat' | 'stat'>) {
+export function damageFormulas(answers: Pick<SkillAnswers, 'die' | 'addStat' | 'stat'> & { spell?: boolean }) {
   const die = clampDie(answers.die)
-  const stat = answers.addStat ? `+${answers.stat === 'STR' ? 'STR' : 'DEX'}` : ''
+  const stat = answers.addStat ? `+${attackStat(answers)}` : ''
   return [1, 2, 3, 4].map((count) => `${count}d${die}${stat}`)
 }
 
@@ -133,6 +141,7 @@ export function checkTypeFor(answers: Pick<SkillAnswers, 'kind' | 'passive' | 't
 export function balanceHints(answers: SkillAnswers): string[] {
   const hints: string[] = []
   if (!answers.name.trim()) hints.push('NoName')
+  if (answers.spell && !(Number(String(answers.mana ?? '').replace(/[^\d.-]/g, '')) > 0)) hints.push('NoMana')
   if (answers.kind === 'attack') {
     if (clampDie(answers.die) >= 10 && answers.cooldown === 'none') hints.push('BigDie')
     if (answers.passive) hints.push('PassiveAttack')
@@ -149,7 +158,7 @@ export function balanceHints(answers: SkillAnswers): string[] {
 const esc = (text: string) => text.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!)
 const paragraphs = (text: string) => text.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean).map((part) => `<p>${esc(part).replace(/\n/g, '<br>')}</p>`)
 
-/** Item data for the skill. `labels` gives the words for range and targets (localized by the caller). */
+/** Item data for the skill (or spell). `labels` gives the words for range and targets (localized by the caller). */
 export function skillItemData(input: SkillAnswers, labels: { range: string; targets: string; limitations: string; note: string }) {
   const answers = { ...defaultAnswers(), ...input }
   const attack = answers.kind === 'attack'
@@ -163,20 +172,22 @@ export function skillItemData(input: SkillAnswers, labels: { range: string; targ
     ...(attack ? [] : [`<p>${esc(labels.targets)}</p>`]),
     ...(answers.limitations.trim() ? [`<p><strong>${esc(labels.limitations)}</strong> ${esc(answers.limitations.trim())}</p>`] : []),
   ]
+  const spell = !!answers.spell
   return {
-    name: answers.name.trim() || 'New Skill',
-    type: 'skill',
-    img: attack ? (answers.unarmed ? 'icons/skills/melee/unarmed-punch-fist.webp' : answers.ranged ? 'icons/weapons/bows/shortbow-recurve.webp' : 'icons/skills/melee/blade-tip-orange.webp') : 'icons/sundries/books/book-red-exclamation.webp',
+    name: answers.name.trim() || (spell ? 'New Spell' : 'New Skill'),
+    type: spell ? 'spell' : 'skill',
+    img: spell ? (attack ? 'icons/magic/fire/projectile-fireball-orange.webp' : 'icons/magic/symbols/runes-star-blue.webp') : attack ? (answers.unarmed ? 'icons/skills/melee/unarmed-punch-fist.webp' : answers.ranged ? 'icons/weapons/bows/shortbow-recurve.webp' : 'icons/skills/melee/blade-tip-orange.webp') : 'icons/sundries/books/book-red-exclamation.webp',
     system: {
       description: details.join(''),
       notes: labels.note,
-      stat: attack ? (answers.stat === 'STR' ? 'STR' : 'DEX') : STATS.includes(answers.stat as any) ? answers.stat : 'INT',
+      stat: attack ? attackStat(answers) : STATS.includes(answers.stat as any) ? answers.stat : 'INT',
       checkType: checkTypeFor(answers),
       cooldown: cooldownText(answers.cooldown, answers.cooldownAmount),
       isAttack: attack,
-      isUnarmed: attack && answers.unarmed,
+      isUnarmed: attack && !spell && answers.unarmed,
+      ...(spell ? { mana: String(answers.mana ?? '').trim(), range: labels.range, usage: 'learned' } : {}),
       // A multiplying damage effect's multiplier is its damage formula.
-      damage: { formula: attack ? base : multiplies ? String(answers.effectMultiplier ?? '').trim() || '2' : '', types: attack ? [answers.damageType] : [], armorPiercing: false, magic: false, area: false },
+      damage: { formula: attack ? base : multiplies ? String(answers.effectMultiplier ?? '').trim() || '2' : '', types: attack ? [answers.damageType] : [], armorPiercing: false, magic: spell && attack, area: false },
       upgrades: { rank5: upgrade(answers.rank5), rank10: upgrade(answers.rank10), rank15: upgrade(answers.rank15), rank5Damage: attack ? r5 : '', rank10Damage: attack ? r10 : '', rank15Damage: attack ? r15 : '' },
       ...(answers.effect ? { damageEffect: damageEffectData(answers) } : {}),
       source: { database: 'homebrew', id: null, book: '', pages: '' },
@@ -188,23 +199,26 @@ export function skillItemData(input: SkillAnswers, labels: { range: string; targ
 /** The intent a skill name belongs to on the chart, if it is a core skill there. */
 export const intentOf = (name: string) => INTENTS.find((intent) => intent.skills.some((skill) => skill.toLowerCase() === name.trim().toLowerCase()))?.id ?? null
 
-export type CompareSkill = { name: string; uuid: string; intent?: string | null }
+export type CompareSkill = { name: string; uuid: string; intent?: string | null; type?: 'skill' | 'spell' }
 
 /**
- * The Skill Creator's compare box: every skill once by name (a world copy over a compendium one), the ones for this
- * purpose first (the chart's core skills, or skills the Creator tagged with it), then the rest by name.
+ * The Skill Creator's compare box: every skill and spell once by name and type (a world copy over a compendium one),
+ * the ones for this purpose first (the chart's core skills, or ones the Creator tagged with it), then the kind being
+ * made (spells when making a spell, else skills), then the rest by name.
  */
-export function compareChoices(skills: CompareSkill[], intent: string): CompareSkill[] {
+export function compareChoices(skills: CompareSkill[], intent: string, spell = false): CompareSkill[] {
   const byName = new Map<string, CompareSkill>()
   for (const skill of skills) {
-    const key = skill.name.trim().toLowerCase()
+    const name = skill.name.trim().toLowerCase()
+    const key = name && `${skill.type ?? 'skill'}:${name}`
     const had = byName.get(key)
     if (!key || (had && (had.uuid.startsWith('Item.') || !skill.uuid.startsWith('Item.')))) continue
     byName.set(key, { ...skill, intent: had?.intent ?? skill.intent })
   }
   const core = new Set((INTENTS.find((entry) => entry.id === intent)?.skills ?? []).map((name) => name.toLowerCase()))
   const first = (skill: CompareSkill) => (core.has(skill.name.trim().toLowerCase()) || skill.intent === intent ? 0 : 1)
-  return [...byName.values()].sort((a, b) => first(a) - first(b) || a.name.localeCompare(b.name))
+  const kind = (skill: CompareSkill) => ((skill.type === 'spell') === spell ? 0 : 1)
+  return [...byName.values()].sort((a, b) => first(a) - first(b) || kind(a) - kind(b) || a.name.localeCompare(b.name))
 }
 
 /** A hobby's skill: a utility skill named for the hobby, described by its table line. */

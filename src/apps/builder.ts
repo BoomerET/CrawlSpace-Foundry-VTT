@@ -6,7 +6,7 @@
  * a player's finished crawler is created by the active GM's client, which checks the choices again and checks
  * each rolled stat against that player's latest roll message for it.
  */
-import { buildCrawler, builderBackgroundOptions, builderCombatOptions, newBuilderDraft, validateBuilderStep, type BuilderCatalogEntry, type BuilderDraft } from '../crawlspace-shared/shared/characterBuilder'
+import { buildCrawler, builderBackgroundOptions, builderCombatOptions, builderEntryKey, newBuilderDraft, validateBuilderStep, type BuilderCatalogEntry, type BuilderDraft } from '../crawlspace-shared/shared/characterBuilder'
 import { bookStories, builderStages, builderStoryKeys, type BuilderStage } from '../crawlspace-shared/shared/characterBuilderCatalog'
 import { attributes } from '../crawlspace-shared/shared/characterSheetModel'
 import { getAttributeModifier } from '../crawlspace-shared/shared/characterSheetRules'
@@ -14,6 +14,7 @@ import { crawlerEvade } from '../crawlspace-shared/shared/crawlerEvade'
 import { databaseRows } from '../loot/database'
 import { characterToActor } from '../import/convert'
 import { fillDamageData } from '../import/fill-damage'
+import { foundryCombatRow, useChosenItem } from '../rules/builder-combat'
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api
 
@@ -26,8 +27,28 @@ const STORY_LABELS: Record<string, string> = { pastTrauma: 'PastTrauma', looseEn
 const t = (key: string, data?: Record<string, unknown>) => (data ? game.i18n.format(`CRAWLSPACE.Builder.${key}`, data) : game.i18n.localize(`CRAWLSPACE.Builder.${key}`))
 const pick = <T>(options: T[]) => options[Math.floor(Math.random() * options.length)]
 
-/** Builder rows: every compendium and world record, typed as the CrawlSpace catalog. */
-const catalogRows = async () => (await databaseRows()) as unknown as BuilderCatalogEntry[]
+/**
+ * Builder rows: every compendium and world record, typed as the CrawlSpace catalog, plus skills and spells made in
+ * Foundry without a record (by hand or with the Skill Creator), so attack ones can be Starting Combat choices.
+ * World items come before compendium ones with the same name.
+ */
+const catalogRows = async () => {
+  const rows: any[] = [...(await databaseRows())]
+  const seen = new Set(rows.map((row) => `${row.content_type}:${row.name.toLowerCase()}`))
+  const add = (item: any, uuid: string) => {
+    const row = foundryCombatRow(item, uuid)
+    const key = row && `${row.content_type}:${row.name.toLowerCase()}`
+    if (!row || !key || seen.has(key)) return
+    seen.add(key)
+    rows.push(row)
+  }
+  for (const item of game.items) add(item, item.uuid)
+  for (const pack of game.packs.filter((pack: any) => pack.documentName === 'Item')) {
+    const index = await pack.getIndex({ fields: ['type', 'flags.crawlspace', 'system.isAttack', 'system.isUnarmed', 'system.checkType', 'system.stat', 'system.damage', 'system.healing', 'system.mana', 'system.range'] })
+    for (const entry of index) add(entry, entry.uuid ?? `Compendium.${pack.collection}.Item.${entry._id}`)
+  }
+  return rows as BuilderCatalogEntry[]
+}
 
 /** Roll the given stats (1d6, rerolling 1s) as one chat message; returns its id and the new values. */
 async function rollStats(indexes: number[], name: string) {
@@ -90,7 +111,14 @@ export async function createBuiltCrawler(draft: Draft, userId: string) {
   const sheet = buildCrawler(draft, rows)
   if (!user.isGM) checkRolls(draft, user)
   const data: any = characterToActor({ data: sheet, name: sheet.character.name })
-  armStartingWeapon(data.items ?? [], builderCombatOptions(rows).find((combat) => combat.name === draft.combat))
+  const combat = builderCombatOptions(rows).find((option) => option.name === draft.combat)
+  armStartingWeapon(data.items ?? [], combat)
+  // A choice made in this game gives the crawler that very skill or spell.
+  const chosen: any = combat?.entryKey && rows.find((row) => builderEntryKey(row) === combat.entryKey)
+  if (chosen?.uuid) {
+    const source = await fromUuid(chosen.uuid)
+    useChosenItem(data.items ?? [], chosen.name, chosen.content_type, source?.toObject(), chosen.uuid)
+  }
   await fillDamageData(data.items ?? [])
   data.ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE, [user.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER }
   foundry.utils.setProperty(data, 'flags.crawlspace.builder', { userId: user.id, statMode: draft.statMode, rollMessages: draft.statMode === 'roll' ? draft.rollMessages : [] })

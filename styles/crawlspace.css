@@ -4766,6 +4766,8 @@
   .crawl-skill-creator legend { font-weight: 700; padding: 0 4px; }
   .crawl-skill-creator[data-kind='attack'] .crawl-utility-only,
   .crawl-skill-creator[data-kind='utility'] .crawl-attack-only { display: none; }
+  .crawl-skill-creator:not([data-spell='on']) .crawl-spell-only,
+  .crawl-skill-creator[data-spell='on'] .crawl-skill-only { display: none; }
   .crawl-skill-creator:not([data-effect='on']) .crawl-effect-only,
   .crawl-skill-creator[data-effect-mode='add'] .crawl-effect-multiplies,
   .crawl-skill-creator[data-effect-condition=''] .crawl-effect-conditional { display: none; }

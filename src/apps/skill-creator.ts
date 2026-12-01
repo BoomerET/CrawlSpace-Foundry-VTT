@@ -1,7 +1,8 @@
 /**
  * The Skill Creator window (homebrew, the `skillCreator` world setting; rules/skill-creator.ts has the rules). It
  * follows the "Homebrew Skill Flow Chart" by diffendice & Dungeon Anarchists, shows the skills already made for the
- * same purpose in a compare box that autocompletes from every skill (reflavor instead?), and creates the skill in the world (GM) or on a crawler. Its "Roll a hobby" button,
+ * same purpose in a compare box that autocompletes from every skill and spell (reflavor instead?), and creates the skill (or a
+ * spell: a skill that costs Mana, made as a spell item) in the world (GM) or on a crawler. Its "Roll a hobby" button,
  * and the "Make skill" button on a drawn hobby-table card, start a hobby skill from the Earth hobby tables.
  * Opened from the Items directory, a hobby card, or game.crawlspace.skillCreator.open().
  */
@@ -43,14 +44,17 @@ export function randomHobby(): { name: string; description: string } {
   return { name: THOUSAND_HOBBIES[pick - EARTH_HOBBIES.length], description: '' }
 }
 
-/** Every skill in the world and the Item compendiums, with the purpose the Creator tagged it with. */
+const COMPARE_TYPES = ['skill', 'spell']
+
+/** Every skill and spell in the world and the Item compendiums, with the purpose the Creator tagged it with. */
 async function allSkills(): Promise<CompareSkill[]> {
   const skills: CompareSkill[] = []
   for (const pack of game.packs) {
     if (pack.documentName !== 'Item') continue
-    for (const entry of await pack.getIndex({ fields: ['flags.crawlspace.intent'] })) if (entry.type === 'skill') skills.push({ name: entry.name, uuid: entry.uuid, intent: entry.flags?.crawlspace?.intent })
+    for (const entry of await pack.getIndex({ fields: ['flags.crawlspace.intent'] }))
+      if (COMPARE_TYPES.includes(entry.type)) skills.push({ name: entry.name, uuid: entry.uuid ?? `Compendium.${pack.collection}.Item.${entry._id}`, intent: entry.flags?.crawlspace?.intent, type: entry.type })
   }
-  for (const item of game.items) if (item.type === 'skill') skills.push({ name: item.name, uuid: item.uuid, intent: item.getFlag('crawlspace', 'intent') })
+  for (const item of game.items) if (COMPARE_TYPES.includes(item.type)) skills.push({ name: item.name, uuid: item.uuid, intent: item.getFlag('crawlspace', 'intent'), type: item.type })
   return skills
 }
 
@@ -66,10 +70,13 @@ function form(answers: SkillAnswers) {
   const de = (key: string) => game.i18n.localize(`CRAWLSPACE.DamageEffect.${key}`)
   const effectModes = DAMAGE_MODES.map((mode) => option(mode, de(`DamageModes.${mode}`), mode === answers.effectMode)).join('')
   const conditions = ['', ...CONDITION_TYPES].map((type) => option(type, de(`Conditions.${type || 'none'}`), type === answers.effectCondition)).join('')
-  return `<div class="crawl-skill-creator" data-kind="${answers.kind}" data-effect="${answers.effect ? 'on' : ''}" data-effect-mode="${answers.effectMode}" data-effect-condition="${answers.effectCondition}">
+  const spellStats = STATS.map((stat) => option(stat, stat, stat === (answers.spell ? answers.stat : 'INT'))).join('')
+  return `<div class="crawl-skill-creator" data-kind="${answers.kind}" data-spell="${answers.spell ? 'on' : ''}" data-effect="${answers.effect ? 'on' : ''}" data-effect-mode="${answers.effectMode}" data-effect-condition="${answers.effectCondition}">
     <p class="hint">${esc(t('Hint'))}</p>
     <div class="form-group"><label>${esc(t('Name'))}</label><div class="form-fields"><input type="text" name="name" value="${esc(answers.name)}"><button type="button" data-action-hobby title="${esc(t('RollHobbyHint'))}"><i class="fa-solid fa-dice"></i> ${esc(t('RollHobby'))}</button></div></div>
     <input type="hidden" name="hobby" value="${esc(answers.hobby ?? '')}">
+    <div class="form-group"><label>${esc(t('Type'))}</label><div class="form-fields"><label class="checkbox"><input type="radio" name="spell" value="" ${answers.spell ? '' : 'checked'}> ${esc(t('TypeSkill'))}</label><label class="checkbox"><input type="radio" name="spell" value="1" ${answers.spell ? 'checked' : ''}> ${esc(t('TypeSpell'))}</label></div></div>
+    <div class="form-group crawl-spell-only"><label>${esc(t('Mana'))}</label><input type="text" name="mana" value="${esc(answers.mana)}" placeholder="3"></div>
     <fieldset><legend>${esc(t('Step.Want'))}</legend>
       <div class="form-group"><label>${esc(t('IntentLabel'))}</label><select name="intent">${intents}</select></div>
       <div class="form-group"><label>${esc(t('CompareLabel'))}</label><div class="form-fields"><input type="text" class="crawl-skill-compare" list="crawl-skill-compare-list" placeholder="${esc(t('ComparePlaceholder'))}" autocomplete="off"><a class="crawl-skill-compare-open" hidden data-tooltip="${esc(t('CompareOpen'))}"><i class="fa-solid fa-book-open"></i></a></div></div>
@@ -80,8 +87,9 @@ function form(answers: SkillAnswers) {
       <div class="form-group"><label class="checkbox"><input type="radio" name="kind" value="attack" ${answers.kind === 'attack' ? 'checked' : ''}> ${esc(t('Attack'))}</label><label class="checkbox"><input type="radio" name="kind" value="utility" ${answers.kind === 'utility' ? 'checked' : ''}> ${esc(t('Utility'))}</label></div>
       <div class="crawl-attack-only">
         <div class="form-group"><label>${esc(t('Range'))}</label><select name="ranged">${option('', t('Melee'), !answers.ranged)}${option('1', t('Ranged'), answers.ranged)}</select></div>
-        <div class="form-group"><label>${esc(t('With'))}</label><select name="unarmed">${option('', t('Weapon'), !answers.unarmed)}${option('1', t('Unarmed'), answers.unarmed)}</select></div>
-        <div class="form-group"><label>${esc(t('Stat'))}</label><select name="attackStat">${option('DEX', 'DEX', answers.stat !== 'STR')}${option('STR', 'STR', answers.stat === 'STR')}</select></div>
+        <div class="form-group crawl-skill-only"><label>${esc(t('With'))}</label><select name="unarmed">${option('', t('Weapon'), !answers.unarmed)}${option('1', t('Unarmed'), answers.unarmed)}</select></div>
+        <div class="form-group crawl-skill-only"><label>${esc(t('Stat'))}</label><select name="attackStat">${option('DEX', 'DEX', answers.stat !== 'STR')}${option('STR', 'STR', answers.stat === 'STR')}</select></div>
+        <div class="form-group crawl-spell-only"><label>${esc(t('Stat'))}</label><select name="spellStat">${spellStats}</select></div>
         <div class="form-group"><label>${esc(t('DamageType'))}</label><select name="damageType">${types}</select></div>
         <div class="form-group"><label>${esc(t('Die'))}</label><select name="die">${dice}</select></div>
         <div class="form-group">${check('addStat', answers.addStat, t('AddStat'))}</div>
@@ -122,15 +130,18 @@ function read(root: HTMLElement): SkillAnswers {
   const value = (name: string) => (root.querySelector(`[name="${name}"]`) as HTMLInputElement | null)?.value ?? ''
   const checked = (name: string) => !!(root.querySelector(`[name="${name}"]`) as HTMLInputElement | null)?.checked
   const kind = (root.querySelector('[name="kind"]:checked') as HTMLInputElement | null)?.value === 'attack' ? 'attack' : 'utility'
+  const spell = !!(root.querySelector('[name="spell"]:checked') as HTMLInputElement | null)?.value
   return {
     ...defaultAnswers(),
     name: value('name'),
     hobby: value('hobby') || undefined,
     intent: value('intent'),
+    spell,
+    mana: value('mana'),
     kind,
     ranged: kind === 'attack' ? !!value('ranged') : !!value('utilityRanged'),
-    unarmed: !!value('unarmed'),
-    stat: kind === 'attack' ? value('attackStat') : value('utilityStat'),
+    unarmed: !spell && !!value('unarmed'),
+    stat: kind === 'attack' ? value(spell ? 'spellStat' : 'attackStat') : value('utilityStat'),
     damageType: value('damageType'),
     passive: checked('passive'),
     die: Number(value('die')),
@@ -153,7 +164,10 @@ function read(root: HTMLElement): SkillAnswers {
 }
 
 function itemData(answers: SkillAnswers) {
-  const range = answers.kind === 'attack' ? `${t(answers.ranged ? 'Ranged' : 'Melee')}, ${t(answers.unarmed ? 'Unarmed' : 'Weapon')}` : t(answers.ranged ? 'Ranged' : 'NotRanged')
+  const range =
+    answers.kind === 'attack' && !answers.spell
+      ? `${t(answers.ranged ? 'Ranged' : 'Melee')}, ${t(answers.unarmed ? 'Unarmed' : 'Weapon')}`
+      : t(answers.ranged ? 'Ranged' : answers.kind === 'attack' ? 'Melee' : 'NotRanged')
   const targets = `${t('Targets')}: ${answers.targets.map((target) => t(`Target.${target}`)).join(', ') || '-'}`
   return skillItemData(answers, { range, targets, limitations: `${t('Limitations')}:`, note: answers.hobby ? t('HobbyNote', { hobby: answers.hobby }) : t('Note') })
 }
@@ -201,15 +215,17 @@ export async function openSkillCreator(options: { actor?: any; answers?: Partial
       const update = async () => {
         const current = read(root)
         panel.dataset.kind = current.kind
+        panel.dataset.spell = current.spell ? 'on' : ''
         panel.dataset.effect = current.effect ? 'on' : ''
         panel.dataset.effectMode = current.effectMode
         panel.dataset.effectCondition = current.effectCondition
         const hints = balanceHints(current)
         balance.innerHTML = hints.length ? hints.map((hint) => `<li>${esc(t(`Balance.${hint}`))}</li>`).join('') : `<li class="ok">${esc(t('Balance.Ok'))}</li>`
-        if (current.intent === shownIntent) return
-        shownIntent = current.intent
-        choices = compareChoices(await skills, current.intent)
-        compareList.replaceChildren(...choices.map((skill) => Object.assign(document.createElement('option'), { value: skill.name })))
+        const shown = `${current.intent}:${current.spell}`
+        if (shown === shownIntent) return
+        shownIntent = shown
+        choices = compareChoices(await skills, current.intent, current.spell)
+        compareList.replaceChildren(...choices.map((skill) => Object.assign(document.createElement('option'), { value: skill.name, label: skill.type === 'spell' ? `${skill.name} (${t('TypeSpell')})` : skill.name })))
         compareOpen.hidden = !picked()
         compareHint.textContent = current.intent === 'fight' ? t('CompareFight') : choices.length ? '' : t('CompareNone')
       }
@@ -234,7 +250,7 @@ export async function openSkillCreator(options: { actor?: any; answers?: Partial
   let created: any
   if (actor) [created] = await actor.createEmbeddedDocuments('Item', [data])
   else created = await Item.create({ ...data, folder: (await creatorFolder())?.id })
-  ui.notifications.info(t('Created', { name: data.name }))
+  ui.notifications.info(t(data.type === 'spell' ? 'CreatedSpell' : 'Created', { name: data.name }))
   created?.sheet?.render(true)
   return created
 }

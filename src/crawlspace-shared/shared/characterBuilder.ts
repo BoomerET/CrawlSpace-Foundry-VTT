@@ -115,7 +115,46 @@ export function builderCombatOptions(entries: BuilderCatalogEntry[]): BuilderCom
       })
     }
   }
-  return [...options.values()]
+  // Foundry: attack skills and spells made in this game (homebrew compendia, world items, the Skill Creator) are
+  // offered too, after the choices above and by name. Each keeps its row (`entryKey`), so the crawler gets that one.
+  // Every crawler already gets Unarmed Combat or Slice Attack, so those aren't choices.
+  const taken = new Set(
+    [...options.values()].flatMap((item) => [item.name, item.skill]).concat('Unarmed Combat', 'Slice Attack').map(normalizeSkillName),
+  )
+  const extra: BuilderCombat[] = []
+  for (const entry of entries) {
+    if (entry.source === 'game' || !isBuilderAttack(entry)) continue
+    const key = normalizeSkillName(entry.name)
+    if (!key || taken.has(key)) continue
+    taken.add(key)
+    const spell = entry.content_type === 'spell'
+    extra.push({
+      name: entry.name,
+      skill: entry.name,
+      kind: spell ? 'spell' : entry.data.isUnarmed === true ? 'unarmed' : 'weapon',
+      ...(spell || entry.data.isUnarmed === true ? {} : { skillOnly: true }),
+      homebrew: true,
+      entryKey: builderEntryKey(entry),
+    })
+  }
+  extra.sort((a, b) => a.name.localeCompare(b.name))
+  return [...options.values(), ...extra]
+}
+/** A catalog row's key: its source, id and content type. */
+export const builderEntryKey = (entry: { source: string; id: number; content_type: string }) =>
+  `${entry.source}-${entry.id}:${entry.content_type}`
+/** An attack skill (attack check or attack flag) or an attack spell (attack check, attack flag, or damage that isn't healing). */
+export function isBuilderAttack(entry: BuilderCatalogEntry) {
+  const data = entry.data ?? {}
+  if (data.checkType === 'Passive') return false
+  if (entry.content_type === 'skill') return data.isAttackSkill === true || data.checkType === 'Attack'
+  if (entry.content_type === 'spell')
+    return (
+      data.isAttackSpell === true ||
+      data.checkType === 'Attack' ||
+      (typeof data.damageFormula === 'string' && !!data.damageFormula.trim() && data.isHealing !== true)
+    )
+  return false
 }
 export function rollBuilderStats(random = Math.random) {
   const history: number[][] = []
@@ -215,8 +254,8 @@ export function buildCrawler(draft: BuilderDraft, entries: BuilderCatalogEntry[]
     sheet.skills.push(skill)
     return skill
   }
-  const addSpell = (name: string, rank: number) => {
-    const content = find(name, 'spell')
+  const addSpell = (name: string, rank: number, linked?: BuilderCatalogEntry) => {
+    const content = linked ?? find(name, 'spell')
     const spell = content ? copyDatabaseSpell(content) : createSpell(name)
     spell.name = name
     spell.unenhancedRank = String(rank)
@@ -270,14 +309,16 @@ export function buildCrawler(draft: BuilderDraft, entries: BuilderCatalogEntry[]
     })
   }
   attack(addSkill(draft.species === 'human' ? 'Unarmed Combat' : 'Slice Attack', 3), 'skill')
+  // A choice made in this game uses its own row, not another skill or spell with the same name.
+  const chosen = combat.entryKey ? entries.find((entry) => builderEntryKey(entry) === combat.entryKey) : undefined
   if (combat.kind === 'spell') {
-    const spell = addSpell(combat.skill, 3)
+    const spell = addSpell(combat.skill, 3, chosen)
     attack(spell, 'spell')
     sheet.hotlist[0] = spell.name
     addItem('Standard Mana Potion', '5')
     sheet.hotlist[1] = 'Standard Mana Potion'
   } else {
-    attack(addSkill(combat.skill, 3), 'skill')
+    attack(addSkill(combat.skill, 3, chosen), 'skill')
     if (combat.effect) {
       addSkill(combat.effect, 3)
       sheet.attacks[sheet.attacks.length - 1].effects = combat.effect
@@ -295,7 +336,7 @@ export function buildCrawler(draft: BuilderDraft, entries: BuilderCatalogEntry[]
   if (!draft.storyLater) sheet.sideInfo = { ...sheet.sideInfo, ...draft.story }
   if (!draft.gearLater) {
     if (draft.clothing.trim()) addItem(draft.clothing)
-    if (combat.kind === 'weapon') addItem(combat.name)
+    if (combat.kind === 'weapon' && !combat.skillOnly) addItem(combat.name)
     if (draft.usefulItem.trim()) addItem(draft.usefulItem, '', true)
     if (draft.weirdItem.trim()) addItem(draft.weirdItem, '', true)
     if (combat.kind === 'unarmed') addItem('Bronze Weapon Box')

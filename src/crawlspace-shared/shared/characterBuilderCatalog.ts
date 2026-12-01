@@ -223,6 +223,10 @@ export type BuilderCombat = {
   skill: string
   effect?: string
   homebrew?: boolean
+  /** Foundry: an attack skill with no weapon of its own, so the gear step adds no weapon for it. */
+  skillOnly?: boolean
+  /** Foundry: the catalog row this choice came from (builderEntryKey), for choices made in this game. */
+  entryKey?: string
 }
 const weaponNames = [
   'Club',
