@@ -61,3 +61,13 @@ export function useChosenItem(items: any[], name: string, type: string, source: 
   items[index] = { ...copy, _id: built._id, name: built.name, type }
   return true
 }
+
+/**
+ * The character builder's own homebrew in the system's homebrew compendiums: its backgrounds and the skills, spells
+ * and weapons made for it (`builderSeed`). The `builderHomebrew` setting leaves these out of the builder; anything
+ * else (world items, other compendiums, the rest of the homebrew packs, such as Heal) stays.
+ */
+export function builtInBuilderHomebrew(row: { uuid?: string; content_type: string; data?: Record<string, unknown> }) {
+  if (!String(row.uuid ?? '').startsWith('Compendium.crawlspace.homebrew-')) return false
+  return row.content_type.startsWith('background_') || !!row.data?.builderSeed
+}

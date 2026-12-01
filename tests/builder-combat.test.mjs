@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { buildSync } from 'esbuild'
-import { foundryCombatRow, useChosenItem } from '../src/rules/builder-combat.ts'
+import { builtInBuilderHomebrew, foundryCombatRow, useChosenItem } from '../src/rules/builder-combat.ts'
 
 // The shared builder uses extensionless imports, so bundle it for Node.
 const dir = mkdtempSync(join(tmpdir(), 'crawl-builder-'))
@@ -108,4 +108,25 @@ test('the chosen item replaces the built one, keeping its id and rank', () => {
   assert.equal(items[0].system.rank.value, 3)
   assert.equal(items[0].folder, undefined)
   assert.equal(items[0]._stats.compendiumSource, 'Item.world1')
+})
+
+test('a starting spell costs at most 4 Mana, book spells included', () => {
+  const spell = (name, mana, source = 'homebrew') => ({ id: name.length + 900, source, content_type: 'spell', name, data: { checkType: 'Attack', mana } })
+  const names = builderCombatOptions([
+    book('spell', 'Fire Fingers', { mana: '5' }),
+    book('spell', 'Dirt Clod', { mana: '1' }),
+    spell('Cheap Bolt', '4'),
+    spell('Big Bolt', '6'),
+    spell('No Cost Given', ''),
+  ]).map((option) => option.name)
+  assert.deepEqual(names, ['Dirt Clod', 'Cheap Bolt', 'No Cost Given'])
+})
+
+test('the builder homebrew setting covers only the built-in builder rows', () => {
+  const pack = 'Compendium.crawlspace.homebrew-skills.Item.x'
+  assert.equal(builtInBuilderHomebrew({ uuid: pack, content_type: 'skill', data: { builderSeed: 'combat:Palm Fighter' } }), true)
+  assert.equal(builtInBuilderHomebrew({ uuid: 'Compendium.crawlspace.homebrew-items.Item.y', content_type: 'background_hobby', data: {} }), true)
+  assert.equal(builtInBuilderHomebrew({ uuid: 'Compendium.crawlspace.homebrew-spells.Item.z', content_type: 'spell', data: {} }), false)
+  assert.equal(builtInBuilderHomebrew({ uuid: 'Item.abc', content_type: 'skill', data: { builderSeed: 'combat:Palm Fighter' } }), false)
+  assert.equal(builtInBuilderHomebrew({ uuid: 'Compendium.world.mine.Item.q', content_type: 'background_hobby', data: {} }), false)
 })

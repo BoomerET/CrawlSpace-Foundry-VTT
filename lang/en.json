@@ -976,6 +976,10 @@
         "Name": "Homebrew compendiums",
         "Hint": "Show the system's Homebrew Skills, Spells and Items compendiums. Turn this off to remove them from the world (their entries already on actors stay). Reloads the world."
       },
+      "BuilderHomebrew": {
+        "Name": "Character builder homebrew",
+        "Hint": "Offer the system's built-in homebrew backgrounds and starting weapons, hand-to-hand skills and attack spells in the character builder. Off: the builder shows only the book choices plus backgrounds, skills, spells and items made in this world or in other compendiums."
+      },
       "CraftApproval": {
         "Name": "Crafting approval",
         "Hint": "Whether crafting from a recipe needs the GM's OK. Experiments always go to the GM.",

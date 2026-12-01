@@ -93,8 +93,14 @@ export function builderBackgroundOptions(
 export function builderCombatOptions(entries: BuilderCatalogEntry[]): BuilderCombat[] {
   // Foundry: a book combat choice is offered only when this game's compendia or items hold its skill or spell (and
   // its effect skill), so a world without the game compendium doesn't offer choices that would build empty skills.
+  // A starting spell costs at most 4 Mana.
   const has = (name: string, type: string) =>
-    entries.some((entry) => entry.content_type === type && normalizeSkillName(entry.name) === normalizeSkillName(name))
+    entries.some(
+      (entry) =>
+        entry.content_type === type &&
+        normalizeSkillName(entry.name) === normalizeSkillName(name) &&
+        startingManaOk(entry),
+    )
   const options = new Map(
     bookCombat
       .filter((item) => has(item.skill, item.kind === 'spell' ? 'spell' : 'skill') && (!item.effect || has(item.effect, 'skill')))
@@ -102,7 +108,7 @@ export function builderCombatOptions(entries: BuilderCatalogEntry[]): BuilderCom
   )
   for (const entry of entries) {
     const combat = entry.data.builderCombat as BuilderCombat | undefined
-    if (combat && ['weapon', 'spell', 'unarmed'].includes(combat.kind) && typeof combat.skill === 'string') {
+    if (combat && ['weapon', 'spell', 'unarmed'].includes(combat.kind) && typeof combat.skill === 'string' && startingManaOk(entry)) {
       const name =
         entry.content_type === 'weapon' || entry.content_type === 'spell' || combat.kind === 'unarmed'
           ? entry.name
@@ -123,7 +129,7 @@ export function builderCombatOptions(entries: BuilderCatalogEntry[]): BuilderCom
   )
   const extra: BuilderCombat[] = []
   for (const entry of entries) {
-    if (entry.source === 'game' || !isBuilderAttack(entry)) continue
+    if (entry.source === 'game' || !isBuilderAttack(entry) || !startingManaOk(entry)) continue
     const key = normalizeSkillName(entry.name)
     if (!key || taken.has(key)) continue
     taken.add(key)
@@ -139,6 +145,15 @@ export function builderCombatOptions(entries: BuilderCatalogEntry[]): BuilderCom
   }
   extra.sort((a, b) => a.name.localeCompare(b.name))
   return [...options.values(), ...extra]
+}
+/** The most Mana a starting attack spell may cost. */
+export const STARTING_SPELL_MAX_MANA = 4
+/** Not a spell, a spell with no Mana cost given, or one costing at most STARTING_SPELL_MAX_MANA (its lowest number). */
+export function startingManaOk(entry: BuilderCatalogEntry) {
+  if (entry.content_type !== 'spell') return true
+  const numbers = String(entry.data?.mana ?? '').match(/\d+(\.\d+)?/g)
+  if (!numbers) return true
+  return Math.min(...numbers.map(Number)) <= STARTING_SPELL_MAX_MANA
 }
 /** A catalog row's key: its source, id and content type. */
 export const builderEntryKey = (entry: { source: string; id: number; content_type: string }) =>

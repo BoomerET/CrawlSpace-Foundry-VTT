@@ -80,10 +80,11 @@ export async function databaseRows(): Promise<DatabaseRow[]> {
     const fallback = packSource(pack)
     for (const entry of index) add(entry, entry.uuid ?? `Compendium.${pack.collection}.Item.${entry._id}`, fallback)
   }
-  // World copies win over compendium ones with the same record, as a GM's edits should.
+  // World copies win over compendium ones with the same record and name, as a GM's edits should. A renamed copy
+  // (a GM's "Earth Bending" made from Dirt Clod) is a record of its own and leaves the original in place.
   for (const item of game.items) add(item, item.uuid)
   const byKey = new Map<string, DatabaseRow>()
-  for (const row of rows) byKey.set(`${rowKey(row)}:${row.content_type}`, row)
+  for (const row of rows) byKey.set(`${rowKey(row)}:${row.content_type}:${String(row.name).trim().toLowerCase()}`, row)
   cache = { at: Date.now(), rows: [...byKey.values()] }
   return cache.rows
 }

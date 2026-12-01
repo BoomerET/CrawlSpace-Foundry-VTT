@@ -17,7 +17,8 @@ compendia and items hold: backgrounds no longer start from the app's built-in `b
 `bookCombat` choice is kept only when its skill or spell (and effect) is there. So a world without the game compendium
 doesn't show book choices whose skills it can't supply. `builderCombatOptions` also offers attack skills and spells made in this game (homebrew or world rows, including
 items made in Foundry, after the book and `builderCombat` choices, never Unarmed Combat or Slice Attack); each such choice keeps its row
-(`entryKey`) so `buildCrawler` copies that one, and a skill-only one (`skillOnly`) adds no weapon to the starting gear. Also `shared/characterSheetModel.ts`, whose two type imports from React components now point at `./actions` and a
+(`entryKey`) so `buildCrawler` copies that one, and a skill-only one (`skillOnly`) adds no weapon to the starting gear. A starting spell (book or not) must cost at most 4 Mana
+(`startingManaOk`). Also `shared/characterSheetModel.ts`, whose two type imports from React components now point at `./actions` and a
 local `RichTextValue` type. It also no longer has `personalSpace` or `amenities`: Personal Spaces are their own actor here
 (`personalSpace`), and the importer reads those app fields loosely and turns them into one.
 

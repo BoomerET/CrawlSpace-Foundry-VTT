@@ -5,7 +5,19 @@
  */
 export const HOMEBREW_PACKS = ['homebrew-skills', 'homebrew-spells', 'homebrew-items', 'homebrew-personal-space', 'homebrew-space-tables', 'homebrew-hobby-tables']
 
+/** Whether the character builder offers its own homebrew (rules/builder-combat.ts builtInBuilderHomebrew). */
+export const builderHomebrewOn = () => game.settings.get('crawlspace', 'builderHomebrew') !== false
+
 export function registerHomebrewSetting() {
+  game.settings.register('crawlspace', 'builderHomebrew', {
+    name: 'CRAWLSPACE.Settings.BuilderHomebrew.Name',
+    hint: 'CRAWLSPACE.Settings.BuilderHomebrew.Hint',
+    scope: 'world',
+    config: true,
+    restricted: true,
+    type: Boolean,
+    default: true,
+  })
   game.settings.register('crawlspace', 'homebrewCompendium', {
     name: 'CRAWLSPACE.Settings.Homebrew.Name',
     hint: 'CRAWLSPACE.Settings.Homebrew.Hint',

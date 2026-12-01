@@ -11,10 +11,11 @@ import { bookStories, builderStages, builderStoryKeys, type BuilderStage } from 
 import { attributes } from '../crawlspace-shared/shared/characterSheetModel'
 import { getAttributeModifier } from '../crawlspace-shared/shared/characterSheetRules'
 import { crawlerEvade } from '../crawlspace-shared/shared/crawlerEvade'
-import { databaseRows } from '../loot/database'
+import { databaseRows, packSource } from '../loot/database'
 import { characterToActor } from '../import/convert'
 import { fillDamageData } from '../import/fill-damage'
-import { foundryCombatRow, useChosenItem } from '../rules/builder-combat'
+import { builtInBuilderHomebrew, foundryCombatRow, useChosenItem } from '../rules/builder-combat'
+import { builderHomebrewOn } from '../settings/homebrew'
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api
 
@@ -33,7 +34,12 @@ const pick = <T>(options: T[]) => options[Math.floor(Math.random() * options.len
  * World items come before compendium ones with the same name.
  */
 const catalogRows = async () => {
-  const rows: any[] = [...(await databaseRows())]
+  const all: any[] = await databaseRows()
+  // A world item renamed from a game record (a GM's "Earth Bending" made from Dirt Clod) is made in this game.
+  const gameNames = new Set(all.filter((row) => row.source === 'game' && !String(row.uuid).startsWith('Item.')).map((row) => `${row.content_type}:${row.name.trim().toLowerCase()}`))
+  const rows: any[] = all
+    .filter((row) => builderHomebrewOn() || !builtInBuilderHomebrew(row))
+    .map((row) => (row.source === 'game' && String(row.uuid).startsWith('Item.') && !gameNames.has(`${row.content_type}:${row.name.trim().toLowerCase()}`) ? { ...row, source: 'world' } : row))
   const seen = new Set(rows.map((row) => `${row.content_type}:${row.name.toLowerCase()}`))
   const add = (item: any, uuid: string) => {
     const row = foundryCombatRow(item, uuid)
@@ -43,7 +49,8 @@ const catalogRows = async () => {
     rows.push(row)
   }
   for (const item of game.items) add(item, item.uuid)
-  for (const pack of game.packs.filter((pack: any) => pack.documentName === 'Item')) {
+  // Only the GM's own compendiums: the game content's packs (pet and mob skills) aren't made in this game.
+  for (const pack of game.packs.filter((pack: any) => pack.documentName === 'Item' && packSource(pack) === 'world')) {
     const index = await pack.getIndex({ fields: ['type', 'flags.crawlspace', 'system.isAttack', 'system.isUnarmed', 'system.checkType', 'system.stat', 'system.damage', 'system.healing', 'system.mana', 'system.range'] })
     for (const entry of index) add(entry, entry.uuid ?? `Compendium.${pack.collection}.Item.${entry._id}`)
   }
