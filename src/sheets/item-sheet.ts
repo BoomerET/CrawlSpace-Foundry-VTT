@@ -6,7 +6,8 @@ import { lootTiers, lootTypes } from '../crawlspace-shared/shared/lootData'
 import { REWARD_TYPES } from '../actors/achievement-rewards'
 import { linkSpec, type BuildLink, type LinkKind } from '../rules/build-links'
 import { benefitTemplates, benefitTiers, createBuildEntry, detrimentTemplates, detrimentTiers, getRaceClassBuild } from '../crawlspace-shared/shared/raceClassRules'
-import { bindRulesEditor, rulesContext, rulesDatalists, ruleTypeChoices } from '../effects/rules'
+import { bindRulesEditor, rulesContext, rulesDatalists, ruleTypeChoices, spellNames } from '../effects/rules'
+import { isEmptyScroll, pickScrollSpell, scrollName } from '../actors/scrolls'
 import { documentIds } from './ids'
 import { bindRecipeEditor, recipeEditorContext } from './recipe-editor'
 import { craftCategories } from '../actors/crafting'
@@ -187,6 +188,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
           : Object.fromEntries(['childhood', 'adolescence', 'career', 'hobby'].map((s) => [s, `CRAWLSPACE.Crawler.${s[0].toUpperCase()}${s.slice(1)}`])),
       // Weapon Skill / Ammunition: free text, with the owner's skills and items offered as suggestions.
       skillSuggestions: actorItems.filter((i: any) => i.type === 'skill').map((i: any) => i.name),
+      spellSuggestions: item.type === 'consumable' ? spellNames() : [],
       // Kinds of ammunition: the usual ones and any the world's or the owner's ammunition names.
       ammoSuggestions: [
         ...new Set(
@@ -400,6 +402,18 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     }
     if (this.isEditable && this.item.type === 'lootBox' && game.user.isGM) this.#bindLootContents(this.element as HTMLElement)
     if (this.isEditable && this.item.type === 'achievement') this.#bindRewards(this.element as HTMLElement)
+    // A spell dropped on a scroll's Casts spell field fills it in.
+    const spellInput = this.isEditable ? (this.element as HTMLElement).querySelector<HTMLInputElement>('input[data-spell-drop]') : null
+    spellInput?.addEventListener('dragover', (event) => event.preventDefault())
+    spellInput?.addEventListener('drop', async (event) => {
+      const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event as DragEvent)
+      if (data?.type !== 'Item') return
+      event.preventDefault()
+      event.stopPropagation()
+      const spell: any = await fromUuid(data.uuid)
+      if (spell?.type !== 'spell') return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Scroll.DropSpell'))
+      await this.item.update({ 'system.spell.name': spell.name })
+    })
     if (this.isEditable)
       for (const zone of this.element.querySelectorAll('[data-link-list]')) {
         const { linkList, index } = (zone as HTMLElement).dataset
@@ -542,8 +556,19 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const dropped: any = await fromUuid(data.uuid)
     if (!dropped || dropped.uuid === this.item.uuid) return
     if (!['weapon', 'equipment', 'consumable', 'tattoo', 'loot', 'material'].includes(dropped.type)) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Loot.WrongDrop'))
+    // A blank scroll ("Spell Scroll (Standard)") gets its spell and Rank picked first.
+    let source = dropped
+    if (isEmptyScroll(dropped)) {
+      const picked = await pickScrollSpell(dropped)
+      if (!picked) return
+      const data = dropped.toObject()
+      data.name = scrollName(dropped.name, picked.name)
+      data.system.spell = picked
+      if (data.flags?.crawlspace) delete data.flags.crawlspace.data
+      source = new CONFIG.Item.documentClass(data)
+    }
     const loot = this.#lootSource()
-    const entry: any = inventoryFromFoundry(dropped)
+    const entry: any = inventoryFromFoundry(source)
     const quantity = Math.max(1, Math.floor(Number(dropped.system?.quantity)) || 1)
     // The same item again adds to its count rather than listing it twice.
     const same = loot.items.find((item: any) => item.name === entry.name && !!item.foundry === !!entry.foundry)

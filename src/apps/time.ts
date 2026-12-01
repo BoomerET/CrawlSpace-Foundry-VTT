@@ -374,18 +374,22 @@ export { durationText } from '../rules/time'
  * normalizes, with display days of the dayLength setting), and the field gets the matching text. Prose such as "until the end of
  * combat" can still be typed in the field itself.
  */
-async function pickDuration(input: HTMLInputElement, special = false) {
+/** What a gear ability's cooldown picker offers besides a timed cooldown (gear-abilities.ts reads these). */
+const GEAR_COOLDOWNS = ['Once per combat', 'Once per floor', 'Once per long rest', 'Once per saferoom', 'Once per day']
+
+async function pickDuration(input: HTMLInputElement, mode = '') {
   const current = durationSeconds(input.value) ?? 0
   let content = await foundry.applications.handlebars.renderTemplate('systems/crawlspace/templates/dialogs/time-fields.hbs', timeParts(current))
-  if (special) {
+  const specials = mode === 'effect' ? SPECIAL_DURATIONS : mode === 'cooldown' ? GEAR_COOLDOWNS : null
+  if (specials) {
     // An effect's duration may instead be one of the special durations (ending on an event, or kept manual).
     const esc = foundry.utils.escapeHTML
     const typed = String(input.value ?? '').trim()
-    const known = SPECIAL_DURATIONS.find((entry) => entry.toLowerCase() === typed.toLowerCase())
+    const known = specials.find((entry) => entry.toLowerCase() === typed.toLowerCase())
     const custom = typed && !known && durationSeconds(typed) === null ? typed : ''
     const options = [
       `<option value="">${esc(game.i18n.localize('CRAWLSPACE.Time.Timed'))}</option>`,
-      ...SPECIAL_DURATIONS.map((entry) => `<option value="${esc(entry)}" ${entry === known ? 'selected' : ''}>${esc(entry)}</option>`),
+      ...specials.map((entry) => `<option value="${esc(entry)}" ${entry === known ? 'selected' : ''}>${esc(entry)}</option>`),
       ...(custom ? [`<option value="${esc(custom)}" selected>${esc(custom)}</option>`] : []),
     ]
     content = `<label class="special-duration"><span>${esc(game.i18n.localize('CRAWLSPACE.Time.SpecialDuration'))}</span><select name="special">${options.join('')}</select></label>${content}`
@@ -421,7 +425,7 @@ export function registerTimePickers() {
     event.preventDefault()
     event.stopPropagation()
     const input = button.parentElement?.querySelector('input') as HTMLInputElement | null
-    const special = (button as HTMLElement).dataset.timePicker === 'effect'
-    if (input && !input.disabled && !input.readOnly) pickDuration(input, special).catch(() => ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Time.InvalidDuration')))
+    const mode = (button as HTMLElement).dataset.timePicker ?? ''
+    if (input && !input.disabled && !input.readOnly) pickDuration(input, mode).catch(() => ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Time.InvalidDuration')))
   })
 }

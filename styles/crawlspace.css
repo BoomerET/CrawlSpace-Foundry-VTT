@@ -641,6 +641,7 @@
     gap: 0.5rem;
     align-items: center;
   }
+  .crawl-card .card-used { margin: 4px 0; font-style: italic; }
   .crawl-card .card-header img {
     width: 32px;
     height: 32px;
@@ -3943,11 +3944,18 @@
   .crawlspace .feature-row .row-details { padding-left: 80px; }
   .crawlspace .action-cooldown { color: var(--crawl-muted); }
   .crawlspace .action-cooldown.running { color: #ffb74d; }
-  /* An achievement's reward, always shown under its name. */
-  .crawlspace .feature-reward { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 8px 5px 80px; font-size: 12px; }
-  .crawlspace .feature-reward-label { color: var(--hud-cyan); font-weight: 700; }
-  .crawlspace .feature-reward-link { display: inline-flex; align-items: center; gap: 4px; }
-  .crawlspace .feature-reward-link img { width: 16px; height: 16px; border: 0; }
+  /* An achievement's reward, shown beside its name. */
+  .crawlspace .feature-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+  .crawlspace .feature-reward { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11px; }
+  .crawlspace .feature-reward-label { color: #ffd166; font-size: 12px; }
+  .crawlspace .feature-reward .feature-reward-chip,
+  .crawlspace .feature-reward a.feature-reward-chip.content-link {
+    display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; line-height: 16px;
+    color: #fff3c4; background: rgb(94 70 10 / 70%); border: 1px solid #c9a15b; border-radius: 2px; white-space: nowrap;
+  }
+  .crawlspace .feature-reward a.feature-reward-chip.content-link:hover { background: rgb(140 104 16 / 85%); color: #fff; text-shadow: none; }
+  .crawlspace .feature-reward-link img { width: 14px; height: 14px; border: 0; margin: 0; }
+  .crawlspace .feature-reward a.content-link i { display: none; }
   .crawlspace .feature-empty { padding: 4px 8px; color: var(--crawl-muted); }
   /* Granted abilities hang off their race or class on a dotted line. */
   .crawlspace .feature-children { gap: 0; padding-bottom: 4px; }

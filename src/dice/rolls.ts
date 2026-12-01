@@ -85,6 +85,10 @@ export function effectRollMode(actor: any, kind: CheckOptions['kind'], sources: 
     if (!targets.length || targets.includes('all') || lowered.some((source) => targets.includes(source)))
       modes.add(entry.value)
   }
+  // A crawler's skill at Rank 0 (no Ranks learned or from effects) is rolled at Disadvantage.
+  if (actor?.type === 'crawler')
+    for (const item of actor.items ?? [])
+      if (item.type === 'skill' && lowered.includes(item.name.toLowerCase()) && (Number(item.system?.rank?.total) || 0) <= 0) modes.add('disadvantage')
   // incomingAttackMode: attacks against the effect's owner. A crawler's attack on it rolls with the mode; a Mob's
   // attack on it moves that target's Difficulty instead (combat.ts declareAttack, rules/mob-advantage.ts).
   const incoming = (owner: any) => (owner?.system?.rollModes ?? []).filter((entry: any) => entry.kind === 'incomingAttackMode')

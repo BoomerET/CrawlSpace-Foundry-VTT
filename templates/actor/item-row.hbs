@@ -6,8 +6,8 @@
     <a class="row-name" data-action="toggleExpand">{{#if item.system.broken}}<i class="fa-solid fa-heart-crack row-broken" data-tooltip="{{localize 'CRAWLSPACE.Item.Broken'}}"></i> {{/if}}{{item.name}}{{#if (eq mode "hotlist")}} <small>{{item.typeLabel}}</small>{{/if}}</a>
 
     {{#if (or (eq mode "skill") (eq mode "spell"))}}
-      <span class="col">{{#if @root.editable}}<input type="number" min="0" value="{{item.system.rank.value}}" data-item-field="system.rank.value" aria-label="{{localize 'CRAWLSPACE.Table.Base'}}">{{else}}{{item.system.rank.value}}{{/if}}</span>
-      <span class="col enhanced {{#if (ne item.system.rank.total item.system.rank.value)}}boosted{{/if}}" data-tooltip="{{localize 'CRAWLSPACE.Table.EnhancedHint'}}">{{item.system.rank.total}}</span>
+      <span class="col">{{#if @root.editable}}<input type="number" min="0" value="{{item.system.rank.base}}" data-item-field="system.rank.value" data-rank-offset="{{crawlSub item.system.rank.base item.system.rank.value}}" aria-label="{{localize 'CRAWLSPACE.Table.Base'}}">{{else}}{{item.system.rank.base}}{{/if}}</span>
+      <span class="col enhanced {{#if (ne item.system.rank.total item.system.rank.base)}}boosted{{/if}}" data-tooltip="{{localize 'CRAWLSPACE.Table.EnhancedHint'}}">{{item.system.rank.total}}</span>
       <span class="col">{{#if @root.editable}}<select data-item-field="system.stat" aria-label="{{localize 'CRAWLSPACE.Item.Stat'}}">{{selectOptions @root.statChoices selected=item.system.stat}}</select>{{else}}{{item.system.stat}}{{/if}}</span>
       {{#if (eq mode "spell")}}
       <span class="col">{{#if @root.editable}}<input type="text" value="{{item.system.mana}}" data-item-field="system.mana" aria-label="{{localize 'CRAWLSPACE.Stat.Mana'}}">{{else}}{{item.system.mana}}{{/if}}</span>

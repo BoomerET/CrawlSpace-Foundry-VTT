@@ -6,6 +6,8 @@
  */
 import { cooldownFor, cooldownLabel, withCooldowns, type CooldownUse } from '../effects/cooldowns'
 import { applyCondition } from '../effects/use-conditions'
+import { fireTriggers } from '../effects/triggers'
+import { speakerFor } from '../dice/rolls'
 import { actionKinds } from '../rules/hotlist'
 
 const GEAR = ['weapon', 'equipment']
@@ -74,9 +76,12 @@ export async function useGearAbility(actor: any, gear: { itemId: string; ability
   if (effect && !targets.length) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Condition.NoTargets'))
   return withCooldowns(actor, [gearCooldown(item, ability)], async () => {
     const esc = foundry.utils.escapeHTML
-    const content = `<h3>${esc(ability.name)} <small>(${esc(item.name)})</small></h3>${ability.description ? `<p>${esc(ability.description)}</p>` : ''}`
-    await ChatMessage.implementation.create({ speaker: ChatMessage.implementation.getSpeaker({ actor }), content })
+    const who = speakerFor(actor)
+    const used = game.i18n.format('CRAWLSPACE.Item.UsedLine', { actor: who.alias || actor.name, item: `${ability.name} (${item.name})` })
+    const content = `<h3>${esc(ability.name)} <small>(${esc(item.name)})</small></h3><p class="card-used">${esc(used)}</p>${ability.description ? `<p>${esc(ability.description)}</p>` : ''}`
+    await ChatMessage.implementation.create({ speaker: who, content })
     if (effect) await applyCondition(effect, targets)
+    await fireTriggers(actor, ['onUse'], { timing: 'before', afterPhase: false, sources: [item.name, ability.name] })
     return true
   })
 }

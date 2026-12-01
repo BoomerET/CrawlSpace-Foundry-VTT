@@ -243,6 +243,8 @@
     },
     "Item": {
       "Use": "Use",
+      "UsedLine": "{actor} used {item}.",
+      "ConsumedLine": "{item} consumed.",
       "Edit": "Edit",
       "Delete": "Delete",
       "Create": "Create",
@@ -439,7 +441,12 @@
     "Scroll": {
       "Spell": "Casts spell",
       "SpellHint": "A scroll: using this item casts the spell named here at the Rank below, free of Mana, and uses one up. On the hotlist, an attack spell joins the Attacks table and any other spell the Actions table.",
-      "Rank": "Spell Rank"
+      "Rank": "Spell Rank",
+      "SpellPlaceholder": "Pick, type or drop a spell",
+      "DropSpell": "Drop a spell here.",
+      "PickTitle": "Which spell is on {name}?",
+      "PickHint": "{name} doesn't say which spell it holds. Pick one and its Rank.",
+      "PickOk": "Set spell"
     },
     "Achievement": {
       "Reward": "Reward",
@@ -1598,6 +1605,7 @@
         "healed": "You are healed",
         "dying": "You start Dying",
         "cleanUp": "Each Clean Up",
+        "onUse": "On use",
         "kill": "You kill a foe"
       },
       "Timing": {

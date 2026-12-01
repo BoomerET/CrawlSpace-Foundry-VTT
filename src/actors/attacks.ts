@@ -317,6 +317,31 @@ export async function swapInWeapon(actor: any, weapon: any) {
   }
 }
 
+/**
+ * A hotlisted, unequipped weapon's attack as it will be once swapped in: worked out on an in-memory copy of the
+ * actor with the swap made, so its equipped bonuses show on the sheet without applying to the real crawler.
+ */
+export function previewAttack(actor: any, row: AttackRow) {
+  const weapon = row.sourceId ? actor.items.get(row.sourceId) : null
+  const slots: string[] = actor._source.system.hotlist?.items ?? []
+  if (weapon?.type !== 'weapon' || weapon.system.equipped || !slots.includes(weapon.id)) return resolveAttack(actor, row)
+  try {
+    const held = heldItems([...actor.items])
+    const weapons = held.filter((entry) => actor.items.get(entry.id)?.type === 'weapon')
+    const partner = weapons.find((entry) => entry.hand === 'main') ?? weapons[0]
+    const plan = planEquip(held, handItem(weapon), partner?.hand)
+    const copy = actor.clone({}, { keepId: true })
+    for (const id of plan.unequip) copy.items.get(id)?.updateSource({ 'system.equipped': false })
+    for (const entry of plan.move) copy.items.get(entry.id)?.updateSource({ 'system.hand': entry.hand })
+    copy.items.get(weapon.id)?.updateSource({ 'system.equipped': true, 'system.hand': plan.hand })
+    copy.reset()
+    return resolveAttack(copy, row)
+  } catch (error) {
+    console.warn('CrawlSpace | attack preview failed', error)
+    return resolveAttack(actor, row)
+  }
+}
+
 export async function attackWithRow(actor: any, row: AttackRow, options: { fast?: boolean } = {}) {
   const source = actor.items.get(row.sourceId)
   if (source?.system?.broken) return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Warn.Broken', { name: source.name }))

@@ -18,7 +18,7 @@ import { isOpposed } from '../rules/opposed'
 import { applyFollowerAbility, assignPetStats, commandFollower, currentPetRole, hasRegeneration, isFollowerAbility, PET_PACK, petRoles, regeneratePet, setPetRole, tameFollower } from '../actors/pets'
 import { ATTITUDES } from '../rules/pets'
 import { pendingStatPoints } from '../rules/upkeep'
-import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, resolveAttack, rowAmmunition, UNARMED_ID, unarmedRow } from '../actors/attacks'
+import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, previewAttack, resolveAttack, rowAmmunition, UNARMED_ID, unarmedRow } from '../actors/attacks'
 import { compatibleAmmo } from '../rules/ammunition'
 import { castInherent, inherentSpellRows } from '../actors/inherent'
 import { gearCooldownState } from '../actors/gear-abilities'
@@ -297,7 +297,9 @@ class CrawlActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         const target = event.currentTarget as HTMLInputElement
         const item = this.actor.items.get(target.closest<HTMLElement>('[data-item-id]')?.dataset.itemId)
         if (!item) return
-        const value = target.type === 'checkbox' ? target.checked : target.type === 'number' ? (target.value === '' ? null : Number(target.value)) : target.value
+        let value: any = target.type === 'checkbox' ? target.checked : target.type === 'number' ? (target.value === '' ? null : Number(target.value)) : target.value
+        // A Base rank shown with race/class ranks included stores only the crawler's own ranks.
+        if (typeof value === 'number' && target.dataset.rankOffset) value = Math.max(0, value - (Number(target.dataset.rankOffset) || 0))
         await item.update({ [target.dataset.itemField as string]: value })
       })
     }
@@ -728,7 +730,8 @@ export class CrawlerSheet extends CrawlActorSheet {
     const saved: any[] = actor.system.attacks ?? []
     return Promise.all(
       attackRows(actor).map(async (row) => {
-        const attack = resolveAttack(actor, row)
+        // A hotlisted weapon shows its numbers as though it were already swapped in.
+        const attack = previewAttack(actor, row)
         const index = saved.findIndex((entry) => entry.id === row.id)
         const key = `attack:${row.id}`
         return {
@@ -819,7 +822,7 @@ export class CrawlerSheet extends CrawlActorSheet {
         base.badgeClass = 'detriment'
         base.badgeHint = t('Build.Detriment')
       }
-      // An achievement shows its reward under its name: the Reward text, then the items it gives.
+      // An achievement shows its reward beside its name: the Reward text, then the items it gives.
       if (item.type === 'achievement') {
         const text = String(item.system.reward ?? '').trim()
         const links = (item.system.rewards ?? []).map((reward: any) => ({ name: reward.name, img: reward.img, uuid: reward.uuid, times: Number(reward.quantity) > 1 ? ` ×${Number(reward.quantity)}` : '' }))

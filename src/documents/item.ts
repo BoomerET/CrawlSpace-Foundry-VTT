@@ -1,4 +1,5 @@
 import { CREATE_ITEM_CLASS } from '../apps/item-create'
+import { fireTriggers } from '../effects/triggers'
 import { applyCastEffects, runReductions } from '../effects/use-conditions'
 import { castScroll, scrollSpell } from '../actors/scrolls'
 import { openLootBoxes } from '../loot/boxes'
@@ -97,6 +98,13 @@ export class CrawlItem extends Item {
    * which to use first (actors/cast-options.ts); `castOption` is the choice (−1 the usual cast).
    */
   async use(options: { fast?: boolean; castOption?: number } = {}) {
+    const result = await this.#use(options)
+    // "On use" rules on this item (effects/trigger-events.ts) fire once it has been used.
+    if (result && this.actor) await fireTriggers(this.actor, ['onUse'], { timing: 'before', afterPhase: false, sources: [this.name] })
+    return result
+  }
+
+  async #use(options: { fast?: boolean; castOption?: number }) {
     const actor = this.actor
     if (!actor) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NoActor'))
     // Broken gear can't be used until it is repaired.
@@ -117,8 +125,10 @@ export class CrawlItem extends Item {
         options = { ...options, castOption: choice?.index }
         return withCooldowns(actor, [itemCooldown(this)], async () => {
           const result = await this.#useRanked(options)
-          // A Passive skill only posts its card; anything rolled (or any spell cast) counts toward advancement.
-          if (result && (this.type === 'spell' || this.system.checkType !== 'Passive')) await markAttackAdvancement(actor, [this], (result as any)?.effectSkills ?? [])
+          // A Passive skill only posts its card; anything rolled (or any spell cast) counts toward advancement, and so
+          // does any use of a Rank 0 skill.
+          const rankZero = this.type === 'skill' && (Number(this.system.rank?.total) || 0) <= 0
+          if (result && (this.type === 'spell' || rankZero || this.system.checkType !== 'Passive')) await markAttackAdvancement(actor, [this], (result as any)?.effectSkills ?? [])
           if (result) await applyCastEffects(this)
           // Attacks play their animation from rollAttack; other skills and spells (Heal) play it here.
           if (result && !this.system.isAttack) playItemAnimation(actor, this)
@@ -138,7 +148,7 @@ export class CrawlItem extends Item {
       case 'lootBox':
         return this.#openBox()
       default:
-        return this.toMessage()
+        return this.toMessage({ used: true })
     }
   }
 
@@ -253,7 +263,7 @@ export class CrawlItem extends Item {
           return { ...data, transfer: true, disabled: false, origin: this.uuid }
         }),
       )
-    return this.toMessage()
+    return this.toMessage({ used: true, consumed: true })
   }
 
   /** Open a sealed box now. Boxes usually open during Safe Room upkeep, so this asks first. */
@@ -267,8 +277,8 @@ export class CrawlItem extends Item {
     if (ok) return openLootBoxes(this.actor, [this])
   }
 
-  /** Post the item's description as a chat card. */
-  async toMessage(options: { ranked?: boolean } = {}) {
+  /** Post the item's description as a chat card (with who used it, when `used`). */
+  async toMessage(options: { ranked?: boolean; used?: boolean; consumed?: boolean } = {}) {
     // A used skill or spell shows what its Rank gives (upgrades reached), its area and conditions.
     const ranked = options.ranked && ['skill', 'spell'].includes(this.type)
     const description = ranked
@@ -282,6 +292,8 @@ export class CrawlItem extends Item {
       description,
       notes: this.system.notes,
       conditions: ranked ? await itemCardDetails(this) : options.ranked ? conditionRows(this) : '',
+      // Only when it was used, not just posted to chat: "Kim used Healing Potion. Healing Potion consumed."
+      used: options.used ? usedLine(this.actor, this.name, !!options.consumed) : '',
     })
     const speaker = this.actor ? speakerFor(this.actor) : ChatMessage.getSpeaker()
     // No item reference in the flags: Automated Animations is called directly on use (tokens/animations.ts).
@@ -361,4 +373,11 @@ export async function markAttackAdvancement(actor: any, attackItems: any[], effe
   })
   const item = picked ? actor.items.get(picked) : null
   if (item) await markForAdvancement([item])
+}
+
+/** "Kim used Healing Potion. Healing Potion consumed." (the second sentence only for something used up). */
+export function usedLine(actor: any, name: string, consumed: boolean) {
+  const who = (actor ? speakerFor(actor).alias : '') || actor?.name || ''
+  const used = who ? game.i18n.format('CRAWLSPACE.Item.UsedLine', { actor: who, item: name }) : ''
+  return [used, consumed ? game.i18n.format('CRAWLSPACE.Item.ConsumedLine', { item: name }) : ''].filter(Boolean).join(' ')
 }

@@ -3,20 +3,22 @@
   <div class="feature-main">
     <span class="feature-badge {{item.badgeClass}}" {{#if item.badgeHint}}data-tooltip="{{item.badgeHint}}"{{/if}}>{{item.badge}}</span>
     <img class="row-img" src="{{item.img}}" alt="" data-action="useItem" data-tooltip="{{localize 'CRAWLSPACE.Item.Use'}}">
-    <a class="row-name" data-action="toggleExpand">{{item.name}}</a>
+    <span class="feature-title">
+      <a class="row-name" data-action="toggleExpand">{{item.name}}</a>
+      {{#if item.reward}}
+      <span class="feature-reward">
+        <span class="feature-reward-label" data-tooltip="{{localize 'CRAWLSPACE.Achievement.Reward'}}"><i class="fa-solid fa-gift"></i></span>
+        {{#if item.reward.text}}<span class="feature-reward-chip">{{item.reward.text}}</span>{{/if}}
+        {{#each item.reward.links}}<a class="feature-reward-chip feature-reward-link content-link" data-link data-uuid="{{uuid}}"><img src="{{img}}" alt="">{{name}}{{times}}</a>{{/each}}
+      </span>
+      {{/if}}
+    </span>
     <span class="row-controls">
       <a data-action="itemToChat" data-tooltip="{{localize 'CRAWLSPACE.Item.ToChat'}}"><i class="fa-solid fa-comment"></i></a>
       <a data-action="editItem" data-tooltip="{{localize 'CRAWLSPACE.Item.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></a>
       {{#if @root.editable}}<a data-action="deleteItem" data-tooltip="{{localize 'CRAWLSPACE.Item.Delete'}}"><i class="fa-solid fa-trash"></i></a>{{/if}}
     </span>
   </div>
-  {{#if item.reward}}
-  <div class="feature-reward">
-    <span class="feature-reward-label"><i class="fa-solid fa-gift"></i> {{localize "CRAWLSPACE.Achievement.Reward"}}:</span>
-    {{#if item.reward.text}}<span>{{item.reward.text}}</span>{{/if}}
-    {{#each item.reward.links}}<a class="feature-reward-link content-link" data-link data-uuid="{{uuid}}"><img src="{{img}}" alt="">{{name}}{{times}}</a>{{/each}}
-  </div>
-  {{/if}}
   <div class="row-details">
     {{#if item.tags.length}}<div class="pf-tags">{{#each item.tags}}<span class="pf-tag">{{this}}</span>{{/each}}</div>{{/if}}
     <div class="row-description">{{{item.details}}}</div>

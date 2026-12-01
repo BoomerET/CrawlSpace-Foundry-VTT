@@ -59,13 +59,17 @@
   {{/if}}
 
   {{#if (eq type "consumable")}}
+    {{!-- Three to a row: what it is, what it restores, the spell a scroll casts. --}}
     <label>{{localize "CRAWLSPACE.Item.Skill"}}<input name="system.skill" value="{{systemSource.skill}}"></label>
     <label>{{localize "CRAWLSPACE.Item.ConsumableType"}}<input type="text" name="system.consumableType" value="{{systemSource.consumableType}}"></label>
-    <label>{{localize "CRAWLSPACE.Item.Healing"}}<input type="text" name="system.healing.formula" value="{{systemSource.healing.formula}}"></label>
+    <label>{{localize "CRAWLSPACE.Craft.RarityLabel"}}<select name="system.rarity">{{selectOptions rarityChoices selected=systemSource.rarity localize=true}}</select></label>
     <label class="check"><input type="checkbox" name="system.healing.slots" {{checked systemSource.healing.slots}}> {{localize "CRAWLSPACE.Item.HealSlots"}}</label>
+    <label>{{localize "CRAWLSPACE.Item.Healing"}}<input type="text" name="system.healing.formula" value="{{systemSource.healing.formula}}"></label>
     <label>{{localize "CRAWLSPACE.Item.ManaRestore"}}<input type="text" name="system.manaRestore" value="{{systemSource.manaRestore}}"></label>
-    <label data-tooltip="{{localize 'CRAWLSPACE.Scroll.SpellHint'}}">{{localize "CRAWLSPACE.Scroll.Spell"}}<input type="text" name="system.spell.name" value="{{systemSource.spell.name}}"></label>
+    <label class="scroll-spell" data-tooltip="{{localize 'CRAWLSPACE.Scroll.SpellHint'}}">{{localize "CRAWLSPACE.Scroll.Spell"}}<input type="text" name="system.spell.name" value="{{systemSource.spell.name}}" list="spell-names-{{item.id}}" placeholder="{{localize 'CRAWLSPACE.Scroll.SpellPlaceholder'}}" data-spell-drop></label>
+    <datalist id="spell-names-{{item.id}}">{{#each spellSuggestions}}<option value="{{this}}"></option>{{/each}}</datalist>
     <label>{{localize "CRAWLSPACE.Scroll.Rank"}}<input type="number" name="system.spell.rank" value="{{systemSource.spell.rank}}" min="1"></label>
+    <label></label>
   {{/if}}
 
   {{#if (eq type "ammunition")}}
@@ -238,7 +242,7 @@
     </fieldset>
   {{/if}}
   {{#if isPhysical}}
-    <label>{{localize "CRAWLSPACE.Craft.RarityLabel"}}<select name="system.rarity">{{selectOptions rarityChoices selected=systemSource.rarity localize=true}}</select></label>
+    {{#unless (eq type "consumable")}}<label>{{localize "CRAWLSPACE.Craft.RarityLabel"}}<select name="system.rarity">{{selectOptions rarityChoices selected=systemSource.rarity localize=true}}</select></label>{{/unless}}
     <label class="wide" data-tooltip="{{localize 'CRAWLSPACE.Craft.TagsHint'}}">{{localize "CRAWLSPACE.Item.Tags"}}<input type="text" name="physicalTags" value="{{physicalTags}}"></label>
   {{/if}}
   {{#if hasBenefits}}
@@ -283,7 +287,7 @@
     <div class="cast-option-row">
       <input type="text" name="system.abilities.{{ability.index}}.name" value="{{ability.name}}" placeholder="{{localize 'CRAWLSPACE.GearAbility.Name'}}" aria-label="{{localize 'CRAWLSPACE.GearAbility.Name'}}">
       <label>{{localize "CRAWLSPACE.GearAbility.Kind"}}<select name="system.abilities.{{ability.index}}.kind">{{selectOptions @root.abilityKindChoices selected=ability.kind localize=true}}</select></label>
-      <label data-tooltip="{{localize 'CRAWLSPACE.GearAbility.CooldownHint'}}">{{localize "CRAWLSPACE.GearAbility.Cooldown"}}<input type="text" name="system.abilities.{{ability.index}}.cooldown" value="{{ability.cooldown}}" placeholder="{{localize 'CRAWLSPACE.GearAbility.CooldownPlaceholder'}}"></label>
+      <label data-tooltip="{{localize 'CRAWLSPACE.GearAbility.CooldownHint'}}">{{localize "CRAWLSPACE.GearAbility.Cooldown"}}<span class="time-input"><input type="text" name="system.abilities.{{ability.index}}.cooldown" value="{{ability.cooldown}}" placeholder="{{localize 'CRAWLSPACE.GearAbility.CooldownPlaceholder'}}" aria-label="{{localize 'CRAWLSPACE.GearAbility.Cooldown'}}"><a class="time-picker" data-time-picker="cooldown" data-tooltip="{{localize 'CRAWLSPACE.Time.PickDuration'}}"><i class="fa-solid fa-clock"></i></a></span></label>
       <button type="button" class="icon" data-action="deleteBuildRow" data-list="abilities" data-index="{{ability.index}}" data-tooltip="{{localize 'CRAWLSPACE.GearAbility.Remove'}}" aria-label="{{localize 'CRAWLSPACE.GearAbility.Remove'}}"><i class="fa-solid fa-trash"></i></button>
       <label class="cast-option-wide" data-tooltip="{{localize 'CRAWLSPACE.GearAbility.EffectHint'}}">{{localize "CRAWLSPACE.GearAbility.Effect"}}<select name="system.abilities.{{ability.index}}.effectId">{{selectOptions @root.abilityEffectChoices selected=ability.effectId localize=true}}</select></label>
       <label class="cast-option-wide">{{localize "CRAWLSPACE.GearAbility.Target"}}<select name="system.abilities.{{ability.index}}.target">{{selectOptions @root.abilityTargetChoices selected=ability.target localize=true}}</select></label>

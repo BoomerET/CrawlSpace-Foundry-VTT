@@ -78,6 +78,7 @@ import { registerHotlistUpkeep } from './rules/hotlist-upkeep'
 import { registerHomebrewSetting } from './settings/homebrew'
 import { registerSettingsLayout } from './settings/layout'
 import { registerHandRules } from './rules/hands-upkeep'
+import { registerScrollPicker } from './actors/scrolls'
 import { registerFlavorTooltip } from './canvas/flavor-tooltip'
 import { registerMinimap } from './canvas/minimap'
 import { readImportFile } from './import/account-import'
@@ -297,6 +298,7 @@ Hooks.once('init', () => {
   registerRewardTables()
   registerHotlistUpkeep()
   registerHandRules()
+  registerScrollPicker()
   registerFlavorTooltip()
   registerMinimap()
   registerJournals()
@@ -481,6 +483,7 @@ function registerHandlebarsHelpers() {
     const number = Number(value) || 0
     return number >= 0 ? `+${number}` : `${number}`
   })
+  Handlebars.registerHelper('crawlSub', (a: unknown, b: unknown) => (Number(a) || 0) - (Number(b) || 0))
   Handlebars.registerHelper('crawlEq', (a: unknown, b: unknown) => a === b)
   Handlebars.registerHelper('crawlJoin', (value: unknown, separator: unknown) =>
     Array.isArray(value) || value instanceof Set ? [...(value as any)].join(typeof separator === 'string' ? separator : ', ') : '',

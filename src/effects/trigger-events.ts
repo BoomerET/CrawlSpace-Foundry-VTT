@@ -35,6 +35,8 @@ export const TRIGGERS = [
   'healed',
   'dying',
   'cleanUp',
+  // You used the item the rule is on (a gear ability, a consumable, an item's Use).
+  'onUse',
   // Your attack or damage dropped a foe to 0 health.
   'kill',
 ] as const
@@ -53,7 +55,7 @@ export type TriggerOptions = { limit?: string; uses?: number; with?: string }
 export const TRIGGER_GROUPS: { id: string; triggers: TriggerEvent[] }[] = [
   { id: 'roll', triggers: ['rollCritSuccess', 'rollAmazing', 'rollSuccess', 'rollAnySuccess', 'rollFail', 'rollMajorFail', 'rollCritFail', 'rollAnyFail'] },
   { id: 'defense', triggers: ['targeted', 'hitAny', 'hit', 'hitAmazing', 'hitCrit', 'missAny', 'miss', 'missMajor', 'missCrit'] },
-  { id: 'other', triggers: ['kill', 'damaged', 'healed', 'dying', 'cleanUp'] },
+  { id: 'other', triggers: ['onUse', 'kill', 'damaged', 'healed', 'dying', 'cleanUp'] },
 ]
 
 const SUCCESSES: AttackOutcome[] = ['Hit', 'Amazing hit', 'Critical hit']
@@ -133,6 +135,8 @@ export function matchTriggers(
     if (wanted.length && !wanted.some((name) => sources.includes(name))) return false
     // A sword's "on an Amazing Success" is about the sword's attacks, not every check its wielder makes.
     if (entry.when.startsWith('roll') && ROLLING_ITEMS.includes(entry.itemType)) return sources.includes(entry.itemName.trim().toLowerCase())
+    // An item's "On use" rule is about using that item, not anything else its owner uses.
+    if (entry.when === 'onUse' && entry.itemName) return sources.includes(entry.itemName.trim().toLowerCase())
     return true
   })
 }

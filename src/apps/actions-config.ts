@@ -74,7 +74,12 @@ export async function runAction(actor: any, action: any, options: { fast?: boole
     }
   }
   const skill = action.skillId ? actor.items.get(action.skillId) : null
-  if (skill) return rollCheck(actor, { label: `${action.name} (${skill.name})`, kind: 'check', modifiers: skill.checkModifiers(), sources: [skill.name], fast: options.fast })
+  if (skill) {
+    // A skill rolled through an action counts toward its advancement, as a check with it does.
+    const result = await rollCheck(actor, { label: `${action.name} (${skill.name})`, kind: 'check', modifiers: skill.checkModifiers(), sources: [skill.name], fast: options.fast })
+    if (result) await markForAdvancement([skill])
+    return result
+  }
   if (action.formula) {
     const roll = await Roll.create(action.formula, actor.getRollData()).evaluate()
     return roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor }), flavor: action.name })

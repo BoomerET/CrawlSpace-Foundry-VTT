@@ -538,6 +538,9 @@ function namedItems(types: string[]) {
   return found
 }
 
+/** Every spell's name in the world and the Item compendia, sorted (a scroll's Casts spell list). */
+export const spellNames = () => [...namedItems(['spell']).keys()].sort((a, b) => a.localeCompare(b))
+
 /** The world or compendium item a named field points at, if there is one. */
 function linkedUuid(name: string, types: string[]) {
   const key = name.trim().toLowerCase()
