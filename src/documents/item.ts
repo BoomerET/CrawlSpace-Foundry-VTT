@@ -232,9 +232,13 @@ export class CrawlItem extends Item {
       await rollDamage(actor, { formula: system.healing.formula, types: [] }, { label: `${this.name}: ${game.i18n.localize('CRAWLSPACE.Damage.Healing')}`, img: this.img, healing: true, targets: [actor.uuid] })
     if (system.damage?.formula) await rollDamage(actor, { ...system.damage, types: system.damage.types }, { label: this.name })
     // Conditions the item gives when used (a potion's Good Mana Refill) go on the user, timed by core durations.
-    // Their Reduce Condition rules act now (an Antidote); one that only reduces isn't put on the user.
+    // Reduce Condition rules act now (an Antidote), whether or not their effect applies to the owner; a
+    // condition that only reduces isn't put on the user.
     const conditions: any[] = []
-    for (const effect of this.effects.filter((effect: any) => !effect.transfer)) if (!(await runReductions(effect, actor))) conditions.push(effect)
+    for (const effect of this.effects) {
+      const onlyReduces = await runReductions(effect, actor)
+      if (!effect.transfer && !onlyReduces) conditions.push(effect)
+    }
     if (conditions.length)
       await actor.createEmbeddedDocuments(
         'ActiveEffect',
