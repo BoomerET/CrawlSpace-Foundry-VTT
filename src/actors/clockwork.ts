@@ -124,19 +124,41 @@ function detonate(copies: any[]): boolean {
   return true
 }
 
-async function removeCopies(effect: any) {
-  const copies = copiesFor(effect.uuid)
-  if (!copies.length) return
-  if (detonate(copies)) await new Promise((resolve) => setTimeout(resolve, DETONATION_MS))
-  for (const combat of game.combats.contents) {
-    const ids = combat.combatants.filter((entry: any) => copies.some((copy: any) => copy.id === entry.tokenId)).map((entry: any) => entry.id)
-    if (ids.length) await combat.deleteEmbeddedDocuments('Combatant', ids)
+/** Copies on their way out (exploding), so a copy dropping to 0 as the spell ends isn't removed twice. */
+const leaving = new Set<string>()
+
+/** Blow these copies up and take them off the board and out of any fight. Returns those it removed. */
+async function explodeCopies(copies: any[]) {
+  copies = copies.filter((copy) => !leaving.has(copy.uuid))
+  if (!copies.length) return []
+  for (const copy of copies) leaving.add(copy.uuid)
+  try {
+    if (detonate(copies)) await new Promise((resolve) => setTimeout(resolve, DETONATION_MS))
+    for (const combat of game.combats.contents) {
+      const ids = combat.combatants.filter((entry: any) => copies.some((copy: any) => copy.id === entry.tokenId)).map((entry: any) => entry.id)
+      if (ids.length) await combat.deleteEmbeddedDocuments('Combatant', ids)
+    }
+    const byScene = new Map<any, string[]>()
+    for (const copy of copies) byScene.set(copy.parent, [...(byScene.get(copy.parent) ?? []), copy.id])
+    for (const [scene, ids] of byScene) await scene.deleteEmbeddedDocuments('Token', ids.filter((id) => scene.tokens.has(id)))
+  } finally {
+    for (const copy of copies) leaving.delete(copy.uuid)
   }
-  const byScene = new Map<any, string[]>()
-  for (const copy of copies) byScene.set(copy.parent, [...(byScene.get(copy.parent) ?? []), copy.id])
-  for (const [scene, ids] of byScene) await scene.deleteEmbeddedDocuments('Token', ids)
+  return copies
+}
+
+/** The condition ended: every copy it made explodes. */
+async function removeCopies(effect: any) {
+  const removed = await explodeCopies(copiesFor(effect.uuid))
   const actor = effect.parent
-  if (actor) await card(actor, game.i18n.format('CRAWLSPACE.Clockwork.Ended', { name: foundry.utils.escapeHTML(actor.name) }))
+  if (removed.length && actor) await card(actor, game.i18n.format('CRAWLSPACE.Clockwork.Ended', { name: foundry.utils.escapeHTML(actor.name) }))
+}
+
+/** A copy at 0 Health loses the condition: it alone explodes; the original and the other copy carry on. */
+async function copyDown(token: any) {
+  const [removed] = await explodeCopies([token])
+  const original = fromUuidSync(token.flags?.crawlspace?.clockwork?.actorUuid ?? '') ?? token.actor
+  if (removed && original) await card(original, game.i18n.format('CRAWLSPACE.Clockwork.CopyDown', { name: foundry.utils.escapeHTML(token.name) }))
 }
 
 const ended = (effect: any) => effect.disabled || effect.duration?.expired
@@ -152,6 +174,11 @@ export function registerClockwork() {
   Hooks.on('updateActiveEffect', (effect: any) => {
     if (!game.user.isActiveGM || !clockworkCopies(effect) || !ended(effect)) return
     removeCopies(effect).catch((error: any) => console.error('CrawlSpace | Clockwork Triplicate', error))
+  })
+  Hooks.on('updateActor', (actor: any, changes: any) => {
+    if (!game.user.isActiveGM || !actor.isToken || !isCopy(actor.token) || changes.system?.slotsLost === undefined) return
+    if (Number(actor.system?.health?.value) > 0) return
+    copyDown(actor.token).catch((error: any) => console.error('CrawlSpace | Clockwork Triplicate', error))
   })
   Hooks.on('deleteActiveEffect', (effect: any) => {
     if (!game.user.isActiveGM || !clockworkCopies(effect)) return

@@ -341,7 +341,8 @@ function sortPetPack() {
 export function registerPets() {
   sortPetPack()
   Hooks.on('updateActor', async (actor: any, changes: any) => {
-    if (!game.user.isActiveGM) return
+    // A Clockwork Triplicate copy at 0 explodes instead (clockwork.ts).
+    if (!game.user.isActiveGM || actor.token?.flags?.crawlspace?.clockwork?.copy) return
     if (actor.type === 'companion' && actor.system.kind === 'pet' && foundry.utils.hasProperty(changes, 'system.slotsLost') && actor.system.health.value <= 0 && hasRegeneration(actor))
       await card(actor, `<p>${t('DiedRegeneration', { name: esc(actor.name) })}</p><button type="button" data-crawl-action="pet-regenerate" data-actor-uuid="${esc(actor.uuid)}">${esc(t('Regenerate'))}</button>`)
   })

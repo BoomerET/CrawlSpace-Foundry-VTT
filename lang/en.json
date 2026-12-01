@@ -3081,7 +3081,8 @@
       "NoToken": "{name} has no token on this scene to split.",
       "CopyName": "{name} (Clockwork {number})",
       "Split": "{name} splits into three ({count} copies) for {minutes} minutes. Each copy needs its own command.",
-      "Ended": "Clockwork Triplicate ends: {name}'s clockwork copies explode."
+      "Ended": "Clockwork Triplicate ends: {name}'s clockwork copies explode.",
+      "CopyDown": "{name} is out of Health: it loses Clockwork Triplicate and explodes."
     },
     "Riding": {
       "Keybind": "Mount or dismount",
