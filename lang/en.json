@@ -416,6 +416,7 @@
       "CastAs": "{label} ({mana} Mana)"
     },
     "Achievement": {
+      "Reward": "Reward",
       "Rewards": "Linked rewards",
       "RewardsHint": "Drop items or loot boxes here (or on Reward or Contains) to link them. A crawler who receives this achievement receives them too.",
       "WrongReward": "Only items and loot boxes can be an achievement's reward.",

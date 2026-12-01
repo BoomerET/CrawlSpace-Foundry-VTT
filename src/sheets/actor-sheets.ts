@@ -817,6 +817,12 @@ export class CrawlerSheet extends CrawlActorSheet {
         base.badgeClass = 'detriment'
         base.badgeHint = t('Build.Detriment')
       }
+      // An achievement shows its reward under its name: the Reward text, then the items it gives.
+      if (item.type === 'achievement') {
+        const text = String(item.system.reward ?? '').trim()
+        const links = (item.system.rewards ?? []).map((reward: any) => ({ name: reward.name, img: reward.img, uuid: reward.uuid, times: Number(reward.quantity) > 1 ? ` ×${Number(reward.quantity)}` : '' }))
+        if (text || links.length) base.reward = { text, links }
+      }
       base.children = children
       return base
     }

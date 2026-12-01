@@ -3941,6 +3941,11 @@
   .crawlspace .feature-badge { text-align: center; font-weight: 700; font-size: 13px; color: var(--hud-cyan); }
   .crawlspace .feature-badge.detriment { color: #ff8a80; font-size: 16px; }
   .crawlspace .feature-row .row-details { padding-left: 80px; }
+  /* An achievement's reward, always shown under its name. */
+  .crawlspace .feature-reward { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 8px 5px 80px; font-size: 12px; }
+  .crawlspace .feature-reward-label { color: var(--hud-cyan); font-weight: 700; }
+  .crawlspace .feature-reward-link { display: inline-flex; align-items: center; gap: 4px; }
+  .crawlspace .feature-reward-link img { width: 16px; height: 16px; border: 0; }
   .crawlspace .feature-empty { padding: 4px 8px; color: var(--crawl-muted); }
   /* Granted abilities hang off their race or class on a dotted line. */
   .crawlspace .feature-children { gap: 0; padding-bottom: 4px; }

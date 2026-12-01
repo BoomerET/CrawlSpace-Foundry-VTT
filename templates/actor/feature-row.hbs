@@ -10,6 +10,13 @@
       {{#if @root.editable}}<a data-action="deleteItem" data-tooltip="{{localize 'CRAWLSPACE.Item.Delete'}}"><i class="fa-solid fa-trash"></i></a>{{/if}}
     </span>
   </div>
+  {{#if item.reward}}
+  <div class="feature-reward">
+    <span class="feature-reward-label"><i class="fa-solid fa-gift"></i> {{localize "CRAWLSPACE.Achievement.Reward"}}:</span>
+    {{#if item.reward.text}}<span>{{item.reward.text}}</span>{{/if}}
+    {{#each item.reward.links}}<a class="feature-reward-link content-link" data-link data-uuid="{{uuid}}"><img src="{{img}}" alt="">{{name}}{{times}}</a>{{/each}}
+  </div>
+  {{/if}}
   <div class="row-details">
     {{#if item.tags.length}}<div class="pf-tags">{{#each item.tags}}<span class="pf-tag">{{this}}</span>{{/each}}</div>{{/if}}
     <div class="row-description">{{{item.details}}}</div>
