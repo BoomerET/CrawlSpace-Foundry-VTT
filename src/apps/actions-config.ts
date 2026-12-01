@@ -8,6 +8,7 @@ import { penaltyModifiers, rollCheck } from '../dice/rolls'
 import { markForAdvancement } from '../documents/item'
 import { STATS, STAT_KEYS } from '../config'
 import { scrollSpellItem } from '../actors/scrolls'
+import { gearActionRows, useGearAbility } from '../actors/gear-abilities'
 
 const { HandlebarsApplicationMixin, ApplicationV2, DialogV2 } = foundry.applications.api
 const TextEditor = () => foundry.applications.ux.TextEditor.implementation
@@ -39,10 +40,10 @@ export async function addActionRow(actor: any, item: any, kind: 'action' | 'inte
   return actor.update({ 'system.sheetActions': [...(actor._source.system.sheetActions ?? []), row] })
 }
 
-/** Saved rows of one kind, plus the ones the hotlist adds (its non-attack spells). */
+/** Saved rows of one kind, plus the ones the hotlist adds (its non-attack spells) and the equipped gear's abilities. */
 export function actionRowsOf(actor: any) {
   const saved = (actor.system.sheetActions ?? []).map((action: any, index: number) => ({ ...action, kind: action.kind || 'action', index, auto: false }))
-  const auto = hotlistActions([...actor.items], hotlistOf(actor), (item) => scrollSpellItem(actor, item)).map((row) => ({ ...row, index: -1 }))
+  const auto = [...hotlistActions([...actor.items], hotlistOf(actor), (item) => scrollSpellItem(actor, item)), ...gearActionRows(actor)].map((row: any) => ({ ...row, index: -1 }))
   return orderRows([...saved, ...auto], actor.flags?.crawlspace?.rowOrder?.actions)
 }
 
@@ -50,6 +51,7 @@ const isHealing = (item: any) => !!(String(item.system?.healing?.formula ?? '').
 
 /** Use an action: its item, its behavior (check, Evade, hotlist item, move), its skill, its formula, or post it. */
 export async function runAction(actor: any, action: any, options: { fast?: boolean } = {}) {
+  if (action.gear) return useGearAbility(actor, action.gear)
   const source = action.sourceId ? actor.items.get(action.sourceId) : null
   if (source) return source.use({ fast: options.fast })
   switch (action.behavior) {

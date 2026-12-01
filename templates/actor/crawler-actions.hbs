@@ -87,7 +87,7 @@
       <li class="crawl-row draggable {{#if action.expanded}}expanded{{/if}}" data-action-row="{{action.id}}" {{#unless action.auto}}data-action-index="{{action.index}}"{{/unless}} data-expand-key="{{action.expandKey}}">
         <div class="row-main">
           <img class="row-img" src="{{action.img}}" alt="" data-action="useAction" data-tooltip="{{localize 'CRAWLSPACE.Item.Use'}}">
-          <a class="row-name" data-action="toggleExpand">{{action.name}}{{#if action.sourceName}} <small>({{action.sourceName}})</small>{{/if}}{{#if action.auto}} <small class="row-auto">{{localize "CRAWLSPACE.Actions.FromHotlist"}}</small>{{/if}}</a>
+          <a class="row-name" data-action="toggleExpand">{{action.name}}{{#if action.sourceName}} <small>({{action.sourceName}})</small>{{/if}}{{#if action.cooldown}} <small class="action-cooldown {{#if action.cooldown.running}}running{{/if}}"><i class="fa-solid fa-hourglass-half"></i> <span {{#if action.cooldown.effectId}}data-cooldown-id="{{action.cooldown.effectId}}"{{/if}}>{{action.cooldown.text}}</span></small>{{/if}}{{#if (and action.auto (not action.gear))}} <small class="row-auto">{{localize "CRAWLSPACE.Actions.FromHotlist"}}</small>{{/if}}</a>
           <span class="col">{{action.formula}}</span>
           <span class="row-controls">
             <a data-action="actionToChat" data-tooltip="{{localize 'CRAWLSPACE.Item.ToChat'}}"><i class="fa-solid fa-comment"></i></a>

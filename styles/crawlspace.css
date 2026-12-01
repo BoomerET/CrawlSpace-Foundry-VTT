@@ -3941,6 +3941,8 @@
   .crawlspace .feature-badge { text-align: center; font-weight: 700; font-size: 13px; color: var(--hud-cyan); }
   .crawlspace .feature-badge.detriment { color: #ff8a80; font-size: 16px; }
   .crawlspace .feature-row .row-details { padding-left: 80px; }
+  .crawlspace .action-cooldown { color: var(--crawl-muted); }
+  .crawlspace .action-cooldown.running { color: #ffb74d; }
   /* An achievement's reward, always shown under its name. */
   .crawlspace .feature-reward { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 8px 5px 80px; font-size: 12px; }
   .crawlspace .feature-reward-label { color: var(--hud-cyan); font-weight: 700; }

@@ -21,6 +21,7 @@ import { pendingStatPoints } from '../rules/upkeep'
 import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, resolveAttack, rowAmmunition, UNARMED_ID, unarmedRow } from '../actors/attacks'
 import { compatibleAmmo } from '../rules/ammunition'
 import { castInherent, inherentSpellRows } from '../actors/inherent'
+import { gearCooldownState } from '../actors/gear-abilities'
 import { CrawlRowConfig, type RowKind } from '../apps/row-config'
 import { fillActorDamage } from '../import/fill-damage'
 import { PaperDollApp } from '../apps/paper-doll-app'
@@ -785,7 +786,8 @@ export class CrawlerSheet extends CrawlActorSheet {
         return {
           ...action,
           img: action.img || source?.img || 'icons/svg/clockwork.svg',
-          sourceName: source && source.name !== action.name ? source.name : '',
+          sourceName: action.sourceName || (source && source.name !== action.name ? source.name : ''),
+          cooldown: action.gear ? gearCooldownState(actor, action.gear) : null,
           expanded: this.expanded.has(key),
           expandKey: key,
           notesHtml: await this.enrich(action.notes || source?.system?.description || ''),

@@ -415,6 +415,26 @@
       "CastInherent": "Cast (no mana)",
       "CastAs": "{label} ({mana} Mana)"
     },
+    "GearAbility": {
+      "Title": "On-use abilities",
+      "Hint": "Abilities this item gives while it is equipped, such as a jacket that turns its wearer invisible once per floor. Each is listed in the Actions or Interrupt Actions table with its cooldown.",
+      "Add": "Add ability",
+      "Remove": "Remove ability",
+      "Name": "Ability name",
+      "Kind": "Table",
+      "Both": "Both",
+      "Cooldown": "Cooldown",
+      "CooldownPlaceholder": "1 hour · Once per floor",
+      "CooldownHint": "A time (10 minutes, 1 hour, 1 day) or once per floor, combat, long rest or safe room. Blank: no cooldown.",
+      "Effect": "Applies effect",
+      "EffectHint": "One of this item's effects (Rules tab) to put on the user or their targets when the ability is used. Its rules work as usual: Reduce Condition cures, for example.",
+      "NoEffect": "None (just post it)",
+      "Target": "Applies to",
+      "Self": "The user",
+      "Targets": "The user's targets",
+      "Description": "What it does",
+      "Used": "Used"
+    },
     "Scroll": {
       "Spell": "Casts spell",
       "SpellHint": "A scroll: using this item casts the spell named here at the Rank below, free of Mana, and uses one up. On the hotlist, an attack spell joins the Attacks table and any other spell the Actions table.",

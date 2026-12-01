@@ -33,7 +33,7 @@ const hasHistory = (item: any) => PHYSICAL.includes(item.type) && valuePerk(item
 const hasCrafting = (item: any) => game.user.isGM && PHYSICAL.includes(item.type)
 
 /** Array fields edited row by row on the sheet; the form sends them as index-keyed objects. */
-const ROW_LISTS = ['benefits', 'detriments', 'skillBonuses', 'spellBonuses', 'skillDetriments', 'statSkillDetriments', 'skills', 'castOptions']
+const ROW_LISTS = ['benefits', 'detriments', 'skillBonuses', 'spellBonuses', 'skillDetriments', 'statSkillDetriments', 'skills', 'castOptions', 'abilities']
 
 /** A new row for each build list. */
 const NEW_ROWS: Record<string, () => Record<string, unknown>> = {
@@ -42,6 +42,7 @@ const NEW_ROWS: Record<string, () => Record<string, unknown>> = {
   skillDetriments: () => ({ name: '', currentRank: null, penalty: 1 }),
   statSkillDetriments: () => ({ stat: 'str', penalty: 1 }),
   castOptions: () => ({ label: '', mana: '', minRank: 0, damage: '', types: [], healing: '', details: '' }),
+  abilities: () => ({ id: foundry.utils.randomID(), name: '', kind: 'action', cooldown: '', effectId: '', target: 'self', description: '' }),
 }
 
 const isBuild = (item: any) => item.type === 'race' || item.type === 'class'
@@ -203,6 +204,10 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         trigger: item._source.system.damageEffect?.condition?.[key] ?? '',
       })),
       castOptions: item.type === 'spell' ? (item._source.system.castOptions ?? []).map((option: any, index: number) => ({ ...option, index })) : [],
+      gearAbilities: ['weapon', 'equipment'].includes(item.type) ? (item._source.system.abilities ?? []).map((ability: any, index: number) => ({ ...ability, index })) : null,
+      abilityKindChoices: { action: 'CRAWLSPACE.Actions.action', interrupt: 'CRAWLSPACE.Actions.interrupt', both: 'CRAWLSPACE.GearAbility.Both' },
+      abilityTargetChoices: { self: 'CRAWLSPACE.GearAbility.Self', targets: 'CRAWLSPACE.GearAbility.Targets' },
+      abilityEffectChoices: Object.fromEntries([['', 'CRAWLSPACE.GearAbility.NoEffect'], ...item.effects.map((effect: any) => [effect.id, effect.name])]),
       damageTypeChoices: Object.fromEntries(DAMAGE_TYPES.map((type) => [type, type])),
       statChoicesLower: Object.fromEntries(Object.values(STATS).map((stat) => [stat.code.toLowerCase(), stat.label])),
       originChoices: { Earth: 'CRAWLSPACE.Build.Earth', Alien: 'CRAWLSPACE.Build.Alien' },

@@ -274,6 +274,24 @@
   </fieldset>
   {{/if}}
 
+  {{#if gearAbilities}}
+  <fieldset class="cast-options gear-abilities">
+    <legend data-tooltip="{{localize 'CRAWLSPACE.GearAbility.Hint'}}">{{localize "CRAWLSPACE.GearAbility.Title"}}</legend>
+    {{#each gearAbilities as |ability|}}
+    <div class="cast-option-row">
+      <input type="text" name="system.abilities.{{ability.index}}.name" value="{{ability.name}}" placeholder="{{localize 'CRAWLSPACE.GearAbility.Name'}}" aria-label="{{localize 'CRAWLSPACE.GearAbility.Name'}}">
+      <label>{{localize "CRAWLSPACE.GearAbility.Kind"}}<select name="system.abilities.{{ability.index}}.kind">{{selectOptions @root.abilityKindChoices selected=ability.kind localize=true}}</select></label>
+      <label data-tooltip="{{localize 'CRAWLSPACE.GearAbility.CooldownHint'}}">{{localize "CRAWLSPACE.GearAbility.Cooldown"}}<input type="text" name="system.abilities.{{ability.index}}.cooldown" value="{{ability.cooldown}}" placeholder="{{localize 'CRAWLSPACE.GearAbility.CooldownPlaceholder'}}"></label>
+      <button type="button" class="icon" data-action="deleteBuildRow" data-list="abilities" data-index="{{ability.index}}" data-tooltip="{{localize 'CRAWLSPACE.GearAbility.Remove'}}" aria-label="{{localize 'CRAWLSPACE.GearAbility.Remove'}}"><i class="fa-solid fa-trash"></i></button>
+      <label class="cast-option-wide" data-tooltip="{{localize 'CRAWLSPACE.GearAbility.EffectHint'}}">{{localize "CRAWLSPACE.GearAbility.Effect"}}<select name="system.abilities.{{ability.index}}.effectId">{{selectOptions @root.abilityEffectChoices selected=ability.effectId localize=true}}</select></label>
+      <label class="cast-option-wide">{{localize "CRAWLSPACE.GearAbility.Target"}}<select name="system.abilities.{{ability.index}}.target">{{selectOptions @root.abilityTargetChoices selected=ability.target localize=true}}</select></label>
+      <textarea class="cast-option-full" name="system.abilities.{{ability.index}}.description" placeholder="{{localize 'CRAWLSPACE.GearAbility.Description'}}" rows="2">{{ability.description}}</textarea>
+    </div>
+    {{/each}}
+    <button type="button" data-action="addBuildRow" data-list="abilities"><i class="fa-solid fa-plus"></i> {{localize "CRAWLSPACE.GearAbility.Add"}}</button>
+  </fieldset>
+  {{/if}}
+
   {{#if (eq type "spell")}}
   <fieldset class="cast-options">
     <legend data-tooltip="{{localize 'CRAWLSPACE.CastOption.Hint'}}">{{localize "CRAWLSPACE.CastOption.Title"}}</legend>

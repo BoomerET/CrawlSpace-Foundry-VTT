@@ -275,6 +275,26 @@ const physical = () => {
   }
 }
 
+/**
+ * On-use abilities of a weapon or equipment (actors/gear-abilities.ts): while it is equipped, each is listed in the
+ * Actions or Interrupt Actions table, with its cooldown. Using one posts it and can put one of the item's effects
+ * on the user or their targets.
+ */
+const gearAbilities = () => {
+  const fields = f()
+  return new fields.ArrayField(
+    new fields.SchemaField({
+      id: text(),
+      name: text(),
+      kind: new fields.StringField({ required: true, initial: 'action', choices: ['action', 'interrupt', 'both'] }),
+      cooldown: text(),
+      effectId: text(),
+      target: new fields.StringField({ required: true, initial: 'self', choices: ['self', 'targets'] }),
+      description: text(),
+    }),
+  )
+}
+
 export class WeaponData extends foundry.abstract.TypeDataModel {
   [key: string]: any
   static defineSchema() {
@@ -294,6 +314,7 @@ export class WeaponData extends foundry.abstract.TypeDataModel {
       loadedAmmo: text(),
       damage: damageSchema(),
       armorDr: integer(0),
+      abilities: gearAbilities(),
     }
   }
 }
@@ -311,6 +332,7 @@ export class EquipmentData extends foundry.abstract.TypeDataModel {
       hand: new fields.StringField({ required: true, blank: true, initial: '', choices: ['', 'main', 'off'] }),
       /** DR a shield has lost to failed Shield Blocks; Repair restores it. */
       drLost: integer(0, { min: 0 }),
+      abilities: gearAbilities(),
     }
   }
 }
