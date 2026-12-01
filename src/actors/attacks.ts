@@ -14,6 +14,7 @@ import { penaltyModifiers, rollAttack, rollDamage, type AttackSource, type Modif
 import { resolveFormulaTokens } from '../rules/core'
 import { damageBonuses, piercesArmor, type DamageKind } from '../effects/specials'
 import { scrollSpell, scrollSpellItem } from './scrolls'
+import { handItem, heldItems, planEquip } from '../rules/hands'
 import { automaticAttackItems, healthPercent, isRangedAttackText, joinFormula, linkedDamageEffects, spaceDataMinus, usableAlone } from '../rules/damage-effects'
 
 export type AttackRow = {
@@ -100,7 +101,8 @@ export function attackRows(actor: any): AttackRow[] {
     const source = row.sourceId ? actor.items.get(row.sourceId) : null
     if (!source) return true
     if (source.system?.broken) return false
-    if (source.type === 'weapon') return !!source.system.equipped
+    // A hotlisted weapon can be swapped in as part of its attack.
+    if (source.type === 'weapon') return !!source.system.equipped || !!hotlisted?.has(source.id)
     if (source.type === 'skill') return usableAlone(source)
     if (source.type === 'spell' && hotlisted) return hotlisted.has(source.id)
     return true
@@ -278,11 +280,56 @@ export function displayFormula(actor: any, formula: string) {
   }
 }
 
+/**
+ * Swap a hotlisted, unequipped weapon in for an attack: it is equipped in the hand of the weapon it replaces (the
+ * main-hand one first), and what it puts away takes its hotlist slot. Returns how to undo it, or null when there
+ * was nothing to do.
+ */
+export async function swapInWeapon(actor: any, weapon: any) {
+  const slots: string[] = [...(actor._source.system.hotlist?.items ?? [])]
+  if (weapon?.type !== 'weapon' || weapon.system.equipped || !slots.includes(weapon.id)) return null
+  const held = heldItems([...actor.items])
+  const weapons = held.filter((entry) => actor.items.get(entry.id)?.type === 'weapon')
+  const partner = weapons.find((entry) => entry.hand === 'main') ?? weapons[0]
+  const plan = planEquip(held, handItem(weapon), partner?.hand)
+  const before = held.map((entry) => ({ _id: entry.id, 'system.equipped': true, 'system.hand': entry.hand }))
+  await actor.updateEmbeddedDocuments('Item', [
+    ...plan.unequip.map((id) => ({ _id: id, 'system.equipped': false })),
+    ...plan.move.map((entry) => ({ _id: entry.id, 'system.hand': entry.hand })),
+  ])
+  await weapon.update({ 'system.equipped': true, 'system.hand': plan.hand })
+  // The weapons put away go on the hotlist: the first in the swapped-in weapon's slot, the rest in empty slots.
+  const putAway = plan.unequip.filter((id) => actor.items.get(id)?.type === 'weapon' && !slots.includes(id))
+  const next = [...slots]
+  if (putAway.length) {
+    next[next.indexOf(weapon.id)] = putAway[0]
+    for (const id of putAway.slice(1)) {
+      const empty = next.indexOf('')
+      if (empty >= 0) next[empty] = id
+    }
+  }
+  if (putAway.length) await actor.update({ 'system.hotlist.items': next })
+  if (plan.unequip.length) ui.notifications.info(game.i18n.format('CRAWLSPACE.Hands.Swapped', { name: weapon.name, names: plan.unequip.map((id) => actor.items.get(id)?.name).filter(Boolean).join(', ') }))
+  return async () => {
+    await weapon.update({ 'system.equipped': false })
+    await actor.updateEmbeddedDocuments('Item', before)
+    await actor.update({ 'system.hotlist.items': slots })
+  }
+}
+
 export async function attackWithRow(actor: any, row: AttackRow, options: { fast?: boolean } = {}) {
   const source = actor.items.get(row.sourceId)
   if (source?.system?.broken) return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Warn.Broken', { name: source.name }))
   // A scroll casts its spell (which rolls this attack) and is used up.
   if (scrollSpell(source)) return source.use(options)
+  // A hotlisted weapon is swapped in for the one in hand as part of the attack; cancelling the roll swaps back.
+  const undoSwap = await swapInWeapon(actor, source)
+  const result = await attackWithSource(actor, row, source, options)
+  if (!result && undoSwap) await undoSwap()
+  return result
+}
+
+async function attackWithSource(actor: any, row: AttackRow, source: any, options: { fast?: boolean }) {
   // A spell with cast options open at its Rank asks which to use; casting it does that and rolls this same attack.
   if (source?.type === 'spell' && spellCastChoices(source).length > 1) return source.use(options)
   const skill = actor.items.get(row.skillId) ?? (['weapon', 'consumable'].includes(source?.type) ? source.weaponSkill() : null)

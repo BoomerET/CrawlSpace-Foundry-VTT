@@ -2466,6 +2466,7 @@
       "OpenHint": "Open the paper doll: drop gear on a slot to wear it"
     },
     "Hands": {
+      "Swapped": "{name} swapped in for {names}.",
       "PutAway": "{names} put away to free your hands for {name}.",
       "NotHeld": "Only weapons and shields go in a hand.",
       "HeldOnly": "Weapons and shields are held: drop them on a hand."

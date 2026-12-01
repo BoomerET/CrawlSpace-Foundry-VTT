@@ -45,14 +45,14 @@ export function usableAlone(item: { type: string; name: string; system: any }) {
 export function automaticAttackItems<T extends { id: string; type: string; name: string; system: any }>(
   items: T[],
   skillOf: (item: T) => { id: string } | null,
-  /** Hotlisted item ids: an attack spell needs to be on the hotlist (when given). */
+  /** Hotlisted item ids: an attack spell needs to be on the hotlist (when given); a hotlisted weapon attacks unequipped (swapped in). */
   hotlisted?: Set<string>,
   /** Whether a consumable is a scroll of an attack spell: it attacks while on the hotlist (actors/scrolls.ts). */
   scrollAttack?: (item: T) => boolean,
 ) {
   // Linked by name in its details, or to the skill its own name matches (weaponSkill: an "Axe" with the Axe skill).
   const weapons = items.filter(
-    (item) => item.type === 'weapon' && item.system.equipped && !item.system.broken && (String(item.system.skill ?? '').trim() || skillOf(item)),
+    (item) => item.type === 'weapon' && (item.system.equipped || !!hotlisted?.has(item.id)) && !item.system.broken && (String(item.system.skill ?? '').trim() || skillOf(item)),
   )
   const replaced = new Set(weapons.map((weapon) => skillOf(weapon)?.id).filter(Boolean))
   return items.filter((item) => {
