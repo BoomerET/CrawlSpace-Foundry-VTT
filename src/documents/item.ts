@@ -1,5 +1,5 @@
 import { CREATE_ITEM_CLASS } from '../apps/item-create'
-import { applyCastEffects } from '../effects/use-conditions'
+import { applyCastEffects, runReductions } from '../effects/use-conditions'
 import { openLootBoxes } from '../loot/boxes'
 import { recordUse } from '../actors/item-value'
 import { buildEffect, effectDuration, stableId } from '../import/convert'
@@ -156,7 +156,8 @@ export class CrawlItem extends Item {
     if (system.isAttack) {
       // The same attack the attacks table makes (its saved row, if any): modifiers, damage effect options, ranks.
       const saved = (this.actor.system.attacks ?? []).find((row: any) => row.sourceId === this.id)
-      const attack = resolveAttack(this.actor, saved ?? rowForItem(this))
+      // Passing the item itself lets an inherent spell's temporary copy (not in actor.items) be its own source.
+      const attack = resolveAttack(this.actor, saved ?? rowForItem(this), this)
       if (option && choice) {
         const changed = applyCastChange({ formula: attack.damage.formula, rankDice: attack.damage.rankDice }, option.damage, rank)
         attack.damage = { ...attack.damage, ...changed, types: option.types.length ? [...option.types] : attack.damage.types }
@@ -231,7 +232,9 @@ export class CrawlItem extends Item {
       await rollDamage(actor, { formula: system.healing.formula, types: [] }, { label: `${this.name}: ${game.i18n.localize('CRAWLSPACE.Damage.Healing')}`, img: this.img, healing: true, targets: [actor.uuid] })
     if (system.damage?.formula) await rollDamage(actor, { ...system.damage, types: system.damage.types }, { label: this.name })
     // Conditions the item gives when used (a potion's Good Mana Refill) go on the user, timed by core durations.
-    const conditions = this.effects.filter((effect: any) => !effect.transfer)
+    // Their Reduce Condition rules act now (an Antidote); one that only reduces isn't put on the user.
+    const conditions: any[] = []
+    for (const effect of this.effects.filter((effect: any) => !effect.transfer)) if (!(await runReductions(effect, actor))) conditions.push(effect)
     if (conditions.length)
       await actor.createEmbeddedDocuments(
         'ActiveEffect',
