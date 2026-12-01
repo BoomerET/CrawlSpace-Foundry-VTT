@@ -173,6 +173,15 @@ const SPLIT_SPECIALS: RuleType[] = [
     (d) => ({ condition: d.condition ?? '', stacks: d.stacks ?? 1, target: d.target === 'other' ? 'other' : 'self' }),
     (v) => ({ condition: String(v.condition ?? '').trim(), stacks: Math.max(1, Math.floor(num(v.stacks) || 1)), target: v.target === 'other' ? 'other' : 'self' }),
   ),
+  // The inverse of Apply Condition (an Antidote): take stacks off a condition, removing it at the last one; 0
+  // removes it outright. With a trigger it acts like Apply Condition; with none it acts when the effect is given
+  // (the item used, or the condition applied from a card), on whoever gets it, or Other: the one who gave it.
+  specialRule(
+    'reduceCondition',
+    [field('condition', 'condition', 'condition'), field('stacks', 'stacksOrAll', 'number'), field('target', 'appliesTo', 'applyTarget')],
+    (d) => ({ condition: d.condition ?? '', stacks: d.stacks ?? 1, target: d.target === 'other' ? 'other' : 'self' }),
+    (v) => ({ condition: String(v.condition ?? '').trim(), stacks: Math.max(0, Math.floor(num(v.stacks) || 0)), target: v.target === 'other' ? 'other' : 'self' }),
+  ),
   // Take on another race's or class's abilities for a while (rules/forms.ts): a Changeling's shapeshifting, a
   // Character Actor's class for the floor. The holder picks the form on the Abilities tab.
   specialRule(
@@ -223,7 +232,7 @@ const CATEGORIES: { id: string; rules: string[] }[] = [
   { id: 'damageResponse', rules: ['dr', 'resistance', 'vulnerability', 'immunity', 'conditionImmunity', 'magicDamageCap', 'areaDamageHalf'] },
   { id: 'health', rules: ['healthBonus', 'conditionShield', 'regenPerRound'] },
   { id: 'mana', rules: ['mana', 'manaPerRound'] },
-  { id: 'special', rules: ['applyCondition', 'rollCheck', 'reward', 'note', 'adoptForm', 'hotlist', 'extraActions', 'cleanupDamage', 'lightOrb', 'raiseMinion', 'clockworkCopies', 'custom'] },
+  { id: 'special', rules: ['applyCondition', 'reduceCondition', 'rollCheck', 'reward', 'note', 'adoptForm', 'hotlist', 'extraActions', 'cleanupDamage', 'lightOrb', 'raiseMinion', 'clockworkCopies', 'custom'] },
 ]
 
 export const RULE_TYPES: RuleType[] = [
@@ -406,6 +415,7 @@ function defaults(rule: RuleType): Values {
   }
   if (rule.id === 'special') values.special = 'damageBonus'
   if (rule.id === 'applyCondition') Object.assign(values, { condition: DEBUFFS[0]?.name ?? '', stacks: 1, target: 'other' })
+  if (rule.id === 'reduceCondition') Object.assign(values, { condition: DEBUFFS[0]?.name ?? '', stacks: 1, target: 'self' })
   if (rule.id === 'damageBonus') Object.assign(values, { target: 'Weapon', value: '1', pierce: 'no' })
   if (rule.id === 'rollCheck') Object.assign(values, { skill: '', atLeast: 'amazing', award: 'popularity', amount: '1' })
   if (rule.id === 'reward') Object.assign(values, { award: 'popularity', amount: '1' })

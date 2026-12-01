@@ -375,6 +375,9 @@ export class CrawlActor extends Actor {
     if (existing && definition.stackable)
       return existing.update({ 'system.stacks': (Number(existing.system.stacks) || 1) + stacks })
     if (existing) return existing
-    return this.toggleStatusEffect(statusId, { active: true })
+    const created: any = await this.toggleStatusEffect(statusId, { active: true })
+    // A new stackable debuff starts with all the stacks asked for (Apply Condition: Poisoned, 3 stacks).
+    if (definition.stackable && stacks > 1 && created?.update) await created.update({ 'system.stacks': stacks })
+    return created
   }
 }

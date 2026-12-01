@@ -1445,6 +1445,7 @@
         "cap": "Rank cap",
         "condition": "Condition",
         "stacks": "Stacks",
+        "stacksOrAll": "Stacks (0 = all)",
         "text": "Text",
         "when": "When",
         "timing": "Timing",
@@ -1500,6 +1501,7 @@
         "regenPerRound": "Health Regeneration",
         "rankCap": "Rank Cap",
         "applyCondition": "Apply Condition",
+        "reduceCondition": "Reduce Condition",
         "note": "Note",
         "rollCheck": "Roll Check for a Reward",
         "reward": "Reward"

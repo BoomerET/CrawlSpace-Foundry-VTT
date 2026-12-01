@@ -9,6 +9,8 @@ import { effectDuration } from '../import/convert'
 import { standardDebuffNamed } from '../rules/debuffs'
 import { conditionAction } from '../socket'
 import { areaButton } from './areas'
+import { CUSTOM_CHANGE_TYPES } from './mapping'
+import { reduceCondition } from './stacks'
 
 /** The Rank window of a rank-variant condition: its flags, else the "Ranks 5–9" line the importer wrote. */
 function rankWindow(effect: any): { min: number; max: number } | null {
@@ -80,8 +82,31 @@ export function conditionData(effect: any, options: { origin?: any } = {}) {
   return { ...data, transfer: true, disabled: false, origin: item?.documentName === 'Item' ? item.uuid : effect.origin }
 }
 
+/**
+ * Carry out an effect's untriggered Reduce Condition rules as it is given to `target` (an Antidote used, Cure
+ * Poison applied): Self is the one who gets it, Other the actor it came from. True when that is all the effect
+ * does, so it isn't left on the target.
+ */
+export async function runReductions(effect: any, target: any): Promise<boolean> {
+  const changes: any[] = effect?.system?.changes ?? []
+  const rules = changes.filter((change) => change.key === 'reduceCondition' && change.type === CUSTOM_CHANGE_TYPES.special)
+  if (!rules.length) return false
+  const giver = effect.parent?.documentName === 'Actor' ? effect.parent : effect.parent?.actor
+  for (const rule of rules) {
+    let data: any = {}
+    try {
+      data = typeof rule.value === 'string' ? JSON.parse(rule.value) : (rule.value ?? {})
+    } catch {
+      continue
+    }
+    await reduceCondition(data.target === 'other' ? (giver ?? target) : target, data.condition, data.stacks)
+  }
+  return rules.length === changes.length && !effect.statuses?.size
+}
+
 /** Put a condition on an actor (the caller has already checked permission). */
 export async function giveCondition(effect: any, target: any) {
+  if (await runReductions(effect, target)) return []
   return target.createEmbeddedDocuments('ActiveEffect', [conditionData(effect)])
 }
 

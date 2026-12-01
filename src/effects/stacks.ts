@@ -3,7 +3,7 @@
  * shown as an icon: left click applies it or adds a stack, right click takes a stack off (removing it at the last
  * one), shift-click removes it outright.
  */
-import { debuffById } from '../rules/debuffs'
+import { debuffById, standardDebuffNamed } from '../rules/debuffs'
 
 /** A stackable standard debuff, or a condition with a stack limit above 1. */
 export function isStackable(effect: any) {
@@ -45,6 +45,35 @@ export async function reduceStatus(actor: any, statusId: string, all = false) {
   if (!effects.length) return
   if (all) return actor.deleteEmbeddedDocuments('ActiveEffect', effects.map((effect: any) => effect.id))
   return removeStack(effects[0])
+}
+
+/**
+ * The Reduce Condition rule (an Antidote): take `stacks` stacks off a condition, and remove it at its last one;
+ * 0 removes it outright. The condition is a standard debuff's name ("Poisoned"), a condition's own name, or a
+ * dropped condition's UUID (matched by its name).
+ */
+export async function reduceCondition(actor: any, condition: string, stacks: number) {
+  const name = String(condition ?? '').trim()
+  if (!actor || !name) return
+  const debuff = standardDebuffNamed(name)
+  let matches: () => any[]
+  if (debuff) matches = () => withStatus(actor, debuff.id)
+  else {
+    const linked: any = /^(Actor|Item|Compendium|Scene)./.test(name) ? await fromUuid(name) : null
+    const wanted = String(linked?.name ?? name).toLowerCase()
+    matches = () => actor.effects.filter((effect: any) => String(effect.name ?? '').toLowerCase() === wanted)
+  }
+  const count = Math.floor(Number(stacks) || 0)
+  if (count <= 0) {
+    const all = matches()
+    if (all.length) await actor.deleteEmbeddedDocuments('ActiveEffect', all.map((effect: any) => effect.id))
+    return
+  }
+  for (let taken = 0; taken < count; taken++) {
+    const [effect] = matches()
+    if (!effect) return
+    await removeStack(effect)
+  }
 }
 
 /** The click model on a condition icon. */

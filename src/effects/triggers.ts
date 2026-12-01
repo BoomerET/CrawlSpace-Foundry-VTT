@@ -10,6 +10,7 @@ import { debuffByName } from '../rules/debuffs'
 import { floorCheckDc } from '../rules/floor-checks'
 import { rollCheck } from '../dice/rolls'
 import { giveCondition } from './use-conditions'
+import { reduceCondition } from './stacks'
 import { meetsTier, REWARD_PATHS, rewardAmount } from './benefit-rules'
 import { defenseEvents, limitPeriod, matchTriggers, rollEvents, spendUse, TIER_OUTCOME, type Timing, type TriggerEntry } from './trigger-events'
 
@@ -74,6 +75,7 @@ export async function fireTriggers(actor: any, events: string[], context: Trigge
       else if (entry.change.key === 'note') {
         if (String(data.text ?? '').trim()) notes.push(`<p><i class="fa-solid fa-note-sticky"></i> <strong>${esc(entry.source)}:</strong> ${esc(data.text)}</p>`)
       } else if (entry.change.key === 'applyCondition') await applyTriggeredCondition(actor, entry, data, context)
+      else if (entry.change.key === 'reduceCondition') await reduceCondition(data.target === 'other' ? context.other : actor, data.condition, data.stacks)
       else await grantTriggeredRule(actor, entry)
     } catch (error) {
       console.error('CrawlSpace | trigger', entry, error)
