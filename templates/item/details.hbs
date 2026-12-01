@@ -275,9 +275,11 @@
   {{/if}}
 
   {{#if gearAbilities}}
+  <label class="check gear-abilities-toggle" data-tooltip="{{localize 'CRAWLSPACE.GearAbility.Hint'}}"><input type="checkbox" name="system.abilitiesOn" {{checked systemSource.abilitiesOn}}> {{localize "CRAWLSPACE.GearAbility.Toggle"}}</label>
+  {{#if systemSource.abilitiesOn}}
   <fieldset class="cast-options gear-abilities">
     <legend data-tooltip="{{localize 'CRAWLSPACE.GearAbility.Hint'}}">{{localize "CRAWLSPACE.GearAbility.Title"}}</legend>
-    {{#each gearAbilities as |ability|}}
+    {{#each gearAbilities.list as |ability|}}
     <div class="cast-option-row">
       <input type="text" name="system.abilities.{{ability.index}}.name" value="{{ability.name}}" placeholder="{{localize 'CRAWLSPACE.GearAbility.Name'}}" aria-label="{{localize 'CRAWLSPACE.GearAbility.Name'}}">
       <label>{{localize "CRAWLSPACE.GearAbility.Kind"}}<select name="system.abilities.{{ability.index}}.kind">{{selectOptions @root.abilityKindChoices selected=ability.kind localize=true}}</select></label>
@@ -290,6 +292,7 @@
     {{/each}}
     <button type="button" data-action="addBuildRow" data-list="abilities"><i class="fa-solid fa-plus"></i> {{localize "CRAWLSPACE.GearAbility.Add"}}</button>
   </fieldset>
+  {{/if}}
   {{/if}}
 
   {{#if (eq type "spell")}}

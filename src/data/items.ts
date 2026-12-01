@@ -314,6 +314,8 @@ export class WeaponData extends foundry.abstract.TypeDataModel {
       loadedAmmo: text(),
       damage: damageSchema(),
       armorDr: integer(0),
+      /** Has on-use abilities: shows the list on the sheet, and the abilities work only while it is on. */
+      abilitiesOn: new fields.BooleanField(),
       abilities: gearAbilities(),
     }
   }
@@ -332,6 +334,8 @@ export class EquipmentData extends foundry.abstract.TypeDataModel {
       hand: new fields.StringField({ required: true, blank: true, initial: '', choices: ['', 'main', 'off'] }),
       /** DR a shield has lost to failed Shield Blocks; Repair restores it. */
       drLost: integer(0, { min: 0 }),
+      /** Has on-use abilities: shows the list on the sheet, and the abilities work only while it is on. */
+      abilitiesOn: new fields.BooleanField(),
       abilities: gearAbilities(),
     }
   }

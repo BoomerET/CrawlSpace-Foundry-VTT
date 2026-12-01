@@ -204,7 +204,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         trigger: item._source.system.damageEffect?.condition?.[key] ?? '',
       })),
       castOptions: item.type === 'spell' ? (item._source.system.castOptions ?? []).map((option: any, index: number) => ({ ...option, index })) : [],
-      gearAbilities: ['weapon', 'equipment'].includes(item.type) ? (item._source.system.abilities ?? []).map((ability: any, index: number) => ({ ...ability, index })) : null,
+      gearAbilities: ['weapon', 'equipment'].includes(item.type) ? { list: (item._source.system.abilities ?? []).map((ability: any, index: number) => ({ ...ability, index })) } : null,
       abilityKindChoices: { action: 'CRAWLSPACE.Actions.action', interrupt: 'CRAWLSPACE.Actions.interrupt', both: 'CRAWLSPACE.GearAbility.Both' },
       abilityTargetChoices: { self: 'CRAWLSPACE.GearAbility.Self', targets: 'CRAWLSPACE.GearAbility.Targets' },
       abilityEffectChoices: Object.fromEntries([['', 'CRAWLSPACE.GearAbility.NoEffect'], ...item.effects.map((effect: any) => [effect.id, effect.name])]),

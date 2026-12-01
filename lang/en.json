@@ -417,6 +417,7 @@
     },
     "GearAbility": {
       "Title": "On-use abilities",
+      "Toggle": "Has on-use abilities",
       "Hint": "Abilities this item gives while it is equipped, such as a jacket that turns its wearer invisible once per floor. Each is listed in the Actions or Interrupt Actions table with its cooldown.",
       "Add": "Add ability",
       "Remove": "Remove ability",

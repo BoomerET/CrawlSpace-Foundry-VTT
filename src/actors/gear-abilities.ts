@@ -27,7 +27,7 @@ export function gearCooldown(item: any, ability: any): CooldownUse {
   return { key: `gear:${item.id}:${ability.id}`, name: `${ability.name} (${item.name})`, duration: cooldownDuration(ability.cooldown), img: item.img }
 }
 
-const usable = (item: any) => GEAR.includes(item.type) && item.system?.equipped && !item.system?.broken
+const usable = (item: any) => GEAR.includes(item.type) && item.system?.abilitiesOn && item.system?.equipped && !item.system?.broken
 
 /** Rows the equipped gear adds to the Actions and Interrupt Actions tables. */
 export function gearActionRows(actor: any) {
