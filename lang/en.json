@@ -978,7 +978,7 @@
       },
       "BuilderHomebrew": {
         "Name": "Character builder homebrew",
-        "Hint": "Offer the system's built-in homebrew backgrounds and starting weapons, hand-to-hand skills and attack spells in the character builder. Off: the builder shows only the book choices plus backgrounds, skills, spells and items made in this world or in other compendiums."
+        "Hint": "Offer the system's built-in homebrew backgrounds and starting weapons, hand-to-hand skills and attack spells in the character builder. Off: they are left out wherever they are (the homebrew compendiums or world copies from a CrawlSpace import), and the builder shows the book choices plus backgrounds, skills, spells and items made in this world or in other compendiums."
       },
       "CraftApproval": {
         "Name": "Crafting approval",

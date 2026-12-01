@@ -63,11 +63,12 @@ export function useChosenItem(items: any[], name: string, type: string, source: 
 }
 
 /**
- * The character builder's own homebrew in the system's homebrew compendiums: its backgrounds and the skills, spells
- * and weapons made for it (`builderSeed`). The `builderHomebrew` setting leaves these out of the builder; anything
- * else (world items, other compendiums, the rest of the homebrew packs, such as Heal) stays.
+ * The character builder's own homebrew: its backgrounds and the skills, spells and weapons made for it. Their records
+ * carry `builderSeed` wherever they are (the system's homebrew compendiums, or world items brought in from a CrawlSpace
+ * import); the homebrew compendiums' backgrounds are the builder's too. The `builderHomebrew` setting leaves these out
+ * of the builder; anything else (book records, other world items and compendiums, Heal) stays.
  */
 export function builtInBuilderHomebrew(row: { uuid?: string; content_type: string; data?: Record<string, unknown> }) {
-  if (!String(row.uuid ?? '').startsWith('Compendium.crawlspace.homebrew-')) return false
-  return row.content_type.startsWith('background_') || !!row.data?.builderSeed
+  if (row.data?.builderSeed) return true
+  return String(row.uuid ?? '').startsWith('Compendium.crawlspace.homebrew-') && row.content_type.startsWith('background_')
 }

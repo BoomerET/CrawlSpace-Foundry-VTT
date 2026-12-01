@@ -127,6 +127,10 @@ test('the builder homebrew setting covers only the built-in builder rows', () =>
   assert.equal(builtInBuilderHomebrew({ uuid: pack, content_type: 'skill', data: { builderSeed: 'combat:Palm Fighter' } }), true)
   assert.equal(builtInBuilderHomebrew({ uuid: 'Compendium.crawlspace.homebrew-items.Item.y', content_type: 'background_hobby', data: {} }), true)
   assert.equal(builtInBuilderHomebrew({ uuid: 'Compendium.crawlspace.homebrew-spells.Item.z', content_type: 'spell', data: {} }), false)
-  assert.equal(builtInBuilderHomebrew({ uuid: 'Item.abc', content_type: 'skill', data: { builderSeed: 'combat:Palm Fighter' } }), false)
+  // A world copy of the builder's homebrew (from a CrawlSpace import) is still the builder's homebrew.
+  assert.equal(builtInBuilderHomebrew({ uuid: 'Item.abc', content_type: 'skill', data: { builderSeed: 'combat:Palm Fighter' } }), true)
+  assert.equal(builtInBuilderHomebrew({ uuid: 'Item.bg', content_type: 'background_career', data: { builderSeed: 'background:human:career:Museum Educator' } }), true)
+  assert.equal(builtInBuilderHomebrew({ uuid: 'Item.mine', content_type: 'background_career', data: {} }), false)
+  assert.equal(builtInBuilderHomebrew({ uuid: 'Item.made', content_type: 'spell', data: { checkType: 'Attack' } }), false)
   assert.equal(builtInBuilderHomebrew({ uuid: 'Compendium.world.mine.Item.q', content_type: 'background_hobby', data: {} }), false)
 })
