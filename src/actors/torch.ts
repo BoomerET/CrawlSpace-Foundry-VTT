@@ -42,11 +42,17 @@ function orbData(actor: any, caster: any, x: number, y: number) {
   }
 }
 
-/** Replace the actor's orb on the scene (one orb per caster per scene). */
-async function createOrb(scene: any, actor: any, caster: any, x: number, y: number) {
-  const old = orbTokensOf(actor.uuid, scene)
-  if (old.length) await scene.deleteEmbeddedDocuments('Token', old.map((token: any) => token.id))
-  await scene.createEmbeddedDocuments('Token', [orbData(actor, caster, x, y)])
+/**
+ * Replace the actor's orb on the scene (one orb per caster per scene). The new orb's id comes with the request,
+ * so a GM signed in twice makes it once: the second window's copy is refused as a duplicate.
+ */
+async function createOrb(scene: any, actor: any, caster: any, x: number, y: number, id: string) {
+  if (scene.tokens.has(id)) return
+  const old = orbTokensOf(actor.uuid, scene).filter((token: any) => token.id !== id)
+  if (old.length) await scene.deleteEmbeddedDocuments('Token', old.map((token: any) => token.id)).catch(() => null)
+  await scene.createEmbeddedDocuments('Token', [{ ...orbData(actor, caster, x, y), _id: id }], { keepId: true }).catch((error: any) => {
+    if (!scene.tokens.has(id)) throw error
+  })
 }
 
 /** Place the caster's orb by hand with Foundry's token placement; players without token creation ask the GM. */
@@ -56,12 +62,17 @@ export async function placeOrb(actor: any, speakerToken = '') {
   if (!caster) return ui.notifications.warn(t('NoToken', { name: actor.name }))
   if (!actorOrb(actor)) return ui.notifications.warn(t('NoLight', { name: actor.name }))
   ui.notifications.info(t('PlaceHint'))
-  const placed: any[] = await canvas.tokens.placeTokens([{ ...orbData(actor, caster, caster.x, caster.y), _id: foundry.utils.randomID() }], { create: false, allowRotation: false })
+  // Foundry places only tokens the user owns, and a player owns no actorless token: the preview borrows the
+  // caster's actor for that. Only its spot is kept; the orb itself is made without an actor.
+  const actorId = actor.isToken ? actor.token?.actorId : actor.id
+  const preview = { ...orbData(actor, caster, caster.x, caster.y), _id: foundry.utils.randomID(), actorId, actorLink: false }
+  const placed: any[] = await canvas.tokens.placeTokens([preview], { create: false, allowRotation: false })
   const spot = placed?.[0]
   if (!spot) return
-  if (game.user.can('TOKEN_CREATE')) return createOrb(canvas.scene, actor, caster, spot.x, spot.y)
+  const id = foundry.utils.randomID()
+  if (game.user.can('TOKEN_CREATE')) return createOrb(canvas.scene, actor, caster, spot.x, spot.y, id)
   if (!game.users.activeGM) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NeedGM'))
-  game.socket.emit(CHANNEL, { type: 'torchOrb', userId: game.user.id, actorUuid: actor.uuid, sceneId: canvas.scene.id, casterId: caster.id, x: spot.x, y: spot.y })
+  game.socket.emit(CHANNEL, { type: 'torchOrb', userId: game.user.id, actorUuid: actor.uuid, sceneId: canvas.scene.id, casterId: caster.id, x: spot.x, y: spot.y, orbId: id })
 }
 
 const givesLight = (effect: any) => (effect.system?.changes ?? []).some((change: any) => change.key === 'lightOrb')
@@ -283,6 +294,23 @@ export function registerTorch() {
 
   // Right-clicking an orb locks it in place (or frees it) instead of opening the token HUD.
   const Token: any = CONFIG.Token.objectClass
+  // Players always see their own tokens, but an orb has no actor: its caster's owners see it wherever it is, as
+  // they would see their own torch, even where their token's sight doesn't reach.
+  let owner: any = Token.prototype
+  while (owner && !Object.getOwnPropertyDescriptor(owner, 'isVisible')) owner = Object.getPrototypeOf(owner)
+  const isVisible = owner && Object.getOwnPropertyDescriptor(owner, 'isVisible')?.get
+  if (isVisible)
+    Object.defineProperty(Token.prototype, 'isVisible', {
+      configurable: true,
+      get(this: any) {
+        const info = orbInfo(this.document)
+        if (info && !this.document.hidden && !this.isPreview && (fromUuidSync(info.actor) as any)?.isOwner) {
+          this.detectionFilter = null
+          return true
+        }
+        return isVisible.call(this)
+      },
+    })
   const canHUD = Token.prototype._canHUD
   const onClickRight = Token.prototype._onClickRight
   // Foundry lets only an actor's owners right-click a token; an orb has no actor, so its caster's owners may.
@@ -314,7 +342,8 @@ export function registerTorch() {
         const scene = game.scenes.get(request.sceneId)
         const caster = scene?.tokens.get(request.casterId)
         if (!user || !actor?.testUserPermission(user, 'OWNER') || !caster || !actorOrb(actor)) return
-        await createOrb(scene, actor, caster, Number(request.x) || 0, Number(request.y) || 0)
+        const id = /^[a-zA-Z0-9]{16}$/.test(String(request.orbId)) ? String(request.orbId) : foundry.utils.randomID()
+        await createOrb(scene, actor, caster, Number(request.x) || 0, Number(request.y) || 0, id)
       } catch (error) {
         console.error('CrawlSpace | Torch', error)
       }
