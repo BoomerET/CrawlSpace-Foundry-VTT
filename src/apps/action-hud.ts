@@ -155,11 +155,24 @@ export class HotlistWindow extends ActorPopup {
 
   static PARTS = { main: { template: 'systems/crawlspace/templates/apps/hotlist-window.hbs' } }
 
+  /** Opens beside the character sheet: to its right, or its left when there's no room, kept on screen. */
   static open(actor: any) {
     const id = `crawl-hotbar-${actor.uuid.replace(/\./g, '-')}`
     const existing = foundry.applications.instances.get(id)
     if (existing) return existing.render({ force: true })
-    return new HotlistWindow(actor, { id }).render({ force: true })
+    const sheet = actor.sheet?.rendered ? actor.sheet.position : null
+    const width = 540
+    const height = 110
+    let position: any = {}
+    if (sheet) {
+      const right = Math.floor(sheet.left + sheet.width + 8)
+      const left = right + width <= window.innerWidth ? right : Math.floor(sheet.left - width - 8)
+      position = {
+        left: Math.max(0, Math.min(window.innerWidth - width, left)),
+        top: Math.max(0, Math.min(window.innerHeight - height, Math.floor(sheet.top))),
+      }
+    }
+    return new HotlistWindow(actor, { id, position }).render({ force: true })
   }
 
   get title() {
@@ -337,8 +350,9 @@ export class ActionHud extends HandlebarsApplicationMixin(ApplicationV2) {
     id: 'crawl-action-hud',
     classes: ['crawlspace', 'action-hud'],
     position: { width: 'auto', height: 'auto' },
-    // No title bar: the HUD is turned on and off in the settings, and dragged by any spot that isn't a button.
-    window: { frame: false },
+    // Foundry's window (for the CrawlSpace panel look) with its title bar hidden in CSS: the HUD is turned on and off in
+    // the settings, and dragged by any spot that isn't a button.
+    window: { minimizable: false },
     actions: {
       togglePanel: ActionHud.#onTogglePanel,
       attackRoll: ActionHud.#onAttackRoll,

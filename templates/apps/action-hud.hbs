@@ -1,6 +1,5 @@
 {{!-- The Action HUD (apps/action-hud.ts): a crawler's hotlist, or a mob's / follower's attacks and abilities, with buttons that open floating tables. Drag it by any spot that isn't a button. --}}
 <section class="action-hud-body {{#unless crawler}}no-hotbar{{/unless}}">
-  <img class="action-hud-portrait" src="{{img}}" alt="{{name}}" data-action="openSheet" data-tooltip="{{name}}: {{localize 'CRAWLSPACE.ActionHud.OpenSheet'}}">
   <nav class="action-hud-buttons">
     {{#each panels as |panel|}}
     <button type="button" class="{{#if panel.active}}active{{/if}}" data-action="togglePanel" data-panel="{{panel.id}}" aria-pressed="{{#if panel.active}}true{{else}}false{{/if}}"><i class="{{panel.icon}}"></i> {{panel.label}}</button>

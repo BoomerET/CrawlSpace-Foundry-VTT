@@ -4929,10 +4929,11 @@
 .puddle-jumper-card .pj-done { color: var(--color-level-success, #2a7d2a); }
 
 /* ---- Action HUD (apps/action-hud.ts) ---- */
-.crawlspace.action-hud { position: fixed; z-index: 70; overflow: visible; min-width: 0; padding: 0; border: 1px solid var(--crawl-border, #666); border-radius: 8px; background: var(--color-cool-5, #1b1d2b); box-shadow: 0 4px 14px rgb(0 0 0 / 50%); cursor: grab; user-select: none; }
+.crawlspace.action-hud > .window-header { display: none; }
+.crawlspace.action-hud { overflow: visible; min-width: 0; cursor: grab; user-select: none; }
 .crawlspace.action-hud.dragging { cursor: grabbing; }
+.crawlspace.action-hud .window-content { padding: 0; overflow: visible; }
 .crawlspace.action-hud .action-hud-body { position: relative; display: flex; align-items: stretch; }
-.crawlspace.action-hud .action-hud-portrait { width: 40px; height: 40px; margin: 6px 0 6px 6px; align-self: center; border: 1px solid var(--crawl-border, #666); border-radius: 4px; object-fit: cover; cursor: pointer; }
 .crawlspace.action-hud .no-hotbar .action-hud-buttons { flex-direction: row; padding-right: 6px; }
 .crawlspace.action-hud .action-hud-panel, .crawlspace.action-hud button, .crawlspace.action-hud .hotbar-slot { cursor: pointer; }
 .crawlspace.action-hud .action-hud-buttons { display: flex; flex-direction: column; gap: 3px; padding: 6px 0 6px 6px; }
