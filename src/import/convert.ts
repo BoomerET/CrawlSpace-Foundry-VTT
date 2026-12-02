@@ -376,7 +376,11 @@ export function inventoryToItem(entry: Record<string, any>, contentType = '') {
       {
         // A scroll's one-use spell, or the spell a tome teaches (actors/scrolls.ts).
         const scroll = list(properties.spells).find((grant: any) => (grant?.usage === 'scroll' || grant?.usage === 'tome') && str(grant.spell?.name))
-        if (scroll) system.spell = { name: str(scroll.spell.name), rank: Math.max(1, int(scroll.rank, 1)), learn: scroll.usage === 'tome' }
+        // The app reads any consumable with "tome" in its name as a tome. One with no spell yet ("Magic Tome (Weak)")
+        // is a blank tome: Foundry asks for its spell and Rank when it lands (actors/scrolls.ts registerScrollPicker).
+        const tome = /\btome\b/i.test(name) || list(properties.spells).some((grant: any) => grant?.usage === 'tome')
+        if (scroll) system.spell = { name: str(scroll.spell.name), rank: Math.max(1, int(scroll.rank, 1)), learn: scroll.usage === 'tome' || tome }
+        else if (tome) system.spell = { name: '', rank: 1, learn: true }
       }
       break
     case 'tattoo':

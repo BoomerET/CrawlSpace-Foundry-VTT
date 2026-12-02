@@ -6,14 +6,9 @@
 import { cachedSpellData, findSpellData } from './inherent'
 import { recordUse } from './item-value'
 import { speakerFor } from '../dice/rolls'
+import { isEmptyScroll, isTome, pickedSpellUpdate, scrollName, spellFromName } from './scroll-rules'
 
-/** A scroll that doesn't say which spell it holds yet (a loot table's "Spell Scroll (Standard)"). */
-export const isEmptyScroll = (item: any) =>
-  item?.type === 'consumable' && (String(item.system?.consumableType ?? '').toLowerCase() === 'scroll' || !!item.system?.spell?.learn) && !String(item.system?.spell?.name ?? '').trim()
-
-/** "Spell Scroll (Standard)" holding Fireball becomes "Scroll of Fireball"; a blank tome becomes "Tome of Fireball". */
-export const scrollName = (current: string, spell: string, tome = false) =>
-  /(?:scroll|tome) of /i.test(current) ? current : `${tome ? 'Tome' : 'Scroll'} of ${spell}`
+export { isEmptyScroll, isTome, pickedSpellUpdate, scrollName, spellFromName }
 
 /** Ask which spell a blank scroll holds, and at what Rank. Null when cancelled. */
 export async function pickScrollSpell(item: any): Promise<{ name: string; rank: number } | null> {
@@ -22,11 +17,11 @@ export async function pickScrollSpell(item: any): Promise<{ name: string; rank: 
   const t = (key: string) => game.i18n.localize(`CRAWLSPACE.Scroll.${key}`)
   const id = `scroll-pick-${foundry.utils.randomID()}`
   const content = `<p>${esc(game.i18n.format('CRAWLSPACE.Scroll.PickHint', { name: item.name }))}</p>
-    <label class="crawl-dialog-field"><span>${t('Spell')}</span><input type="text" name="spell" list="${id}" required autofocus></label>
+    <label class="crawl-dialog-field"><span>${t('Spell')}</span><input type="text" name="spell" list="${id}" value="${esc(spellFromName(item.name))}" required autofocus></label>
     <datalist id="${id}">${spellNames().map((name) => `<option value="${esc(name)}"></option>`).join('')}</datalist>
     <label class="crawl-dialog-field"><span>${t('Rank')}</span><input type="number" name="rank" value="${Math.max(1, Number(item.system?.spell?.rank) || 1)}" min="1" step="1"></label>`
   const picked = await foundry.applications.api.DialogV2.prompt({
-    window: { title: game.i18n.format('CRAWLSPACE.Scroll.PickTitle', { name: item.name }), icon: 'fa-solid fa-scroll' },
+    window: { title: game.i18n.format('CRAWLSPACE.Scroll.PickTitle', { name: item.name }), icon: isTome(item) ? 'fa-solid fa-book' : 'fa-solid fa-scroll' },
     content,
     ok: {
       label: t('PickOk'),
@@ -37,17 +32,33 @@ export async function pickScrollSpell(item: any): Promise<{ name: string; rank: 
   return picked?.name ? picked : null
 }
 
-/** A blank scroll made by this user (dropped on a sheet, imported from a compendium) asks for its spell and Rank. */
+/** Give a blank scroll or tome its spell: from a tome's title when it names a known spell, else by asking. */
+async function fillBlankScroll(item: any) {
+  const named = isTome(item) ? spellFromName(item.name).toLowerCase() : ''
+  if (named) {
+    const { spellNames } = await import('../effects/rules')
+    const known = spellNames().find((spell: string) => spell.toLowerCase() === named)
+    if (known) return item.update(pickedSpellUpdate(item, { name: known, rank: Math.max(1, Math.floor(Number(item.system?.spell?.rank) || 1)) }))
+  }
+  const picked = await pickScrollSpell(item)
+  if (picked) await item.update(pickedSpellUpdate(item, picked))
+}
+
+/**
+ * A blank scroll or tome made by this user (dropped on a sheet, made from a compendium, or arriving with an imported
+ * crawler, whose items Foundry creates without a createItem of their own) asks for its spell and Rank, one at a time.
+ * A tome whose title already names a known spell ("Tome of Fireball") takes it without asking.
+ */
 export function registerScrollPicker() {
   Hooks.on('createItem', async (item: any, options: any, userId: string) => {
     if (userId !== game.user.id || options?.crawlspaceNoPick || !isEmptyScroll(item)) return
-    const picked = await pickScrollSpell(item)
-    if (picked) await item.update({ name: scrollName(item.name, picked.name, !!item.system?.spell?.learn), 'system.spell.name': picked.name, 'system.spell.rank': picked.rank })
+    await fillBlankScroll(item)
+  })
+  Hooks.on('createActor', async (actor: any, options: any, userId: string) => {
+    if (userId !== game.user.id || options?.crawlspaceNoPick) return
+    for (const item of actor.items.filter(isEmptyScroll)) await fillBlankScroll(item)
   })
 }
-
-/** A tome: a consumable that teaches its spell instead of casting it ("Teaches the spell" ticked, or named "Tome of ..."). */
-export const isTome = (item: any) => item?.type === 'consumable' && (!!item.system?.spell?.learn || /^(?:magic )?tome/i.test(String(item.name ?? '')))
 
 function consumableSpell(item: any): { name: string; rank: number } | null {
   if (item?.type !== 'consumable') return null

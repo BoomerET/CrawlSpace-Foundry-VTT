@@ -7,7 +7,7 @@ import { REWARD_TYPES } from '../actors/achievement-rewards'
 import { linkSpec, type BuildLink, type LinkKind } from '../rules/build-links'
 import { benefitTemplates, benefitTiers, createBuildEntry, detrimentTemplates, detrimentTiers, getRaceClassBuild } from '../crawlspace-shared/shared/raceClassRules'
 import { bindRulesEditor, rulesContext, rulesDatalists, ruleTypeChoices, spellNames } from '../effects/rules'
-import { isEmptyScroll, pickScrollSpell, scrollName } from '../actors/scrolls'
+import { isEmptyScroll, pickedSpellUpdate, pickScrollSpell } from '../actors/scrolls'
 import { documentIds } from './ids'
 import { bindRecipeEditor, recipeEditorContext } from './recipe-editor'
 import { craftCategories } from '../actors/crafting'
@@ -561,9 +561,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     if (isEmptyScroll(dropped)) {
       const picked = await pickScrollSpell(dropped)
       if (!picked) return
-      const data = dropped.toObject()
-      data.name = scrollName(dropped.name, picked.name)
-      data.system.spell = picked
+      const data = foundry.utils.mergeObject(dropped.toObject(), pickedSpellUpdate(dropped, picked))
       if (data.flags?.crawlspace) delete data.flags.crawlspace.data
       source = new CONFIG.Item.documentClass(data)
     }
