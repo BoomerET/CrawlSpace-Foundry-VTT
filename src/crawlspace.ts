@@ -38,6 +38,7 @@ import { registerMinions } from './actors/minions'
 import { registerForms } from './actors/forms'
 import { registerTodo } from './apps/todo'
 import { registerLight } from './actors/light'
+import { registerSpellAutomation } from './actors/spell-automation'
 import { registerTokenSize } from './actors/token-size'
 import { groupActorDirectory, registerCompanions } from './actors/companions'
 import { openBuilder, registerBuilder } from './apps/builder'
@@ -270,6 +271,7 @@ Hooks.once('init', () => {
   registerForms()
   registerTodo()
   registerLight()
+  registerSpellAutomation()
   registerCompanions()
   registerBuilder()
   registerDatabaseRows()

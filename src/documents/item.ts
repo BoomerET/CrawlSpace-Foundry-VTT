@@ -17,6 +17,7 @@ import { advancementPick, joinFormula } from '../rules/damage-effects'
 import { applyCastChange, type CastChoice } from '../rules/cast-options'
 import { opposedStat } from '../rules/opposed'
 import { castOptionAt, choiceLabel, chooseCastOption, spellCastChoices } from '../actors/cast-options'
+import { afterSpellCast } from '../actors/spell-automation'
 
 /** Targeted tokens, or the user themself when nothing is targeted. */
 const healTargets = (actor: any): string[] => {
@@ -130,6 +131,8 @@ export class CrawlItem extends Item {
           const rankZero = this.type === 'skill' && (Number(this.system.rank?.total) || 0) <= 0
           if (result && (this.type === 'spell' || rankZero || this.system.checkType !== 'Passive')) await markAttackAdvancement(actor, [this], (result as any)?.effectSkills ?? [])
           if (result) await applyCastEffects(this)
+          // Spells with canvas automation (Puddle Jumper, Torch) carry on from their cast card.
+          if (result) await afterSpellCast(this, result)
           // Attacks play their animation from rollAttack; other skills and spells (Heal) play it here.
           if (result && !this.system.isAttack) playItemAnimation(actor, this)
           return result

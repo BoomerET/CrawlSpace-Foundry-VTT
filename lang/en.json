@@ -499,6 +499,27 @@
       "NoneHint": "This weapon takes {type}. Add some to the inventory to load it.",
       "Choose": "Choose the ammunition to load"
     },
+    "SpellAuto": {
+      "PuddleJumper": {
+        "PickSpot": "Puddle Jumper: click where you will appear. Right-click or Esc cancels.",
+        "NotInSight": "Puddle Jumper needs a spot you can see (Rank 10 lifts this).",
+        "TooFar": "That's beyond Puddle Jumper's reach of {feet} ft.",
+        "AlliesTitle": "Puddle Jumper: who comes along?",
+        "AlliesHint": "Choose up to {max} party members to teleport with you.",
+        "AlliesConfirm": "Teleport",
+        "NoToken": "{name} has no token on this scene.",
+        "NeedGrid": "Puddle Jumper needs a scene with a grid.",
+        "WrongScene": "View the scene {scene} to resolve the teleport.",
+        "NoRoom": "There isn't room for everyone there. Choose another spot.",
+        "Travellers": "Teleporting: {names}",
+        "Delay": "Everyone feels a tingling. The teleport takes place in {seconds} seconds.",
+        "NoDelay": "The teleport takes place at once.",
+        "Done": "Teleported.",
+        "Resolve": "Resolve teleport",
+        "ChooseSpot": "Choose destination",
+        "ChangeSpot": "Change destination"
+      }
+    },
     "CastOption": {
       "Title": "Cast options",
       "Hint": "Other ways to cast this spell for more or less Mana. When an option is open at the caster's Rank, casting asks which to use (a chat card or a popup: the Spell cast options setting).",
