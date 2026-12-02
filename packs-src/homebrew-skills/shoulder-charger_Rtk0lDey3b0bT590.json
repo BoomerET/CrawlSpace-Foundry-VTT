@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/movement/figure-running-gray.webp",
   "system": {
-    "description": "<p>Attack against Evade. Lose 1 HB slot on a successful attack. May use Bone Rattle. AI Favor 1 without a damage-effect skill.</p>",
+    "description": "<p>Attack against Evade. Lose 1 HB slot on a successful attack. May use Bone Rattle. AI Favor 1 without a damage-effect skill.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Add 1d4 base damage. No longer lose an HB slot on a successful attack. Damage 2d4 + CON.</li><li><strong>Rank 10:</strong> Add 1d4 base damage. Also add one Rank damage die. Damage 3d4 + Rank die + CON.</li><li><strong>Rank 15:</strong> Add 1d4 base damage. The target gains Woozy. Damage 4d4 + Rank die + CON.</li></ul>",
     "notes": "",
     "stat": "STR",
     "rank": {
@@ -44,7 +44,10 @@
       "rank15": "Add 1d4 base damage. The target gains Woozy.",
       "rank5Damage": "2d4+CON",
       "rank10Damage": "3d4+RANK_DIE+CON",
-      "rank15Damage": "4d4+RANK_DIE+CON"
+      "rank15Damage": "4d4+RANK_DIE+CON",
+      "rank5DamageTypes": [],
+      "rank10DamageTypes": [],
+      "rank15DamageTypes": []
     },
     "source": {
       "database": "homebrew",
@@ -107,7 +110,7 @@
   "_stats": {
     "coreVersion": "14.370",
     "systemId": "crawlspace",
-    "systemVersion": "0.9.8.26",
+    "systemVersion": "0.9.9.21",
     "createdTime": null,
     "modifiedTime": null,
     "lastModifiedBy": null,

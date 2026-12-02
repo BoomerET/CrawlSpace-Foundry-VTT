@@ -23,14 +23,15 @@
     "isAttack": false,
     "isUnarmed": false,
     "damage": {
-      "formula": "",
+      "formula": "2",
       "types": [],
       "armorPiercing": false,
       "magic": true,
-      "area": false
+      "area": false,
+      "healing": true
     },
     "healing": {
-      "formula": "2",
+      "formula": "",
       "rank5": "",
       "rank10": "",
       "rank15": ""
@@ -41,7 +42,10 @@
       "rank15": "",
       "rank5Damage": "",
       "rank10Damage": "",
-      "rank15Damage": ""
+      "rank15Damage": "",
+      "rank5DamageTypes": [],
+      "rank10DamageTypes": [],
+      "rank15DamageTypes": []
     },
     "source": {
       "database": "homebrew",
@@ -76,7 +80,7 @@
   "_stats": {
     "coreVersion": "14.370",
     "systemId": "crawlspace",
-    "systemVersion": "0.9.8.26",
+    "systemVersion": "0.9.9.21",
     "createdTime": null,
     "modifiedTime": null,
     "lastModifiedBy": null,

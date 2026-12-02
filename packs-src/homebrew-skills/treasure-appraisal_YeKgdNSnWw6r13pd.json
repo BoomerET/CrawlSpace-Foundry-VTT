@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/commodities/gems/gem-faceted-diamond-blue.webp",
   "system": {
-    "description": "<p>A glance through your belongings tells you which pieces deserve extra care.</p><p>Sort inventory by value without revealing exact prices. Ranks advance by magical means.</p>",
+    "description": "<p>A glance through your belongings tells you which pieces deserve extra care.</p><p>Sort inventory by value without revealing exact prices. Ranks advance by magical means.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Also use value tabs and history.</li><li><strong>Rank 10:</strong> Identify which type of loot box an item would have come from.</li><li><strong>Rank 15:</strong> Newly acquired inventory items display their gold value.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {

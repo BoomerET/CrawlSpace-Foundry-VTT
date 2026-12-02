@@ -7,6 +7,7 @@
  */
 import { effectDuration } from '../import/convert'
 import { standardDebuffNamed } from '../rules/debuffs'
+import { stripRankUpgradeText } from '../rules/rank-upgrade-text'
 import { conditionAction } from '../socket'
 import { areaButton } from './areas'
 import { CUSTOM_CHANGE_TYPES } from './mapping'
@@ -153,7 +154,8 @@ export async function itemCardDetails(item: any, options: { attack?: boolean } =
   if (!options.attack) {
     const enrich = (text: string) =>
       foundry.applications.ux.TextEditor.implementation.enrichHTML(text, { relativeTo: item, rollData: item.actor?.getRollData?.() ?? {} })
-    const description = String(item.system.description ?? '').trim()
+    // Without the description's written Rank upgrades: the card lists the ones reached below.
+    const description = stripRankUpgradeText(item.system.description)
     if (description) parts.push(`<div class="card-description">${await enrich(description)}</div>`)
     const rank = Math.floor(Number(item.system.rank?.total) || 0)
     for (const step of [5, 10, 15]) {

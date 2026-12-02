@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/social/diplomacy-handshake-yellow.webp",
   "system": {
-    "description": "<p>You turn a practiced routine into a moment an audience wants to remember.</p><p>Choose a performance specialty. A rival performance adds their CHA to the difficulty.</p>",
+    "description": "<p>You turn a practiced routine into a moment an audience wants to remember.</p><p>Choose a performance specialty. A rival performance adds their CHA to the difficulty.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Choose an additional performance specialty.</li><li><strong>Rank 10:</strong> Choose another performance specialty; after at least an hour of coaching, others may use one of your specialties untrained without Disadvantage.</li><li><strong>Rank 15:</strong> Choose another performance specialty; may reproduce a performance after experiencing it once.</li></ul>",
     "notes": "",
     "stat": "CHA",
     "rank": {

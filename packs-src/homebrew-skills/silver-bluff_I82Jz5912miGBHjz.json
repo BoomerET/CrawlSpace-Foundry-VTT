@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/commodities/treasure/mask-jeweled-gold.webp",
   "system": {
-    "description": "<p>A convincing delivery can make a flimsy story sound perfectly ordinary.</p><p>Lie or misdirect, opposed by INT. Disadvantage against Read the Tell.</p>",
+    "description": "<p>A convincing delivery can make a flimsy story sound perfectly ordinary.</p><p>Lie or misdirect, opposed by INT. Disadvantage against Read the Tell.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Can apply this skill to gambling.</li><li><strong>Rank 10:</strong> May use this skill to forge documents.</li><li><strong>Rank 15:</strong> On a failed check, may take one Action before opponents react.</li></ul>",
     "notes": "",
     "stat": "CHA",
     "rank": {

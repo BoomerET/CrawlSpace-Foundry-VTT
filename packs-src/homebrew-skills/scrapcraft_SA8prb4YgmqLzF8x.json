@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/commodities/tech/cog-gear-crank-steel.webp",
   "system": {
-    "description": "<p>Discarded odds and ends become something useful in your hands.</p><p>Craft mundane objects from junk, without moving parts, fluids or chemicals.</p>",
+    "description": "<p>Discarded odds and ends become something useful in your hands.</p><p>Craft mundane objects from junk, without moving parts, fluids or chemicals.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Specialize in one item type; gain Advantage crafting it.</li><li><strong>Rank 10:</strong> May craft your specialty with a +1 bonus-level enchantment.</li><li><strong>Rank 15:</strong> May craft your specialty with up to a +2 bonus-level enchantment, in half the time.</li></ul>",
     "notes": "",
     "stat": "INT",
     "rank": {

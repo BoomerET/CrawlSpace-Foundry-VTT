@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/tools/navigation/map-nautical-compass.webp",
   "system": {
-    "description": "<p>Bent grass and scuffed dust tell you where another traveler went.</p><p>Find and follow tracks, checking every fifteen minutes.</p>",
+    "description": "<p>Bent grass and scuffed dust tell you where another traveler went.</p><p>Find and follow tracks, checking every fifteen minutes.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Check every thirty minutes.</li><li><strong>Rank 10:</strong> Follow found tracks for 1 hour between checks and learn two details about the targets.</li><li><strong>Rank 15:</strong> Follow found tracks for 2 hours between checks and learn four details about the targets.</li></ul>",
     "notes": "",
     "stat": "INT",
     "rank": {

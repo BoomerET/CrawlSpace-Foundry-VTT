@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/weapons/thrown/shuriken-blue.webp",
   "system": {
-    "description": "<p>Attack against Evade. AI Favor 1.</p>",
+    "description": "<p>Attack against Evade. AI Favor 1.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Add 1d4 base damage. Range increases to 40 feet. Damage 2d4 + STR.</li><li><strong>Rank 10:</strong> Add 1d4 base damage. May make one additional free attack with Disadvantage. Damage 3d4 + STR.</li><li><strong>Rank 15:</strong> Add 1d4 base damage. May make another additional free attack with Disadvantage. Damage 4d4 + STR.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {
@@ -44,7 +44,10 @@
       "rank15": "Add 1d4 base damage. May make another additional free attack with Disadvantage.",
       "rank5Damage": "2d4+STR",
       "rank10Damage": "3d4+STR",
-      "rank15Damage": "4d4+STR"
+      "rank15Damage": "4d4+STR",
+      "rank5DamageTypes": [],
+      "rank10DamageTypes": [],
+      "rank15DamageTypes": []
     },
     "source": {
       "database": "homebrew",
@@ -106,7 +109,7 @@
   "_stats": {
     "coreVersion": "14.370",
     "systemId": "crawlspace",
-    "systemVersion": "0.9.8.26",
+    "systemVersion": "0.9.9.21",
     "createdTime": null,
     "modifiedTime": null,
     "lastModifiedBy": null,

@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/melee/shield-block-bash-blue.webp",
   "system": {
-    "description": "<p>When danger reaches for a companion, you put yourself in its way.</p><p>Interrupt: take a direct, non-area attack aimed at an adjacent ally. May Step up to 10 feet to reach them; do not make your own Evade check.</p>",
+    "description": "<p>When danger reaches for a companion, you put yourself in its way.</p><p>Interrupt: take a direct, non-area attack aimed at an adjacent ally. May Step up to 10 feet to reach them; do not make your own Evade check.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Gain 5 DR against the intercepted attack.</li><li><strong>Rank 10:</strong> Gain another +5 DR while intercepting the attack.</li><li><strong>Rank 15:</strong> Gain another +5 DR while intercepting the attack and ignore its attached Debuffs.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {

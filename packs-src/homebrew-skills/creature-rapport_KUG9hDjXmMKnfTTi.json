@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/environment/creatures/horse-white.webp",
   "system": {
-    "description": "<p>You read an animal’s signals and answer with a calm, steady presence.</p><p>Opposed by INT. Handle animals and discourage friendly animals from attacking.</p>",
+    "description": "<p>You read an animal’s signals and answer with a calm, steady presence.</p><p>Opposed by INT. Handle animals and discourage friendly animals from attacking.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Choose an animal type; gain Advantage handling it.</li><li><strong>Rank 10:</strong> Each stage of bonding with a potential pet takes half the usual time.</li><li><strong>Rank 15:</strong> May have up to two pets.</li></ul>",
     "notes": "",
     "stat": "CHA",
     "rank": {

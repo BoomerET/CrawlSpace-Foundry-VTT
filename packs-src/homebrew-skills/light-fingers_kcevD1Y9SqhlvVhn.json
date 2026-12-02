@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/social/theft-pickpocket-bribery-brown.webp",
   "system": {
-    "description": "<p>Your hands finish their work while attention is still somewhere else.</p><p>Opposed by INT. Conceal or manipulate hand-sized objects, excluding other inventories or hotlists. Disadvantage against an observer with a higher Sharp Senses Rank.</p>",
+    "description": "<p>Your hands finish their work while attention is still somewhere else.</p><p>Opposed by INT. Conceal or manipulate hand-sized objects, excluding other inventories or hotlists. Disadvantage against an observer with a higher Sharp Senses Rank.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> May pick NPC and Mob pockets.</li><li><strong>Rank 10:</strong> May plant an item on a target with pockets or similar storage.</li><li><strong>Rank 15:</strong> May manipulate objects up to half your size, rounded down.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {

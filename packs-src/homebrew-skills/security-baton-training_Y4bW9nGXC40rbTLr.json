@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/weapons/clubs/club-baton-studded.webp",
   "system": {
-    "description": "<p>Attack against Evade.</p>",
+    "description": "<p>Attack against Evade.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Add 1d6 base damage. Damage 2d6 + STR.</li><li><strong>Rank 10:</strong> Add 1d6 base damage. The target gains Woozy. Damage 3d6 + STR.</li><li><strong>Rank 15:</strong> Add 1d6 base damage. If the target loses at least 3 HB slots, it also gains Take Down. Damage 4d6 + STR.</li></ul>",
     "notes": "",
     "stat": "STR",
     "rank": {
@@ -44,7 +44,10 @@
       "rank15": "Add 1d6 base damage. If the target loses at least 3 HB slots, it also gains Take Down.",
       "rank5Damage": "2d6+STR",
       "rank10Damage": "3d6+STR",
-      "rank15Damage": "4d6+STR"
+      "rank15Damage": "4d6+STR",
+      "rank5DamageTypes": [],
+      "rank10DamageTypes": [],
+      "rank15DamageTypes": []
     },
     "source": {
       "database": "homebrew",
@@ -106,7 +109,7 @@
   "_stats": {
     "coreVersion": "14.370",
     "systemId": "crawlspace",
-    "systemVersion": "0.9.8.26",
+    "systemVersion": "0.9.9.21",
     "createdTime": null,
     "modifiedTime": null,
     "lastModifiedBy": null,

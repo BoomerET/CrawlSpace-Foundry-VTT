@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/environment/settlement/watchtower-tan.webp",
   "system": {
-    "description": "<p>You know which doors open for a quiet favor and which alleys end in trouble.</p><p>Find rumors and criminal contacts in a populated settlement.</p>",
+    "description": "<p>You know which doors open for a quiet favor and which alleys end in trouble.</p><p>Find rumors and criminal contacts in a populated settlement.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Learn an additional rumor.</li><li><strong>Rank 10:</strong> Quickly find a hiding place chosen by the GM.</li><li><strong>Rank 15:</strong> Learn information that gives you bargaining power over an important local person, chosen by the GM.</li></ul>",
     "notes": "",
     "stat": "CHA",
     "rank": {

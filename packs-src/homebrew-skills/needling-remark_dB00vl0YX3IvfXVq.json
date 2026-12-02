@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/social/theft-pickpocket-bribery-brown.webp",
   "system": {
-    "description": "<p>One perfectly irritating remark can make an enemy forget its original target.</p><p>Interrupt within 30 feet, opposed by INT, to redirect an attack to yourself; higher success tiers redirect more attacks.</p>",
+    "description": "<p>One perfectly irritating remark can make an enemy forget its original target.</p><p>Interrupt within 30 feet, opposed by INT, to redirect an attack to yourself; higher success tiers redirect more attacks.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Gain a free Evade against each redirected attack.</li><li><strong>Rank 10:</strong> May affect Mobs within 60 feet.</li><li><strong>Rank 15:</strong> Make the free Evade checks against redirected attacks with Advantage.</li></ul>",
     "notes": "",
     "stat": "CHA",
     "rank": {

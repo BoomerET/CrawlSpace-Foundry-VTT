@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/magic/perception/eye-ringed-green.webp",
   "system": {
-    "description": "<p>You wait for the smallest opening and make a difficult shot count.</p><p>When making a ranged attack with Disadvantage, add this skill Rank to the check and +1d4 damage on a hit.</p>",
+    "description": "<p>You wait for the smallest opening and make a difficult shot count.</p><p>When making a ranged attack with Disadvantage, add this skill Rank to the check and +1d4 damage on a hit.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Add another 1d4 damage.</li><li><strong>Rank 10:</strong> Add another 1d4 base damage when using this skill.</li><li><strong>Rank 15:</strong> Add another 1d4 base damage when using this skill.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {

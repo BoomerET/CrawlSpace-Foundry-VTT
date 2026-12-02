@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/magic/life/heart-cross-strong-green.webp",
   "system": {
-    "description": "<p>Bad weather and empty supplies become problems to solve rather than reasons to quit.</p><p>Endure remote hostile conditions; failure risks hunger and thirst.</p>",
+    "description": "<p>Bad weather and empty supplies become problems to solve rather than reasons to quit.</p><p>Endure remote hostile conditions; failure risks hunger and thirst.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Avoid extra damage from a Critical Fail.</li><li><strong>Rank 10:</strong> Other party crawlers using this skill untrained no longer suffer Disadvantage.</li><li><strong>Rank 15:</strong> Avoid the additional damage from a Major Fail.</li></ul>",
     "notes": "",
     "stat": "CON",
     "rank": {

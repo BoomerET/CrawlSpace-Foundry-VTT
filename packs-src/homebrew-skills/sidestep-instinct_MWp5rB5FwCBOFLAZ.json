@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/movement/feet-winged-boots-blue.webp",
   "system": {
-    "description": "<p>You shift out of danger before thought can slow the movement.</p><p>Gain +1 Evade. Advance by magical means, or training after Rank 5.</p>",
+    "description": "<p>You shift out of danger before thought can slow the movement.</p><p>Gain +1 Evade. Advance by magical means, or training after Rank 5.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Gain another +1 Evade and 5 feet of Step when Evading.</li><li><strong>Rank 10:</strong> Gain another +2 Evade; Evade spells and ranged attacks with Advantage.</li><li><strong>Rank 15:</strong> Gain another +2 Evade; may Evade in combat without spending an Action.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {

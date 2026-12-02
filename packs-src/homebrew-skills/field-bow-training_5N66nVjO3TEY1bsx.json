@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/weapons/bows/shortbow-recurve-red.webp",
   "system": {
-    "description": "<p>Attack against Evade. Requires two hands and ammunition.</p>",
+    "description": "<p>Attack against Evade. Requires two hands and ammunition.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Add 1d6 base damage. Damage 2d6 + STR.</li><li><strong>Rank 10:</strong> Add 1d6 base damage. Also add one Rank damage die. Damage 3d6 + Rank die + STR.</li><li><strong>Rank 15:</strong> Add 1d6 base damage. The target gains Blood Trail. Damage 4d6 + Rank die + STR.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {
@@ -44,7 +44,10 @@
       "rank15": "Add 1d6 base damage. The target gains Blood Trail.",
       "rank5Damage": "2d6+STR",
       "rank10Damage": "3d6+RANK_DIE+STR",
-      "rank15Damage": "4d6+RANK_DIE+STR"
+      "rank15Damage": "4d6+RANK_DIE+STR",
+      "rank5DamageTypes": [],
+      "rank10DamageTypes": [],
+      "rank15DamageTypes": []
     },
     "source": {
       "database": "homebrew",
@@ -106,7 +109,7 @@
   "_stats": {
     "coreVersion": "14.370",
     "systemId": "crawlspace",
-    "systemVersion": "0.9.8.26",
+    "systemVersion": "0.9.9.21",
     "createdTime": null,
     "modifiedTime": null,
     "lastModifiedBy": null,

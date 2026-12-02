@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/tools/medical/bandages-gauze.webp",
   "system": {
-    "description": "<p>You steady a wounded companion and make the most of a brief chance to help.</p><p>Restore 1 HB slot plus one per higher success tier. Once per rest per patient.</p>",
+    "description": "<p>You steady a wounded companion and make the most of a brief chance to help.</p><p>Restore 1 HB slot plus one per higher success tier. Once per rest per patient.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Spend five minutes to remove a Minor Injury.</li><li><strong>Rank 10:</strong> Spending 10 minutes also removes a Long-Term Minor Injury.</li><li><strong>Rank 15:</strong> Heal one additional HB slot; spending 15 minutes also removes a Major Injury. Heals 2.</li></ul>",
     "notes": "",
     "stat": "INT",
     "rank": {

@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/melee/strike-hammer-destructive-orange.webp",
   "system": {
-    "description": "<p>Passive damage effect for Heel Striker. Once per round against a target with 20% or less HB remaining, double total damage.</p>",
+    "description": "<p>Passive damage effect for Heel Striker. Once per round against a target with 20% or less HB remaining, double total damage.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Usable against targets at 30% HB or less; triple total damage instead.</li><li><strong>Rank 10:</strong> Remove the once-per-round cooldown.</li><li><strong>Rank 15:</strong> Usable at 40% HB or less; multiply total damage by 4.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {
@@ -44,7 +44,10 @@
       "rank15": "Usable at 40% HB or less; multiply total damage by 4.",
       "rank5Damage": "",
       "rank10Damage": "",
-      "rank15Damage": ""
+      "rank15Damage": "",
+      "rank5DamageTypes": [],
+      "rank10DamageTypes": [],
+      "rank15DamageTypes": []
     },
     "source": {
       "database": "homebrew",
@@ -101,7 +104,7 @@
   "_stats": {
     "coreVersion": "14.370",
     "systemId": "crawlspace",
-    "systemVersion": "0.9.8.26",
+    "systemVersion": "0.9.9.21",
     "createdTime": null,
     "modifiedTime": null,
     "lastModifiedBy": null,

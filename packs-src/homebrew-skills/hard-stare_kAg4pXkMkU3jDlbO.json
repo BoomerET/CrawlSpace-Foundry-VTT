@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/social/intimidation-impressing.webp",
   "system": {
-    "description": "<p>You can make your intentions clear without raising your voice.</p><p>Opposed by CHA; Disadvantage after hostilities begin. Success inflicts Staggered.</p>",
+    "description": "<p>You can make your intentions clear without raising your voice.</p><p>Opposed by CHA; Disadvantage after hostilities begin. Success inflicts Staggered.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Target spends remaining Actions retreating until the end of the next round.</li><li><strong>Rank 10:</strong> The target also gains Woozy.</li><li><strong>Rank 15:</strong> The target drops everything held and also gains Paralyzed.</li></ul>",
     "notes": "",
     "stat": "STR",
     "rank": {

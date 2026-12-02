@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/magic/perception/orb-crystal-ball-scrying.webp",
   "system": {
-    "description": "<p>You listen for the awkward pause that a polished story cannot quite conceal.</p><p>Detect deception, opposed by CHA. Disadvantage against Silver Bluff.</p>",
+    "description": "<p>You listen for the awkward pause that a polished story cannot quite conceal.</p><p>Detect deception, opposed by CHA. Disadvantage against Silver Bluff.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Ignore the additional effects of a Major Fail.</li><li><strong>Rank 10:</strong> A failed check still reveals no lie, but ignore Critical Fail effects.</li><li><strong>Rank 15:</strong> May detect lies in text or audio without seeing the speaker.</li></ul>",
     "notes": "",
     "stat": "INT",
     "rank": {

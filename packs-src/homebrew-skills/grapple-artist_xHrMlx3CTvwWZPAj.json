@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/melee/unarmed-punch-fist.webp",
   "system": {
-    "description": "<p>Attack against Evade. Requires two hands. A hit inflicts Held. Escaping is a STR check opposed by this skill as an Interrupt. May use Ground Slam. AI Favor 1 without a damage-effect skill.</p>",
+    "description": "<p>Attack against Evade. Requires two hands. A hit inflicts Held. Escaping is a STR check opposed by this skill as an Interrupt. May use Ground Slam. AI Favor 1 without a damage-effect skill.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Maintain Held without spending an Action, but the check has Disadvantage. Damage 1d4 + STR.</li><li><strong>Rank 10:</strong> Add 1d4 base damage. Damage 2d4 + STR.</li><li><strong>Rank 15:</strong> Add 1d4 base damage. Damage 3d4 + STR.</li></ul>",
     "notes": "",
     "stat": "STR",
     "rank": {
@@ -44,7 +44,10 @@
       "rank15": "Add 1d4 base damage.",
       "rank5Damage": "1d4+STR",
       "rank10Damage": "2d4+STR",
-      "rank15Damage": "3d4+STR"
+      "rank15Damage": "3d4+STR",
+      "rank5DamageTypes": [],
+      "rank10DamageTypes": [],
+      "rank15DamageTypes": []
     },
     "source": {
       "database": "homebrew",
@@ -107,7 +110,7 @@
   "_stats": {
     "coreVersion": "14.370",
     "systemId": "crawlspace",
-    "systemVersion": "0.9.8.26",
+    "systemVersion": "0.9.9.21",
     "createdTime": null,
     "modifiedTime": null,
     "lastModifiedBy": null,

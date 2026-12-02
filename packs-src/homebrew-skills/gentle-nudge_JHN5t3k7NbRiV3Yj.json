@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/social/diplomacy-handshake-yellow.webp",
   "system": {
-    "description": "<p>You frame an idea so another person can see themselves choosing it.</p><p>Opposed by INT. Requires ten minutes in safety; Disadvantage for risky, inconvenient or improper requests. The suggestion cannot be too costly, too dangerous or against the target’s nature.</p>",
+    "description": "<p>You frame an idea so another person can see themselves choosing it.</p><p>Opposed by INT. Requires ten minutes in safety; Disadvantage for risky, inconvenient or improper requests. The suggestion cannot be too costly, too dangerous or against the target’s nature.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Suggestions need only avoid being too costly.</li><li><strong>Rank 10:</strong> Suggestions may be followed even when dangerous.</li><li><strong>Rank 15:</strong> Suggestions may be followed even when against the target’s nature.</li></ul>",
     "notes": "",
     "stat": "CHA",
     "rank": {

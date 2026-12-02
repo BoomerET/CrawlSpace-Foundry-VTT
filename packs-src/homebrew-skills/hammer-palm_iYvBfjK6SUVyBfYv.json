@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/melee/unarmed-punch-fist-white.webp",
   "system": {
-    "description": "<p>Passive damage effect for Palm Fighter: add 1d2 to base damage.</p>",
+    "description": "<p>Passive damage effect for Palm Fighter: add 1d2 to base damage.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Also add one Rank damage die.</li><li><strong>Rank 10:</strong> May inflict Stunned instead of rolling damage.</li><li><strong>Rank 15:</strong> Add another Rank damage die and inflict Stunned.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {
@@ -44,7 +44,10 @@
       "rank15": "Add another Rank damage die and inflict Stunned.",
       "rank5Damage": "",
       "rank10Damage": "",
-      "rank15Damage": ""
+      "rank15Damage": "",
+      "rank5DamageTypes": [],
+      "rank10DamageTypes": [],
+      "rank15DamageTypes": []
     },
     "source": {
       "database": "homebrew",
@@ -101,7 +104,7 @@
   "_stats": {
     "coreVersion": "14.370",
     "systemId": "crawlspace",
-    "systemVersion": "0.9.8.26",
+    "systemVersion": "0.9.9.21",
     "createdTime": null,
     "modifiedTime": null,
     "lastModifiedBy": null,

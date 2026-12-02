@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/weapons/guns/gun-blunderbuss-worn-brown.webp",
   "system": {
-    "description": "<p>Attack against Evade. Requires two hands and ammunition. After a Major Fail or worse, spend an Action reloading.</p>",
+    "description": "<p>Attack against Evade. Requires two hands and ammunition. After a Major Fail or worse, spend an Action reloading.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Add 1d10 base damage. Damage 2d10.</li><li><strong>Rank 10:</strong> Add 1d10 base damage. Damage 3d10.</li><li><strong>Rank 15:</strong> Add 1d10 base damage. Add a 5-foot Splash. Damage 4d10.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {
@@ -44,7 +44,10 @@
       "rank15": "Add 1d10 base damage. Add a 5-foot Splash.",
       "rank5Damage": "2d10",
       "rank10Damage": "3d10",
-      "rank15Damage": "4d10"
+      "rank15Damage": "4d10",
+      "rank5DamageTypes": [],
+      "rank10DamageTypes": [],
+      "rank15DamageTypes": []
     },
     "source": {
       "database": "homebrew",
@@ -117,7 +120,7 @@
   "_stats": {
     "coreVersion": "14.370",
     "systemId": "crawlspace",
-    "systemVersion": "0.9.8.26",
+    "systemVersion": "0.9.9.21",
     "createdTime": null,
     "modifiedTime": null,
     "lastModifiedBy": null,

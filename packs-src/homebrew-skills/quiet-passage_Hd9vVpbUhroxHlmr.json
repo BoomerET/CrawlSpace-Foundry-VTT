@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/movement/feet-winged-sandals-tan.webp",
   "system": {
-    "description": "<p>You move through a watched space without becoming its most interesting feature.</p><p>Opposed by INT. Start out of sight. Success grants a non-attack Action before surprise; outside combat, may Move and Step.</p>",
+    "description": "<p>You move through a watched space without becoming its most interesting feature.</p><p>Opposed by INT. Start out of sight. Success grants a non-attack Action before surprise; outside combat, may Move and Step.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> May make a surprise attack with Advantage.</li><li><strong>Rank 10:</strong> Other party crawlers using this skill untrained no longer suffer Disadvantage.</li><li><strong>Rank 15:</strong> On a successful Surprise check, may also Move and Step; a Surprise attack doubles its base damage dice.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {

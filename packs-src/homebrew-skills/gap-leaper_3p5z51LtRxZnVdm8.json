@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/movement/arrow-upward-yellow.webp",
   "system": {
-    "description": "<p>You size up a gap, plant your feet, and commit to the landing.</p><p>With a 10-foot running start, jump Rank + STR modifier feet horizontally or 1 foot vertically.</p>",
+    "description": "<p>You size up a gap, plant your feet, and commit to the landing.</p><p>With a 10-foot running start, jump Rank + STR modifier feet horizontally or 1 foot vertically.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Add DEX modifier to vertical height.</li><li><strong>Rank 10:</strong> Gain +1 Evade.</li><li><strong>Rank 15:</strong> Horizontal leap distance becomes Rank + (STR × 2) feet.</li></ul>",
     "notes": "",
     "stat": "STR",
     "rank": {

@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/environment/vehicles/plane.webp",
   "system": {
-    "description": "<p>You keep a temperamental rotorcraft level when the sky refuses to cooperate.</p><p>Pilot rotorcraft. Attacks while piloting have Disadvantage; cannot use two-handed weapons.</p>",
+    "description": "<p>You keep a temperamental rotorcraft level when the sky refuses to cooperate.</p><p>Pilot rotorcraft. Attacks while piloting have Disadvantage; cannot use two-handed weapons.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> The vehicle gains 5 feet of Move.</li><li><strong>Rank 10:</strong> Attacks while piloting no longer have Disadvantage.</li><li><strong>Rank 15:</strong> Your craft gains another 5 feet of Move; check with Advantage for extreme stunts.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {

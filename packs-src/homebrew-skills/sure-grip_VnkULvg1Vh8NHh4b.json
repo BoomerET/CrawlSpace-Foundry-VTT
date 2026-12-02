@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/equipment/hand/glove-studded-leather-brown.webp",
   "system": {
-    "description": "<p>Each handhold is another small promise that you will reach the top.</p><p>Check once per minute of climbing. Attacks while climbing have Disadvantage.</p>",
+    "description": "<p>Each handhold is another small promise that you will reach the top.</p><p>Check once per minute of climbing. Attacks while climbing have Disadvantage.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Check once per five minutes.</li><li><strong>Rank 10:</strong> Check every 10 minutes; attacks while climbing no longer have Disadvantage.</li><li><strong>Rank 15:</strong> Check every 15 minutes; other party crawlers using this skill untrained no longer suffer Disadvantage.</li></ul>",
     "notes": "",
     "stat": "STR",
     "rank": {

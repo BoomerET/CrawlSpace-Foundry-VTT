@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/magic/perception/eye-ringed-green.webp",
   "system": {
-    "description": "<p>A shifted shadow or an unfamiliar sound rarely escapes your attention.</p><p>Notice details and use Look for Clues.</p>",
+    "description": "<p>A shifted shadow or an unfamiliar sound rarely escapes your attention.</p><p>Notice details and use Look for Clues.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Halve penalties from clutter.</li><li><strong>Rank 10:</strong> Halve penalties caused by a brief opportunity to notice something.</li><li><strong>Rank 15:</strong> Halve penalties caused by distance.</li></ul>",
     "notes": "",
     "stat": "INT",
     "rank": {

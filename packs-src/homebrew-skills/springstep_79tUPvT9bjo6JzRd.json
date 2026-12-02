@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/movement/feet-winged-boots-glowing-yellow.webp",
   "system": {
-    "description": "<p>Your animal body turns a running start into a startling leap.</p><p>Animal only. With a 10-foot running start, jump Rank × 2 feet horizontally or DEX modifier × 2 vertically.</p>",
+    "description": "<p>Your animal body turns a running start into a startling leap.</p><p>Animal only. With a 10-foot running start, jump Rank × 2 feet horizontally or DEX modifier × 2 vertically.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Use × 3 for both distances.</li><li><strong>Rank 10:</strong> May leap along a non-arcing path, including straight upward.</li><li><strong>Rank 15:</strong> May stay in your leap for up to Rank seconds, resembling a glide.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {

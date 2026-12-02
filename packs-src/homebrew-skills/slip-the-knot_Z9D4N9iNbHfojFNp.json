@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/melee/unarmed-punch-fist.webp",
   "system": {
-    "description": "<p>A little slack and a well-timed twist can turn captivity into opportunity.</p><p>Escape bonds. Escaping Held instead uses STR opposed by the holding skill.</p>",
+    "description": "<p>A little slack and a well-timed twist can turn captivity into opportunity.</p><p>Escape bonds. Escaping Held instead uses STR opposed by the holding skill.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Escape unnoticed; may Step after escaping Held.</li><li><strong>Rank 10:</strong> Other party crawlers using this skill untrained no longer suffer Disadvantage.</li><li><strong>Rank 15:</strong> After escaping, may immediately take an Action with Advantage.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {

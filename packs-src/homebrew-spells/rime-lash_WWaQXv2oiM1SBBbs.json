@@ -4,7 +4,7 @@
   "type": "spell",
   "img": "icons/magic/water/barrier-ice-crystal-wall-jagged-blue.webp",
   "system": {
-    "description": "<p>Spell attack against Evade. AI Favor 1. Must be in your hotlist to cast in combat.</p>",
+    "description": "<p>Spell attack against Evade. AI Favor 1. Must be in your hotlist to cast in combat.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Add 1d4 base damage. The target cannot heal themselves during the next combat round. Damage 2d4 + INT.</li><li><strong>Rank 10:</strong> Add 1d4 base damage. The target gains Stiff Legs. Damage 3d4 + INT.</li><li><strong>Rank 15:</strong> Add 1d4 base damage. The target gains The Taint. Damage 4d4 + INT.</li></ul>",
     "notes": "",
     "stat": "INT",
     "rank": {

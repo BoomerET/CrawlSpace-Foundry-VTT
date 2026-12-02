@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/weapons/guns/gun-pistol-flintlock-metal.webp",
   "system": {
-    "description": "<p>Attack against Evade. Requires ammunition. After a Major Fail or worse, spend an Action reloading.</p>",
+    "description": "<p>Attack against Evade. Requires ammunition. After a Major Fail or worse, spend an Action reloading.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Add 1d8 base damage. Damage 2d8.</li><li><strong>Rank 10:</strong> Add 1d8 base damage. Damage 3d8.</li><li><strong>Rank 15:</strong> Add 1d8 base damage. The target gains Staggered. Damage 4d8.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {
@@ -44,7 +44,10 @@
       "rank15": "Add 1d8 base damage. The target gains Staggered.",
       "rank5Damage": "2d8",
       "rank10Damage": "3d8",
-      "rank15Damage": "4d8"
+      "rank15Damage": "4d8",
+      "rank5DamageTypes": [],
+      "rank10DamageTypes": [],
+      "rank15DamageTypes": []
     },
     "source": {
       "database": "homebrew",
@@ -106,7 +109,7 @@
   "_stats": {
     "coreVersion": "14.370",
     "systemId": "crawlspace",
-    "systemVersion": "0.9.8.26",
+    "systemVersion": "0.9.9.21",
     "createdTime": null,
     "modifiedTime": null,
     "lastModifiedBy": null,

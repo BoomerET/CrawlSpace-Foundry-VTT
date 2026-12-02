@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/movement/feet-winged-boots-glowing-yellow.webp",
   "system": {
-    "description": "<p>You find another burst of speed just when the distance matters most.</p><p>Check every minute; add +1 per 10 feet of Move. For short bursts rather than prolonged Lasting Grit.</p>",
+    "description": "<p>You find another burst of speed just when the distance matters most.</p><p>Check every minute; add +1 per 10 feet of Move. For short bursts rather than prolonged Lasting Grit.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Check every two minutes; gain 5 feet of Move.</li><li><strong>Rank 10:</strong> Gain another permanent +10 feet of Move; check every 4 minutes.</li><li><strong>Rank 15:</strong> Gain another permanent +15 feet of Move; check every 6 minutes.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {

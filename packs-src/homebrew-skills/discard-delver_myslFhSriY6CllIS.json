@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/environment/settlement/rubble-scrap-refuse-wood-metal.webp",
   "system": {
-    "description": "<p>Other people throw away possibilities; you take the time to find them.</p><p>Search for an hour, once per 50-foot square, for a useful item chosen by the GM.</p>",
+    "description": "<p>Other people throw away possibilities; you take the time to find them.</p><p>Search for an hour, once per 50-foot square, for a useful item chosen by the GM.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Add one Rank die of Miscellaneous Junk.</li><li><strong>Rank 10:</strong> Search takes 30 minutes; a Critical Hit finds an extra interesting item.</li><li><strong>Rank 15:</strong> Search takes 10 minutes; an Amazing Success finds an interesting item.</li></ul>",
     "notes": "",
     "stat": "INT",
     "rank": {

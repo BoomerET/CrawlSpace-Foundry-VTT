@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/tools/hand/wrench-adjustable-toothed.webp",
   "system": {
-    "description": "<p>You coax battered equipment back into service with patience and a few spare parts.</p><p>Spend two hours repairing a simple broken or damaged item (including magical items), excluding destroyed items and moving parts.</p>",
+    "description": "<p>You coax battered equipment back into service with patience and a few spare parts.</p><p>Spend two hours repairing a simple broken or damaged item (including magical items), excluding destroyed items and moving parts.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> May repair items with moving parts.</li><li><strong>Rank 10:</strong> Repairs take 1 hour.</li><li><strong>Rank 15:</strong> May rebuild a destroyed item.</li></ul>",
     "notes": "",
     "stat": "INT",
     "rank": {

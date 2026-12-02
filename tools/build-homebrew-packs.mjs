@@ -12,6 +12,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { convertRow } from '../src/import/convert.ts'
 import { CRAFT_CATEGORIES } from '../src/rules/crafting.ts'
+import { applyToSourceDir as writeRankUpgradeText } from './rank-upgrade-text.mjs'
 import { ROOT, ITEM_TYPE_LABELS, assertPacksClosed, compile, foldersFor, keyify, loadCrawlSpaceEnv, readContent, slug, stamp, writeSource } from './lib.mjs'
 
 const PACKS = ['homebrew-skills', 'homebrew-spells', 'homebrew-items']
@@ -127,6 +128,11 @@ const TABLE_ICONS = {
 applyBuilderFixes()
 await writeBuilderBackgrounds(path.join(SRC, 'homebrew-items'))
 writeCraftingStarters(path.join(SRC, 'homebrew-items'))
+// Last, so the builder fixes' rewrites get it too: each skill's and spell's Rank upgrades in its description.
+for (const pack of ['homebrew-skills', 'homebrew-spells']) {
+  const { documents, changed } = writeRankUpgradeText(path.join(SRC, pack))
+  console.log(`${pack}: Rank upgrade text in ${documents} documents (${changed} rewritten)`)
+}
 
 for (const pack of PACKS) {
   const src = path.join(SRC, pack)

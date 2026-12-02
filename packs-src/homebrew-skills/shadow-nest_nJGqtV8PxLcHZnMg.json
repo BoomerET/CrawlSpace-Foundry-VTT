@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/magic/perception/shadow-stealth-eyes-purple.webp",
   "system": {
-    "description": "<p>You settle into a quiet pocket of cover and let searching eyes slide past.</p><p>Opposed by INT. Remain stationary out of sight, with Advantage behind larger cover. Hidden until leaving cover or affecting another creature; area attacks can still hit.</p>",
+    "description": "<p>You settle into a quiet pocket of cover and let searching eyes slide past.</p><p>Opposed by INT. Remain stationary out of sight, with Advantage behind larger cover. Hidden until leaving cover or affecting another creature; area attacks can still hit.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> May hide in dim light without cover.</li><li><strong>Rank 10:</strong> Other party crawlers using this skill untrained no longer suffer Disadvantage.</li><li><strong>Rank 15:</strong> May hide in a lightly shaded area and take a Step without revealing your position.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {

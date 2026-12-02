@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/melee/strike-dagger-skull-white.webp",
   "system": {
-    "description": "<p>You choose the right approach and the right moment to become a threat.</p><p>Approach a mob unseen to gain an action before surprise; attack with Advantage.</p>",
+    "description": "<p>You choose the right approach and the right moment to become a threat.</p><p>Approach a mob unseen to gain an action before surprise; attack with Advantage.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Add one Rank damage die.</li><li><strong>Rank 10:</strong> Other party crawlers using this skill untrained no longer suffer Disadvantage.</li><li><strong>Rank 15:</strong> Gain a second surprise Action, which cannot be an attack.</li></ul>",
     "notes": "",
     "stat": "INT",
     "rank": {

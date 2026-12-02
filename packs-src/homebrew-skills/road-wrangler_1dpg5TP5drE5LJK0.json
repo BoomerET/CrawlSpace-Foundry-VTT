@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/environment/vehicles/car-automobile-classic.webp",
   "system": {
-    "description": "<p>You feel a vehicle’s limits through the wheel and keep it moving inside them.</p><p>Drive a vehicle. Attacks while driving have Disadvantage.</p>",
+    "description": "<p>You feel a vehicle’s limits through the wheel and keep it moving inside them.</p><p>Drive a vehicle. Attacks while driving have Disadvantage.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Remove the attack Disadvantage from driving.</li><li><strong>Rank 10:</strong> Your vehicle gains +5 feet of Move; Evade attacks against it with Advantage.</li><li><strong>Rank 15:</strong> Your vehicle gains another +5 feet of Move; check with Advantage for extreme stunts.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {

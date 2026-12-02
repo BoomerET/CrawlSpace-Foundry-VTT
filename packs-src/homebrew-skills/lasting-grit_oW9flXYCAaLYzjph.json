@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/magic/life/heart-cross-strong-green.webp",
   "system": {
-    "description": "<p>You keep going when comfort and common sense suggest stopping.</p><p>Avoid Fatigued during prolonged physical activity.</p>",
+    "description": "<p>You keep going when comfort and common sense suggest stopping.</p><p>Avoid Fatigued during prolonged physical activity.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Ignore the additional effects of a Major Fail.</li><li><strong>Rank 10:</strong> Check with Advantage unless already Fatigued or in extreme conditions.</li><li><strong>Rank 15:</strong> May take the effects of a Standard Fail instead of a Critical Fail.</li></ul>",
     "notes": "",
     "stat": "CON",
     "rank": {

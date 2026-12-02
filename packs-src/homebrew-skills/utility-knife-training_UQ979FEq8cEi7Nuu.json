@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/weapons/daggers/dagger-straight-thin-black.webp",
   "system": {
-    "description": "<p>Attack against Evade. AI Favor 1.</p>",
+    "description": "<p>Attack against Evade. AI Favor 1.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Add 1d4 base damage. Gains armor piercing. Damage 2d4 + STR.</li><li><strong>Rank 10:</strong> Add 1d4 base damage. May throw this weapon with this skill up to Rank × 5 feet. Damage 3d4 + STR.</li><li><strong>Rank 15:</strong> Add 1d4 base damage. Attacks against a foe’s back deal double damage. Damage 4d4 + STR.</li></ul>",
     "notes": "",
     "stat": "DEX",
     "rank": {
@@ -44,7 +44,10 @@
       "rank15": "Add 1d4 base damage. Attacks against a foe’s back deal double damage.",
       "rank5Damage": "2d4+STR",
       "rank10Damage": "3d4+STR",
-      "rank15Damage": "4d4+STR"
+      "rank15Damage": "4d4+STR",
+      "rank5DamageTypes": [],
+      "rank10DamageTypes": [],
+      "rank15DamageTypes": []
     },
     "source": {
       "database": "homebrew",
@@ -136,7 +139,7 @@
   "_stats": {
     "coreVersion": "14.370",
     "systemId": "crawlspace",
-    "systemVersion": "0.9.8.26",
+    "systemVersion": "0.9.9.21",
     "createdTime": null,
     "modifiedTime": null,
     "lastModifiedBy": null,

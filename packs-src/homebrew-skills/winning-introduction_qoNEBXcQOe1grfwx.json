@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/social/diplomacy-handshake-yellow.webp",
   "system": {
-    "description": "<p>You find the friendly opening before a stranger finds a reason to distrust you.</p><p>Opposed by INT; affects one non-hostile NPC or Mob, excluding crawlers, bosses and elites.</p>",
+    "description": "<p>You find the friendly opening before a stranger finds a reason to distrust you.</p><p>Opposed by INT; affects one non-hostile NPC or Mob, excluding crawlers, bosses and elites.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> Lower-level Mobs will not attack your party unless provoked.</li><li><strong>Rank 10:</strong> A Mob up to twice your level will not attack your party unless you or an ally attacks it, or your party obstructs its objective.</li><li><strong>Rank 15:</strong> May affect a group of the same Mob type, each up to twice your level, under the same non-aggression conditions.</li></ul>",
     "notes": "",
     "stat": "CHA",
     "rank": {

@@ -4,7 +4,7 @@
   "type": "skill",
   "img": "icons/skills/social/diplomacy-handshake-yellow.webp",
   "system": {
-    "description": "<p>You know when to press a deal and when to let a merchant do the talking.</p><p>Opposed by INT. Negotiate five minutes for a 10% price change; Disadvantage with non-merchants. Cannot bypass minimum prices or bargain with your own party.</p>",
+    "description": "<p>You know when to press a deal and when to let a merchant do the talking.</p><p>Opposed by INT. Negotiate five minutes for a 10% price change; Disadvantage with non-merchants. Cannot bypass minimum prices or bargain with your own party.</p><h3 class=\"rank-upgrades\">Rank upgrades</h3><ul class=\"rank-upgrades\"><li><strong>Rank 5:</strong> The party also receives the negotiated price.</li><li><strong>Rank 10:</strong> Improve the negotiated price by another 10% in your favor (20% total).</li><li><strong>Rank 15:</strong> Improve the negotiated price by another 15% in your favor (35% total).</li></ul>",
     "notes": "",
     "stat": "CHA",
     "rank": {
