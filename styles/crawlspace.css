@@ -4911,3 +4911,23 @@
 .crawlspace.hotlist-window .hotlist-window-body { display: flex; align-items: flex-start; }
 .crawlspace.hotlist-window .hotlist-window-config { padding: 6px 6px 0 0; opacity: 0.7; }
 .crawlspace.hotlist-window .hotlist-window-config:hover { opacity: 1; }
+
+/* ---- Action HUD (apps/action-hud.ts) ---- */
+.crawlspace.action-hud { overflow: visible; min-width: 0; }
+.crawlspace.action-hud .window-content { padding: 0; overflow: visible; }
+.crawlspace.action-hud .action-hud-body { position: relative; display: flex; align-items: stretch; }
+.crawlspace.action-hud .action-hud-buttons { display: flex; flex-direction: column; gap: 3px; padding: 6px 0 6px 6px; }
+.crawlspace.action-hud .action-hud-buttons button { flex: 1; min-height: 0; height: auto; padding: 2px 8px; font-size: 11px; line-height: 1.2; white-space: nowrap; justify-content: flex-start; gap: 4px; }
+.crawlspace.action-hud .action-hud-buttons button.active { background: var(--crawl-accent, #d4472c); color: #fff; }
+.crawlspace.action-hud .action-hud-panel { position: absolute; left: 0; bottom: calc(100% + 36px); z-index: 2; min-width: 100%; max-width: 640px; max-height: 50vh; overflow-y: auto; box-sizing: border-box; padding: 6px; border: 1px solid var(--crawl-border, #666); border-radius: 6px; background: var(--color-cool-5, #1b1d2b); box-shadow: 0 4px 16px rgb(0 0 0 / 55%); }
+.crawlspace.action-hud.panel-below .action-hud-panel { bottom: auto; top: calc(100% + 4px); }
+.crawlspace.action-hud .hud-table { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.crawlspace.action-hud .hud-table li { display: flex; align-items: center; gap: 6px; margin: 0; }
+.crawlspace.action-hud .hud-table img { width: 28px; height: 28px; border: 0; flex: 0 0 auto; object-fit: cover; }
+.crawlspace.action-hud .hud-name { flex: 1; min-width: 0; font-size: 12px; }
+.crawlspace.action-hud .hud-tags { display: inline-flex; flex-wrap: wrap; gap: 2px; margin-left: 4px; }
+.crawlspace.action-hud .hud-buttons { display: flex; gap: 3px; flex: 0 0 auto; }
+.crawlspace.action-hud .hud-buttons button { width: auto; height: 26px; padding: 0 6px; font-size: 11px; white-space: nowrap; }
+.crawlspace.action-hud .hud-action button { flex: 1; display: flex; align-items: center; gap: 6px; height: auto; min-height: 30px; padding: 1px 6px; text-align: left; justify-content: flex-start; }
+.crawlspace.action-hud .hud-formula { opacity: 0.8; }
+.crawlspace.action-hud .hud-empty { margin: 4px; opacity: 0.8; font-size: 12px; }

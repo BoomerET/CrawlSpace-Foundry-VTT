@@ -215,6 +215,15 @@
       "PopOut": "Pop out",
       "PopOutHint": "Open the hotlist in its own small window, usable with the sheet closed."
     },
+    "ActionHud": {
+      "Setting": "Action HUD",
+      "SettingHint": "Show a floating action bar for your selected crawler: its hotlist, plus Attacks, Actions and Interrupts tables, usable without the character sheet. A personal setting.",
+      "Title": "Action HUD",
+      "Actions": "Actions",
+      "Interrupts": "Interrupts",
+      "OpenSheet": "Open the character sheet",
+      "Empty": "Nothing here yet. Add some on the character sheet's Actions tab."
+    },
     "Empty": {
       "Skills": "No skills yet. Drag one in from a compendium.",
       "Spells": "No spells yet.",

@@ -18,10 +18,9 @@ import { isOpposed } from '../rules/opposed'
 import { applyFollowerAbility, assignPetStats, commandFollower, currentPetRole, hasRegeneration, isFollowerAbility, PET_PACK, petRoles, regeneratePet, setPetRole, tameFollower } from '../actors/pets'
 import { ATTITUDES } from '../rules/pets'
 import { pendingStatPoints } from '../rules/upkeep'
-import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, previewAttack, resolveAttack, rowAmmunition, UNARMED_ID, unarmedRow } from '../actors/attacks'
+import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, resolveAttack, rowAmmunition, UNARMED_ID, unarmedRow } from '../actors/attacks'
 import { compatibleAmmo } from '../rules/ammunition'
 import { castInherent, inherentSpellRows } from '../actors/inherent'
-import { gearCooldown, gearCooldownState } from '../actors/gear-abilities'
 import { CrawlRowConfig, type RowKind } from '../apps/row-config'
 import { fillActorDamage } from '../import/fill-damage'
 import { PaperDollApp } from '../apps/paper-doll-app'
@@ -36,7 +35,7 @@ import { applyBackground, applyBuildItem, openBuildPacks, pickBackground } from 
 import { BuildPicker } from '../apps/build-picker'
 import { chooseForm, endForm, forgetForm, formsContext, learnFromTargets, pickForLibrary } from '../actors/forms'
 import { ActionsConfig, actionRowsOf, addActionRow, addToHotlist, cooldownState, HotlistConfig, openActionPack, postAction, runAction } from '../apps/actions-config'
-import { activateHotbar, hotbarContext, HotlistWindow } from '../apps/action-hud'
+import { actionGroups, actionView, activateHotbar, attackView, hotbarContext, HotlistWindow } from '../apps/action-hud'
 
 const { HandlebarsApplicationMixin } = foundry.applications.api
 const { ActorSheetV2 } = foundry.applications.sheets
@@ -724,32 +723,15 @@ export class CrawlerSheet extends CrawlActorSheet {
     const saved: any[] = actor.system.attacks ?? []
     return Promise.all(
       attackRows(actor).map(async (row) => {
-        // A hotlisted weapon shows its numbers as though it were already swapped in.
-        const attack = previewAttack(actor, row)
         const index = saved.findIndex((entry) => entry.id === row.id)
         const key = `attack:${row.id}`
         return {
-          id: row.id,
-          name: row.name,
-          img: attack.img,
+          ...attackView(actor, row),
           saved: index >= 0,
-          toHit: Handlebars.helpers.crawlSigned(attack.toHit),
-          // Damage effect options (off until ticked when rolling) are listed in italics.
-          modifiers: attack.modifiers
-            .map((modifier) =>
-              modifier.enabled === false
-                ? `<i>${foundry.utils.escapeHTML(modifier.label)} (${game.i18n.localize('CRAWLSPACE.DamageEffect.Optional')}): ${foundry.utils.escapeHTML(modifier.detail ?? '')}</i>`
-                : `${modifier.label} ${Handlebars.helpers.crawlSigned(modifier.value)}`,
-            )
-            .join('<br>'),
-          damage: displayFormula(actor, attack.damage.formula),
-          types: attack.damage.types.join(', '),
-          tags: [...attack.damage.types, ...(attack.ranged ? [game.i18n.localize('CRAWLSPACE.Item.Ranged')] : []), ...(attack.damage.magic ? [game.i18n.localize('CRAWLSPACE.Item.Magic')] : []), ...(attack.damage.armorPiercing ? [game.i18n.localize('CRAWLSPACE.Item.ArmorPiercing')] : [])],
           expanded: this.expanded.has(key),
           expandKey: key,
           notes: await this.enrich(row.notes ?? ''),
           ammo: this.#ammoContext(row),
-          cooldown: row.sourceId ? cooldownState(actor, `item:${row.sourceId}`) : null,
         }
       }),
     )
@@ -781,34 +763,15 @@ export class CrawlerSheet extends CrawlActorSheet {
       actionRowsOf(actor).map(async (action: any) => {
         const source = action.sourceId ? actor.items.get(action.sourceId) : null
         const key = `action:${action.id}`
-        // A hotlisted spell's (or scroll's) own cooldown, running.
-        const running = source ? cooldownState(actor, itemCooldown(source).key) : null
         return {
-          ...action,
-          img: action.img || source?.img || 'icons/svg/clockwork.svg',
-          sourceName: action.sourceName || (source && source.name !== action.name ? source.name : ''),
-          cooldown: action.gear ? this.#gearCooldown(action.gear) : running && { ...running, running: true },
+          ...actionView(actor, action),
           expanded: this.expanded.has(key),
           expandKey: key,
           notesHtml: await this.enrich(action.notes || source?.system?.description || ''),
         }
       }),
     )
-    return ['action', 'interrupt'].map((kind) => ({
-      kind,
-      label: game.i18n.localize(`CRAWLSPACE.Actions.${kind}Plural`),
-      rows: rows.filter((row: any) => row.kind === kind),
-    }))
-  }
-
-  /** A gear ability's cooldown: ready text, or the running one with its effect (so it can be reset). */
-  #gearCooldown(gear: { itemId: string; abilityId: string }) {
-    const state = gearCooldownState(this.actor, gear)
-    if (!state?.running) return state
-    const item = this.actor.items.get(gear.itemId)
-    const ability = (item?.system.abilities ?? []).find((entry: any) => entry.id === gear.abilityId)
-    const running = ability ? cooldownState(this.actor, gearCooldown(item, ability).key) : null
-    return running ? { ...running, text: state.text, running: true } : state
+    return actionGroups(rows)
   }
 
   /**

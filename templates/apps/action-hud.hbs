@@ -1,0 +1,44 @@
+{{!-- The Action HUD (apps/action-hud.ts): the hotlist, with Attacks / Actions / Interrupts buttons that open floating tables. --}}
+<section class="action-hud-body">
+  <nav class="action-hud-buttons">
+    {{#each panels as |panel|}}
+    <button type="button" class="{{#if panel.active}}active{{/if}}" data-action="togglePanel" data-panel="{{panel.id}}" aria-pressed="{{#if panel.active}}true{{else}}false{{/if}}"><i class="{{panel.icon}}"></i> {{panel.label}}</button>
+    {{/each}}
+  </nav>
+  {{> "systems/crawlspace/templates/apps/hotlist-bar.hbs" hotbar=hotbar}}
+
+  {{#if panel}}
+  <div class="action-hud-panel">
+    {{#if attacks}}
+    <ol class="hud-table">
+      {{#each attacks as |attack|}}
+      <li class="hud-attack" data-attack-id="{{attack.id}}">
+        <img src="{{attack.img}}" alt="">
+        <span class="hud-name">{{attack.name}}{{> "systems/crawlspace/templates/actor/cooldown-badge.hbs" cooldown=attack.cooldown}}{{#if attack.tags.length}}<small class="hud-tags">{{#each attack.tags}}<span class="pf-tag">{{this}}</span>{{/each}}</small>{{/if}}</span>
+        <span class="hud-buttons">
+          <button type="button" class="strike-attack" data-action="attackRoll" data-tooltip="{{attack.modifiers}}">{{localize "CRAWLSPACE.Attack.Attack"}} {{attack.toHit}}</button>
+          <button type="button" data-action="attackDamage" data-tier="normal" data-tooltip="{{attack.types}}"><i class="fa-solid fa-burst"></i> {{#if attack.damage}}{{attack.damage}}{{else}}{{localize "CRAWLSPACE.Attack.Damage"}}{{/if}}</button>
+          <button type="button" data-action="attackDamage" data-tier="critical" data-tooltip="{{localize 'CRAWLSPACE.Attack.Critical'}}"><i class="fa-solid fa-star"></i></button>
+        </span>
+      </li>
+      {{/each}}
+    </ol>
+    {{else if actions.length}}
+    <ol class="hud-table">
+      {{#each actions as |action|}}
+      <li class="hud-action" data-action-row="{{action.id}}">
+        <button type="button" data-action="useAction" data-tooltip="{{localize 'CRAWLSPACE.Item.Use'}}">
+          <img src="{{action.img}}" alt="">
+          <span class="hud-name">{{action.name}}{{#if action.sourceName}} <small>({{action.sourceName}})</small>{{/if}}</span>
+          {{#if action.formula}}<small class="hud-formula">{{action.formula}}</small>{{/if}}
+        </button>
+        {{#if action.cooldown.running}}{{> "systems/crawlspace/templates/actor/cooldown-badge.hbs" cooldown=action.cooldown}}{{else if action.cooldown}}<small class="action-cooldown"><i class="fa-solid fa-hourglass-half"></i> {{action.cooldown.text}}</small>{{/if}}
+      </li>
+      {{/each}}
+    </ol>
+    {{else}}
+    <p class="hud-empty">{{localize "CRAWLSPACE.ActionHud.Empty"}}</p>
+    {{/if}}
+  </div>
+  {{/if}}
+</section>

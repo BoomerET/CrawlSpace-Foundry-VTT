@@ -2,10 +2,17 @@
  * The hotlist as a bar of square buttons, like Foundry's own hotbar: on the crawler sheet's Actions tab, in a small
  * pop-out window, and in the Action HUD. Click uses the item, drag moves it between slots (or drops a new one in),
  * right-click offers the rest.
+ *
+ * The Action HUD (a personal setting) is that bar for the selected crawler, with Attacks, Actions and Interrupts
+ * buttons that open floating tables of the sheet's own attack and action rows.
  */
-import { addToHotlist, ActorPopup, cooldownState, droppedItem, hotlistOf, HotlistConfig } from './actions-config'
+import { actionRowsOf, addToHotlist, ActorPopup, cooldownState, droppedItem, hotlistOf, HotlistConfig, runAction } from './actions-config'
 import { clearSlot, shortTime } from '../rules/hotlist'
 import { cooldownLabel, itemCooldown } from '../effects/cooldowns'
+import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, previewAttack } from '../actors/attacks'
+import { gearCooldown, gearCooldownState } from '../actors/gear-abilities'
+
+const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api
 
 const t = (key: string, data?: Record<string, unknown>) => (data ? game.i18n.format(`CRAWLSPACE.${key}`, data) : game.i18n.localize(`CRAWLSPACE.${key}`))
 const escape = (text: unknown) => foundry.utils.escapeHTML(String(text ?? ''))
@@ -171,6 +178,228 @@ export class HotlistWindow extends ActorPopup {
   }
 }
 
+// ---- Attack and action rows, shared by the crawler sheet and the HUD ----
+
+/** An attack row's numbers: to-hit, damage and its tags, as the sheet's Attacks table shows them. */
+export function attackView(actor: any, row: any) {
+  // A hotlisted weapon shows its numbers as though it were already swapped in.
+  const attack = previewAttack(actor, row)
+  const signed = (value: number) => Handlebars.helpers.crawlSigned(value)
+  return {
+    id: row.id as string,
+    name: row.name as string,
+    img: attack.img,
+    toHit: signed(attack.toHit),
+    // Damage effect options (off until ticked when rolling) are listed in italics.
+    modifiers: attack.modifiers
+      .map((modifier: any) =>
+        modifier.enabled === false
+          ? `<i>${escape(modifier.label)} (${escape(t('DamageEffect.Optional'))}): ${escape(modifier.detail ?? '')}</i>`
+          : `${modifier.label} ${signed(modifier.value)}`,
+      )
+      .join('<br>'),
+    damage: displayFormula(actor, attack.damage.formula),
+    types: attack.damage.types.join(', '),
+    tags: [...attack.damage.types, ...(attack.ranged ? [t('Item.Ranged')] : []), ...(attack.damage.magic ? [t('Item.Magic')] : []), ...(attack.damage.armorPiercing ? [t('Item.ArmorPiercing')] : [])],
+    cooldown: row.sourceId ? cooldownState(actor, `item:${row.sourceId}`) : null,
+  }
+}
+
+/** A gear ability's cooldown: its text while ready, or the running one with its effect (so it can be reset). */
+function gearCooldownView(actor: any, gear: { itemId: string; abilityId: string }) {
+  const state = gearCooldownState(actor, gear)
+  if (!state?.running) return state
+  const item = actor.items.get(gear.itemId)
+  const ability = (item?.system.abilities ?? []).find((entry: any) => entry.id === gear.abilityId)
+  const running = ability ? cooldownState(actor, gearCooldown(item, ability).key) : null
+  return running ? { ...running, text: state.text, running: true } : state
+}
+
+/** An action or interrupt row: its icon, where it comes from and its cooldown. */
+export function actionView(actor: any, action: any) {
+  const source = action.sourceId ? actor.items.get(action.sourceId) : null
+  // A hotlisted spell's (or scroll's) own cooldown, running.
+  const running = source ? cooldownState(actor, itemCooldown(source).key) : null
+  return {
+    ...action,
+    img: action.img || source?.img || 'icons/svg/clockwork.svg',
+    sourceName: action.sourceName || (source && source.name !== action.name ? source.name : ''),
+    cooldown: action.gear ? gearCooldownView(actor, action.gear) : running && { ...running, running: true },
+  }
+}
+
+/** Rows split into the Actions and Interrupt Actions tables. */
+export function actionGroups<T extends { kind: string }>(rows: T[]) {
+  return (['action', 'interrupt'] as const).map((kind) => ({ kind, label: t(`Actions.${kind}Plural`), rows: rows.filter((row) => row.kind === kind) }))
+}
+
+// ---- The Action HUD ----
+
+type HudPanel = '' | 'attacks' | 'action' | 'interrupt'
+const PANELS: { id: Exclude<HudPanel, ''>; label: string; icon: string }[] = [
+  { id: 'attacks', label: 'Section.Attacks', icon: 'fa-solid fa-hand-fist' },
+  { id: 'action', label: 'ActionHud.Actions', icon: 'fa-solid fa-person-running' },
+  { id: 'interrupt', label: 'ActionHud.Interrupts', icon: 'fa-solid fa-hand' },
+]
+
+/** The selected crawler: the last controlled token's (if this user owns it), else the user's own character. */
+function hudActor() {
+  const owned = (actor: any) => actor?.type === 'crawler' && actor.isOwner
+  const token = (canvas?.tokens?.controlled ?? []).filter((token: any) => owned(token.actor)).at(-1)
+  if (token) return token.actor
+  return owned(game.user?.character) ? game.user.character : null
+}
+
+export class ActionHud extends HandlebarsApplicationMixin(ApplicationV2) {
+  static DEFAULT_OPTIONS: any = {
+    id: 'crawl-action-hud',
+    classes: ['crawlspace', 'action-hud'],
+    position: { width: 'auto', height: 'auto' },
+    window: {
+      icon: 'fa-solid fa-bolt',
+      minimizable: true,
+      controls: [{ icon: 'fa-solid fa-user', label: 'CRAWLSPACE.ActionHud.OpenSheet', action: 'openSheet' }],
+    },
+    actions: {
+      togglePanel: ActionHud.#onTogglePanel,
+      attackRoll: ActionHud.#onAttackRoll,
+      attackDamage: ActionHud.#onAttackDamage,
+      useAction: ActionHud.#onUseAction,
+      openSheet: ActionHud.#onOpenSheet,
+      deleteEffect: ActionHud.#onResetCooldown,
+    },
+  }
+
+  static PARTS = { main: { template: 'systems/crawlspace/templates/apps/action-hud.hbs' } }
+
+  actor: any = null
+  panel: HudPanel = ''
+
+  get title() {
+    return this.actor?.name ?? t('ActionHud.Title')
+  }
+
+  /** Show another crawler; the HUD re-renders with it (as one of its apps) from now on. */
+  setActor(actor: any) {
+    if (actor === this.actor) return
+    if (this.actor) delete this.actor.apps[this.id]
+    this.actor = actor
+    if (actor) actor.apps[this.id] = this
+  }
+
+  /** Nothing to show without a crawler (a render queued while it closed). */
+  _canRender(options: any) {
+    if (!this.actor) return false
+    return super._canRender(options)
+  }
+
+  async _prepareContext() {
+    const actor = this.actor
+    const context: any = {
+      hotbar: hotbarContext(actor),
+      panels: PANELS.map((panel) => ({ ...panel, label: t(panel.label), active: panel.id === this.panel })),
+      panel: this.panel,
+      editable: actor.isOwner,
+    }
+    if (this.panel === 'attacks') context.attacks = attackRows(actor).map((row) => attackView(actor, row))
+    else if (this.panel) context.actions = actionRowsOf(actor).filter((row: any) => row.kind === this.panel).map((row: any) => actionView(actor, row))
+    return context
+  }
+
+  /** The floating table opens above the HUD when it sits in the lower half of the screen, else below. */
+  async _onRender(context: any, options: any) {
+    await super._onRender(context, options)
+    activateHotbar(this.element as HTMLElement, this.actor)
+    this.#placePanel()
+  }
+
+  #placePanel() {
+    this.element?.classList.toggle('panel-below', (Number(this.position.top) || 0) < window.innerHeight / 2)
+  }
+
+  /** Where the player puts it is kept for next time. */
+  _onPosition(position: any) {
+    super._onPosition(position)
+    this.#placePanel()
+    if (this.rendered && !this.minimized) savePosition({ left: position.left, top: position.top })
+  }
+
+  _onClose(options: any) {
+    super._onClose(options)
+    if (this.actor) delete this.actor.apps[this.id]
+    this.actor = null
+  }
+
+  static #onTogglePanel(this: ActionHud, _event: Event, target: HTMLElement) {
+    const panel = target.dataset.panel as HudPanel
+    this.panel = this.panel === panel ? '' : panel
+    this.render()
+  }
+
+  #attackRow(target: HTMLElement) {
+    const id = target.closest<HTMLElement>('[data-attack-id]')?.dataset.attackId
+    return id ? findAttackRow(this.actor, id) : null
+  }
+
+  static async #onAttackRoll(this: ActionHud, event: PointerEvent, target: HTMLElement) {
+    const row = this.#attackRow(target)
+    if (row) return attackWithRow(this.actor, row, { fast: event.shiftKey })
+  }
+
+  static async #onAttackDamage(this: ActionHud, _event: PointerEvent, target: HTMLElement) {
+    const row = this.#attackRow(target)
+    if (row) return damageWithRow(this.actor, row, (target.dataset.tier as any) ?? 'normal')
+  }
+
+  static async #onUseAction(this: ActionHud, event: PointerEvent, target: HTMLElement) {
+    const id = target.closest<HTMLElement>('[data-action-row]')?.dataset.actionRow
+    const action = actionRowsOf(this.actor).find((row: any) => row.id === id)
+    if (action) return runAction(this.actor, action, { fast: event.shiftKey })
+  }
+
+  /** A cooldown badge's reset. */
+  static #onResetCooldown(this: ActionHud, _event: PointerEvent, target: HTMLElement) {
+    return this.actor?.effects.get(target.closest<HTMLElement>('[data-effect-id]')?.dataset.effectId)?.delete()
+  }
+
+  static #onOpenSheet(this: ActionHud) {
+    return this.actor?.sheet.render(true)
+  }
+}
+
+const savePosition = foundry.utils.debounce((position: { left: number; top: number }) => void game.settings.set('crawlspace', 'actionHudPosition', position), 300)
+
+let hud: ActionHud | null = null
+
+/** Show the HUD for the selected crawler, switch it when the selection changes, or hide it. */
+async function updateHud() {
+  const actor = game.settings.get('crawlspace', 'actionHud') ? hudActor() : null
+  if (!actor) {
+    // Hidden at once (no closing animation), so showing it again straight after is never lost.
+    const closing = hud
+    hud = null
+    if (closing?.rendered) await closing.close({ animate: false })
+    return
+  }
+  if (hud?.rendered && actor === hud.actor) return
+  if (!hud?.rendered) {
+    hud = new ActionHud()
+    hud.setActor(actor)
+    const saved = game.settings.get('crawlspace', 'actionHudPosition') as { left?: number; top?: number }
+    const position = saved?.top != null ? { left: saved.left, top: saved.top } : { left: Math.floor(window.innerWidth / 2 - 300), top: Math.floor(window.innerHeight - 260) }
+    await hud.render({ force: true, position, window: { title: actor.name } })
+    return
+  }
+  hud.setActor(actor)
+  await hud.render({ window: { title: actor.name } })
+}
+
+/** Selection changes come in bursts (release, then control): one update after them, never two at once. */
+let queue: Promise<unknown> = Promise.resolve()
+const refreshHud = foundry.utils.debounce(() => {
+  queue = queue.then(updateHud).catch((error) => console.error('CrawlSpace | Action HUD', error))
+}, 50)
+
 /**
  * Running cooldowns tick down as Foundry's clock moves: hotlist buttons everywhere (short form), and the full labels
  * in the pop-out and the HUD (sheets update their own full labels in time.ts).
@@ -184,7 +413,7 @@ function tickCooldowns() {
       const end = actor.effects.get(label.dataset.cooldownShort)?.getFlag('crawlspace', 'cooldownEnd')
       if (end != null) label.textContent = shortTime(end - game.time.worldTime)
     }
-    if (!(app instanceof ActorPopup)) continue
+    if (!(app instanceof ActorPopup) && !(app instanceof ActionHud)) continue
     for (const label of element.querySelectorAll<HTMLElement>('[data-cooldown-id]')) {
       const effect = actor.effects.get(label.dataset.cooldownId)
       if (effect) label.textContent = cooldownLabel(effect)
@@ -196,4 +425,16 @@ function tickCooldowns() {
 export function registerActionHud() {
   void foundry.applications.handlebars.loadTemplates([HOTBAR_TEMPLATE, COOLDOWN_BADGE])
   Hooks.on('updateWorldTime', tickCooldowns)
+  game.settings.register('crawlspace', 'actionHud', {
+    name: 'CRAWLSPACE.ActionHud.Setting',
+    hint: 'CRAWLSPACE.ActionHud.SettingHint',
+    scope: 'client',
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: () => refreshHud(),
+  })
+  game.settings.register('crawlspace', 'actionHudPosition', { scope: 'client', config: false, type: Object, default: {} })
+  for (const hook of ['canvasReady', 'controlToken', 'updateUser']) Hooks.on(hook, () => refreshHud())
+  Hooks.once('ready', () => refreshHud())
 }
