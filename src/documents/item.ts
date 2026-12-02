@@ -94,6 +94,12 @@ export class CrawlItem extends Item {
     return true
   }
 
+  /** A consumable whose last one was used leaves the inventory (called once its use has finished with it). */
+  async removeIfUsedUp() {
+    if (this.type !== 'consumable' || (Number(this.system.quantity) || 0) > 0) return
+    if (this.actor?.items.has(this.id)) await this.delete()
+  }
+
   /**
    * Main "use" action from sheets, hotbar macros and the hotlist. A spell with cast options open at its Rank asks
    * which to use first (actors/cast-options.ts); `castOption` is the choice (−1 the usual cast).
@@ -102,6 +108,7 @@ export class CrawlItem extends Item {
     const result = await this.#use(options)
     // "On use" rules on this item (effects/trigger-events.ts) fire once it has been used.
     if (result && this.actor) await fireTriggers(this.actor, ['onUse'], { timing: 'before', afterPhase: false, sources: [this.name] })
+    if (result) await this.removeIfUsedUp()
     return result
   }
 

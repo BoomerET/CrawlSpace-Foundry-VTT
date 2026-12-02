@@ -351,6 +351,8 @@ export async function attackWithRow(actor: any, row: AttackRow, options: { fast?
   const undoSwap = await swapInWeapon(actor, source)
   const result = await attackWithSource(actor, row, source, options)
   if (!result && undoSwap) await undoSwap()
+  // The last thrown explosive leaves the inventory.
+  if (result) await source?.removeIfUsedUp?.()
   return result
 }
 
