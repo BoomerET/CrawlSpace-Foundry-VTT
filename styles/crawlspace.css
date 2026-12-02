@@ -4920,7 +4920,8 @@
 .crawlspace.puddle-jumper-dialog .pj-ally input:disabled + img { opacity: 0.4; }
 .puddle-jumper-card, .torch-card { margin-top: 6px; }
 .puddle-jumper-card p { margin: 2px 0; }
-.puddle-jumper-card .pj-buttons { display: flex; gap: 4px; margin-top: 4px; }
+.puddle-jumper-card .pj-buttons { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.puddle-jumper-card button, .torch-card button { white-space: nowrap; }
 .puddle-jumper-card .pj-done { color: var(--color-level-success, #2a7d2a); }
 
 /* ---- Action HUD (apps/action-hud.ts) ---- */
