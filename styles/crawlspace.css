@@ -4912,13 +4912,13 @@
 .crawlspace.hotlist-window .hotlist-window-config { padding: 6px 6px 0 0; opacity: 0.7; }
 .crawlspace.hotlist-window .hotlist-window-config:hover { opacity: 1; }
 
-/* Spell automation: Puddle Jumper */
+/* Spell automation: Puddle Jumper and Torch */
 .crawlspace.puddle-jumper-dialog .pj-allies { display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; }
 .crawlspace.puddle-jumper-dialog .pj-ally { display: flex; flex-direction: row; align-items: center; gap: 8px; }
 .crawlspace.puddle-jumper-dialog .pj-ally img { width: 28px; height: 28px; border: none; object-fit: contain; }
 .crawlspace.puddle-jumper-dialog .pj-ally span { flex: 1; }
 .crawlspace.puddle-jumper-dialog .pj-ally input:disabled + img { opacity: 0.4; }
-.puddle-jumper-card { margin-top: 6px; }
+.puddle-jumper-card, .torch-card { margin-top: 6px; }
 .puddle-jumper-card p { margin: 2px 0; }
 .puddle-jumper-card .pj-buttons { display: flex; gap: 4px; margin-top: 4px; }
 .puddle-jumper-card .pj-done { color: var(--color-level-success, #2a7d2a); }

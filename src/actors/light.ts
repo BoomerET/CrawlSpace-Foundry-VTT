@@ -2,13 +2,15 @@
  * Light orbs (effectValues.ts conditionAtRank lightOrb, PartySceneCanvas orbs). CrawlSpace places a separate
  * orb that follows its caster; Foundry already lights tokens, so while an actor has an active Light condition
  * its tokens shine with the orb's bright and dim radii. The token's own light is saved and comes back when the
- * condition ends. The active GM's client makes the change, since players can't always update every token.
+ * condition ends. Where the caster has placed an orb token on a scene (Torch, actors/torch.ts), the orb shines
+ * there instead of the caster, and it goes away with the condition. The active GM's client makes the change,
+ * since players can't always update every token.
  */
 import { CUSTOM_CHANGE_TYPES } from '../effects/mapping'
 
-type Orb = { bright: number; dim: number }
+type Orb = { bright: number; dim: number; range: number }
 
-const ORB_LIGHT = { color: '#fff2c2', alpha: 0.35, animation: { type: 'torch', speed: 2, intensity: 2 } }
+export const ORB_LIGHT = { color: '#fff2c2', alpha: 0.35, animation: { type: 'torch', speed: 2, intensity: 2 } }
 
 const parse = (value: unknown) => {
   try {
@@ -27,7 +29,9 @@ export function actorOrb(actor: any): Orb | null {
       const data = parse(change.value)
       const bright = Math.max(0, Math.floor(Number(data.target) || 0)) * (data.doubled ? 2 : 1)
       const dim = Math.max(bright, Math.floor(Number(data.dimFeet) || 0))
-      if (dim > 0 && (!best || dim > best.dim || (dim === best.dim && bright > best.bright))) best = { bright, dim }
+      // How far the orb may be moved from its caster ("value"; Torch: 20 ft at Rank 5, 60 at 10, 100 at 15).
+      const range = Math.max(0, Math.floor(Number(data.value) || 0))
+      if (dim > 0 && (!best || dim > best.dim || (dim === best.dim && bright > best.bright))) best = { bright, dim, range }
     }
   return best
 }
@@ -35,6 +39,16 @@ export function actorOrb(actor: any): Orb | null {
 /** Every placed token showing this actor: its own synthetic token, or every linked token in every scene. */
 const tokensOf = (actor: any): any[] =>
   actor.isToken ? [actor.token].filter(Boolean) : game.scenes.contents.flatMap((scene: any) => scene.tokens.filter((token: any) => token.actorLink && token.actorId === actor.id))
+
+/** The orb tokens placed for this actor (flags.crawlspace.torchOrb.actor), on one scene or all of them. */
+export const orbTokensOf = (actorUuid: string, scene?: any): any[] =>
+  (scene ? [scene] : game.scenes.contents).flatMap((entry: any) => entry.tokens.filter((token: any) => token.flags?.crawlspace?.torchOrb?.actor === actorUuid))
+
+/** The orb token's light, matched to the caster's orb. */
+async function lightOrbToken(token: any, orb: Orb) {
+  if (token.light.bright === orb.bright && token.light.dim === orb.dim) return
+  await token.update({ light: { ...ORB_LIGHT, bright: orb.bright, dim: orb.dim } })
+}
 
 /** Match a token's light to its actor's orb: light it, change it, or put back the light it had. */
 async function refreshToken(token: any, orb: Orb | null) {
@@ -51,7 +65,22 @@ async function refreshToken(token: any, orb: Orb | null) {
 
 export async function refreshLight(actor: any) {
   const orb = actorOrb(actor)
-  for (const token of tokensOf(actor)) await refreshToken(token, orb)
+  const orbs = orbTokensOf(actor.uuid)
+  // The Light condition ended: its orb tokens go with it.
+  if (!orb && orbs.length) {
+    for (const scene of new Set(orbs.map((token: any) => token.parent)))
+      await scene.deleteEmbeddedDocuments('Token', orbs.filter((token: any) => token.parent === scene).map((token: any) => token.id))
+  }
+  const orbScenes = new Set(orbs.map((token: any) => token.parent?.id))
+  for (const token of tokensOf(actor)) await refreshToken(token, orb && !orbScenes.has(token.parent?.id) ? orb : null)
+  if (orb) for (const token of orbs) await lightOrbToken(token, orb)
+}
+
+/** An orb token placed or removed: its caster shines again, or stops shining where the orb now does. */
+const fromOrbToken = (token: any) => {
+  const uuid = token.flags?.crawlspace?.torchOrb?.actor
+  const actor = uuid ? fromUuidSync(uuid) : null
+  if (actor) refreshLight(actor).catch((error: any) => console.error('CrawlSpace | light', error))
 }
 
 export function registerLight() {
@@ -66,8 +95,14 @@ export function registerLight() {
   Hooks.on('deleteActiveEffect', fromEffect)
   // A token placed while its actor already carries a light shines at once.
   Hooks.on('createToken', (token: any) => {
-    if (!game.user.isActiveGM || !token.actor) return
+    if (!game.user.isActiveGM) return
+    if (token.flags?.crawlspace?.torchOrb) return fromOrbToken(token)
+    if (!token.actor) return
     const orb = actorOrb(token.actor)
-    if (orb) refreshToken(token, orb).catch((error: any) => console.error('CrawlSpace | light', error))
+    // Not where the actor's orb token already shines.
+    if (orb && !orbTokensOf(token.actor.uuid, token.parent).length) refreshToken(token, orb).catch((error: any) => console.error('CrawlSpace | light', error))
+  })
+  Hooks.on('deleteToken', (token: any) => {
+    if (game.user.isActiveGM && token.flags?.crawlspace?.torchOrb) fromOrbToken(token)
   })
 }

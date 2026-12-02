@@ -518,6 +518,18 @@
         "Resolve": "Resolve teleport",
         "ChooseSpot": "Choose destination",
         "ChangeSpot": "Change destination"
+      },
+      "Torch": {
+        "OrbName": "Light orb ({name})",
+        "Place": "Place light orb",
+        "PlaceHint": "Torch: click where to place the light orb. Right-click or Esc cancels.",
+        "NoToken": "{name} has no token on this scene.",
+        "NoLight": "{name} has no Torch light active. Cast the spell first.",
+        "NotYourOrb": "Only the caster can move or remove this light orb.",
+        "FollowSetting": {
+          "Name": "Torch orb follows its caster",
+          "Hint": "When you move a token that has a Torch light orb, the orb moves the same way with it."
+        }
       }
     },
     "CastOption": {

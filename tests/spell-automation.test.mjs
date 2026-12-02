@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { MAX_ALLIES, cellKey, findLandings, isPuddleJumper, teleportDelay, teleportReach } from '../src/rules/puddle-jumper.ts'
+import { followPosition, isTorch, orbInRange } from '../src/rules/torch.ts'
 
 /** A square grid of 1×1 tokens with blocked cells and walls between cells. */
 function grid({ width = 10, height = 10, blocked = [], walls = [] } = {}) {
@@ -51,4 +52,14 @@ test('No room: an occupied spot, or too few free cells for the allies', () => {
   const walls = [['1,1', '0,1'], ['1,1', '2,1'], ['1,1', '1,0'], ['1,1', '1,2']]
   assert.deepEqual(findLandings({ i: 1, j: 1 }, 'caster', [], grid({ walls })), [{ i: 1, j: 1 }])
   assert.equal(findLandings({ i: 1, j: 1 }, 'caster', ['a'], grid({ walls })), null)
+})
+
+test('Torch: the orb stays within its Rank range, never less than one grid space', () => {
+  assert.ok(isTorch('torch'))
+  assert.ok(orbInRange(5, 0, 5))
+  assert.ok(!orbInRange(10, 0, 5))
+  assert.ok(orbInRange(20, 20, 5))
+  assert.ok(!orbInRange(25, 20, 5))
+  assert.ok(orbInRange(100, 100, 5))
+  assert.deepEqual(followPosition({ x: 150, y: 100 }, { x: 100, y: 100 }, { x: 300, y: 50 }), { x: 350, y: 50 })
 })
