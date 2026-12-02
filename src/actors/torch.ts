@@ -12,7 +12,7 @@ import { casterTokenOn } from './puddle-jumper'
 import { giveCondition, useConditions } from '../effects/use-conditions'
 
 const CHANNEL = 'system.crawlspace'
-const ORB_ICON = 'icons/magic/light/orb-lightbulb-gray.webp'
+const ORB_ICON = 'systems/crawlspace/assets/spells/torch-orb.svg'
 const esc = (value: unknown) => foundry.utils.escapeHTML(String(value ?? ''))
 const t = (key: string, data?: Record<string, unknown>) =>
   data ? game.i18n.format(`CRAWLSPACE.SpellAuto.Torch.${key}`, data) : game.i18n.localize(`CRAWLSPACE.SpellAuto.Torch.${key}`)
@@ -25,6 +25,7 @@ function orbData(actor: any, caster: any, x: number, y: number) {
   return {
     name: t('OrbName', { name: actor.name }),
     texture: { src: ORB_ICON },
+    ring: { enabled: false },
     width: 0.5,
     height: 0.5,
     x: Math.floor(x),
@@ -118,8 +119,8 @@ async function placeAgain(actor: any, speakerToken: string) {
 
 let lines: any = null
 
-/** The caster's owners see the line; a GM sees it for casters no player owns. */
-const seesLine = (actor: any) => (game.user.isGM ? !actor.hasPlayerOwner : actor.isOwner)
+/** Whoever owns the caster sees the line, GMs included (a GM hid it for player-owned casters before). */
+const seesLine = (actor: any) => actor.isOwner
 
 /** The token being dragged shows where it would go. */
 const shownCenter = (object: any) => (object?._preview ?? object)?.center
