@@ -11,6 +11,8 @@ import { clearSlot, shortTime } from '../rules/hotlist'
 import { cooldownLabel, itemCooldown } from '../effects/cooldowns'
 import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, previewAttack } from '../actors/attacks'
 import { gearCooldown, gearCooldownState } from '../actors/gear-abilities'
+import { penaltyModifiers, rollAttack, rollDamage } from '../dice/rolls'
+import { combatantSide, promptDeclaration } from '../combat/combat'
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api
 
@@ -242,12 +244,92 @@ const PANELS: { id: Exclude<HudPanel, ''>; label: string; icon: string }[] = [
   { id: 'interrupt', label: 'ActionHud.Interrupts', icon: 'fa-solid fa-hand' },
 ]
 
-/** The selected crawler: the last controlled token's (if this user owns it), else the user's own character. */
-function hudActor() {
-  const owned = (actor: any) => actor?.type === 'crawler' && actor.isOwner
-  const token = (canvas?.tokens?.controlled ?? []).filter((token: any) => owned(token.actor)).at(-1)
-  if (token) return token.actor
-  return owned(game.user?.character) ? game.user.character : null
+/** Actors the HUD can show: crawlers, and mobs, minions, pets and mounts (their attacks and abilities). */
+const HUD_TYPES = ['crawler', 'mob', 'minion', 'companion']
+
+/**
+ * Whose HUD shows: another owned token the user has selected (the last one picked), else the user's own character,
+ * whether or not anything is selected.
+ */
+export function hudActor() {
+  const usable = (actor: any) => HUD_TYPES.includes(actor?.type) && actor.isOwner
+  const character = usable(game.user?.character) ? game.user.character : null
+  const selected = (canvas?.tokens?.controlled ?? []).map((token: any) => token.actor).filter(usable)
+  return selected.filter((actor: any) => actor !== character).at(-1) ?? character ?? selected.at(-1) ?? null
+}
+
+// ---- Mob, minion, pet and mount attacks (shared with the mob sheet) ----
+
+/** A mob attack as a roll: d20 + (to hit − 10) against a target's Evade (mobRules.ts mobAttackModifier). */
+export function mobAttackSource(actor: any, attack: any) {
+  return {
+    label: attack.name,
+    modifiers: [{ label: t('Mob.ToHit'), value: (attack.toHit ?? 10) - 10 }, ...penaltyModifiers(actor)],
+    sources: [attack.name],
+    ranged: attack.ranged,
+    damage: { formula: attack.damage, types: attack.damageTypes, armorPiercing: attack.armorPiercing, magic: attack.magic, area: !!(String(attack.areaFeet ?? '').trim() || String(attack.aoeType ?? '').trim()) },
+  }
+}
+
+/** This actor's combatant on the mob side of the current combat: its own token's, or else the first one for it. */
+function mobCombatant(actor: any) {
+  const combat = game.combat
+  if (!combat) return null
+  const tokenId = actor.isToken ? actor.token?.id : null
+  const mine = combat.combatants.filter((combatant: any) => combatantSide(combatant) === 'mob' && (tokenId ? combatant.tokenId === tokenId : combatant.actorId === actor.id))
+  return mine.find((combatant: any) => !combatant.defeated) ?? mine[0] ?? null
+}
+
+/**
+ * Use a mob attack. A mob or boss in combat declares it, as the combat tracker's Declare mob attack does (shift with
+ * crawlers targeted declares straight away); NPCs, pets, mounts and minions (and mobs outside combat) roll it.
+ */
+export async function useMobAttack(actor: any, attack: any, options: { fast?: boolean } = {}) {
+  const combatant = actor.type === 'mob' && game.user.isGM ? mobCombatant(actor) : null
+  if (combatant) {
+    const combat = combatant.combat
+    const targeted = new Set([...game.user.targets].map((token: any) => token.id))
+    const targets = combat.combatants.filter((c: any) => combatantSide(c) === 'crawler' && !c.defeated && targeted.has(c.tokenId)).map((c: any) => c.id)
+    if (options.fast && targets.length) return combat.declareAttack(combatant.id, attack.id, targets)
+    return promptDeclaration(combat, combatant.id, attack.id)
+  }
+  return rollAttack(actor, mobAttackSource(actor, attack), { fast: options.fast })
+}
+
+/** Roll a mob attack's damage against the user's targets. */
+export function mobAttackDamage(actor: any, attack: any, tier: 'normal' | 'critical' = 'normal') {
+  if (!attack.damage) return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Warn.NoDamage', { name: attack.name }))
+  const targets = [...game.user.targets].map((token: any) => token.actor?.uuid).filter(Boolean)
+  return rollDamage(actor, mobAttackSource(actor, attack).damage, { label: attack.name, tier, targets })
+}
+
+/** Post a mob's ability (a name and its text) to chat. */
+export function postMobAbility(actor: any, ability: any) {
+  const content = `<h3>${escape(ability.name)}</h3><p>${escape(ability.description ?? '')}</p>`
+  return ChatMessage.implementation.create({ speaker: ChatMessage.implementation.getSpeaker({ actor }), content })
+}
+
+/** A mob's attack rows for the HUD, as its sheet shows them. */
+function mobAttackViews(actor: any) {
+  return (actor.system.attacks ?? []).map((attack: any, index: number) => ({
+    index,
+    name: attack.name,
+    img: attack.img || 'icons/svg/sword.svg',
+    toHit: Handlebars.helpers.crawlSigned((attack.toHit ?? 10) - 10),
+    damage: displayFormula(actor, attack.damage),
+    types: (attack.damageTypes ?? []).join(', '),
+    tags: [...(attack.damageTypes ?? []), ...(attack.ranged ? [t('Item.Ranged')] : []), ...(attack.magic ? [t('Item.Magic')] : [])],
+  }))
+}
+
+/** A follower's skills, spells and ability items, split into attacks and the rest (each used as an item). */
+function followerItems(actor: any) {
+  const items = actor.items.filter((item: any) => ['skill', 'spell', 'ability'].includes(item.type)).sort((a: any, b: any) => (a.sort || 0) - (b.sort || 0))
+  const view = (item: any) => ({ id: item.id, name: item.name, img: item.img, cooldown: cooldownState(actor, itemCooldown(item).key) })
+  return {
+    attacks: items.filter((item: any) => item.type !== 'ability' && item.system.isAttack).map(view),
+    actions: items.filter((item: any) => item.type === 'ability' || !item.system.isAttack).map(view),
+  }
 }
 
 export class ActionHud extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -255,16 +337,17 @@ export class ActionHud extends HandlebarsApplicationMixin(ApplicationV2) {
     id: 'crawl-action-hud',
     classes: ['crawlspace', 'action-hud'],
     position: { width: 'auto', height: 'auto' },
-    window: {
-      icon: 'fa-solid fa-bolt',
-      minimizable: true,
-      controls: [{ icon: 'fa-solid fa-user', label: 'CRAWLSPACE.ActionHud.OpenSheet', action: 'openSheet' }],
-    },
+    // No title bar: the HUD is turned on and off in the settings, and dragged by any spot that isn't a button.
+    window: { frame: false },
     actions: {
       togglePanel: ActionHud.#onTogglePanel,
       attackRoll: ActionHud.#onAttackRoll,
       attackDamage: ActionHud.#onAttackDamage,
       useAction: ActionHud.#onUseAction,
+      useItem: ActionHud.#onUseItem,
+      mobAttack: ActionHud.#onMobAttack,
+      mobDamage: ActionHud.#onMobDamage,
+      mobAbility: ActionHud.#onMobAbility,
       openSheet: ActionHud.#onOpenSheet,
       deleteEffect: ActionHud.#onResetCooldown,
     },
@@ -293,24 +376,74 @@ export class ActionHud extends HandlebarsApplicationMixin(ApplicationV2) {
     return super._canRender(options)
   }
 
+  get isCrawler() {
+    return this.actor?.type === 'crawler'
+  }
+
   async _prepareContext() {
     const actor = this.actor
+    const crawler = this.isCrawler
+    // Mobs, minions, pets and mounts have no hotlist or interrupts: their attacks and abilities only.
+    if (!crawler && this.panel === 'interrupt') this.panel = ''
     const context: any = {
-      hotbar: hotbarContext(actor),
-      panels: PANELS.map((panel) => ({ ...panel, label: t(panel.label), active: panel.id === this.panel })),
+      name: actor.name,
+      img: actor.img,
+      crawler,
+      hotbar: crawler ? hotbarContext(actor) : null,
+      panels: PANELS.filter((panel) => crawler || panel.id !== 'interrupt').map((panel) => ({ ...panel, label: t(panel.label), active: panel.id === this.panel })),
       panel: this.panel,
       editable: actor.isOwner,
     }
-    if (this.panel === 'attacks') context.attacks = attackRows(actor).map((row) => attackView(actor, row))
-    else if (this.panel) context.actions = actionRowsOf(actor).filter((row: any) => row.kind === this.panel).map((row: any) => actionView(actor, row))
+    if (crawler) {
+      if (this.panel === 'attacks') context.attacks = attackRows(actor).map((row) => attackView(actor, row))
+      else if (this.panel) context.actions = actionRowsOf(actor).filter((row: any) => row.kind === this.panel).map((row: any) => actionView(actor, row))
+    } else if (this.panel) {
+      const follower = followerItems(actor)
+      if (this.panel === 'attacks') {
+        context.mobAttacks = mobAttackViews(actor)
+        context.itemRows = follower.attacks
+      } else {
+        context.mobAbilities = (actor.system.abilities ?? []).map((ability: any, index: number) => ({ index, name: ability.name }))
+        context.itemRows = follower.actions
+      }
+      context.panelEmpty = !(context.mobAttacks?.length || context.mobAbilities?.length || context.itemRows.length)
+    }
     return context
   }
 
   /** The floating table opens above the HUD when it sits in the lower half of the screen, else below. */
   async _onRender(context: any, options: any) {
     await super._onRender(context, options)
-    activateHotbar(this.element as HTMLElement, this.actor)
+    const element = this.element as HTMLElement
+    if (this.isCrawler) activateHotbar(element, this.actor)
     this.#placePanel()
+  }
+
+  _onFirstRender(context: any, options: any) {
+    super._onFirstRender(context, options)
+    ;(this.element as HTMLElement).addEventListener('pointerdown', (event) => this.#startDrag(event))
+  }
+
+  /** Drag the HUD by any spot that isn't a button, a hotlist slot or a link. */
+  #startDrag(event: PointerEvent) {
+    if (event.button !== 0) return
+    const target = event.target as HTMLElement
+    if (target.closest('button, a, input, select, [data-action], [data-slot], .row-cooldown')) return
+    event.preventDefault()
+    const start = { x: event.clientX, y: event.clientY, left: Number(this.position.left) || 0, top: Number(this.position.top) || 0 }
+    const move = (moveEvent: PointerEvent) => {
+      const left = Math.max(0, Math.min(window.innerWidth - 40, start.left + moveEvent.clientX - start.x))
+      const top = Math.max(0, Math.min(window.innerHeight - 40, start.top + moveEvent.clientY - start.y))
+      this.setPosition({ left: Math.floor(left), top: Math.floor(top) })
+    }
+    const stop = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', stop)
+      this.element?.classList.remove('dragging')
+    }
+    this.element.classList.add('dragging')
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', stop)
   }
 
   #placePanel() {
@@ -357,6 +490,30 @@ export class ActionHud extends HandlebarsApplicationMixin(ApplicationV2) {
     if (action) return runAction(this.actor, action, { fast: event.shiftKey })
   }
 
+  static async #onUseItem(this: ActionHud, event: PointerEvent, target: HTMLElement) {
+    return this.actor?.items.get(target.closest<HTMLElement>('[data-item-id]')?.dataset.itemId)?.use({ fast: event.shiftKey })
+  }
+
+  #mobAttack(target: HTMLElement) {
+    return this.actor?.system.attacks?.[Number(target.closest<HTMLElement>('[data-attack-index]')?.dataset.attackIndex)]
+  }
+
+  static async #onMobAttack(this: ActionHud, event: PointerEvent, target: HTMLElement) {
+    const attack = this.#mobAttack(target)
+    if (attack) return useMobAttack(this.actor, attack, { fast: event.shiftKey })
+  }
+
+  static async #onMobDamage(this: ActionHud, _event: PointerEvent, target: HTMLElement) {
+    const attack = this.#mobAttack(target)
+    if (attack) return mobAttackDamage(this.actor, attack, (target.dataset.tier as any) ?? 'normal')
+  }
+
+  /** A mob's ability, posted to chat as its sheet does. */
+  static async #onMobAbility(this: ActionHud, _event: PointerEvent, target: HTMLElement) {
+    const ability = this.actor?.system.abilities?.[Number(target.closest<HTMLElement>('[data-ability-index]')?.dataset.abilityIndex)]
+    if (ability) return postMobAbility(this.actor, ability)
+  }
+
   /** A cooldown badge's reset. */
   static #onResetCooldown(this: ActionHud, _event: PointerEvent, target: HTMLElement) {
     return this.actor?.effects.get(target.closest<HTMLElement>('[data-effect-id]')?.dataset.effectId)?.delete()
@@ -387,11 +544,22 @@ async function updateHud() {
     hud.setActor(actor)
     const saved = game.settings.get('crawlspace', 'actionHudPosition') as { left?: number; top?: number }
     const position = saved?.top != null ? { left: saved.left, top: saved.top } : { left: Math.floor(window.innerWidth / 2 - 300), top: Math.floor(window.innerHeight - 260) }
-    await hud.render({ force: true, position, window: { title: actor.name } })
+    await hud.render({ force: true, position })
     return
   }
   hud.setActor(actor)
-  await hud.render({ window: { title: actor.name } })
+  await hud.render()
+}
+
+/** A hotlist key (Shift+1 … Shift+0 unless rebound): use that slot of the HUD's crawler, else of the user's character. */
+function useHotlistSlot(index: number) {
+  const shown = hudActor()
+  const actor = shown?.type === 'crawler' ? shown : game.user?.character?.type === 'crawler' ? game.user.character : null
+  const id = actor ? hotlistOf(actor)[index] : ''
+  const item = id ? actor.items.get(id) : null
+  if (!item) return false
+  void item.use()
+  return true
 }
 
 /** Selection changes come in bursts (release, then control): one update after them, never two at once. */
@@ -437,4 +605,14 @@ export function registerActionHud() {
   game.settings.register('crawlspace', 'actionHudPosition', { scope: 'client', config: false, type: Object, default: {} })
   for (const hook of ['canvasReady', 'controlToken', 'updateUser']) Hooks.on(hook, () => refreshHud())
   Hooks.once('ready', () => refreshHud())
+  // Hotlist slots 1–10 on Shift+1 … Shift+0 (core's hotbar keeps the bare digits); users can rebind them.
+  for (let slot = 1; slot <= 10; slot++) {
+    game.keybindings.register('crawlspace', `hotlistSlot${slot}`, {
+      name: `CRAWLSPACE.Hotlist.KeySlot${slot}`,
+      hint: 'CRAWLSPACE.Hotlist.KeySlotHint',
+      editable: [{ key: `Digit${slot % 10}`, modifiers: ['Shift'] }],
+      onDown: () => useHotlistSlot(slot - 1),
+      precedence: CONST.KEYBINDING_PRECEDENCE.NORMAL,
+    })
+  }
 }

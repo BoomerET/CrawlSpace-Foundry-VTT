@@ -4903,7 +4903,11 @@
 .crawl-hotbar-tip .tip-cooldown { color: #ffb74d; }
 .crawl-hotbar-tip .tip-warn { color: #ff8a80; }
 .crawl-hotbar-tip .tip-text { opacity: 0.85; font-style: italic; }
-.crawlspace .hotlist-table .crawl-hotbar { padding: 6px 8px; }
+.crawlspace .hotlist-table .crawl-hotbar { padding: 6px 8px; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+.crawlspace .hotlist-table .crawl-hotbar .hotbar-slot { width: auto; height: auto; aspect-ratio: 1; max-height: 84px; }
+.crawlspace .hotlist-table .crawl-hotbar .hotbar-slot .slot-key { font-size: 12px; }
+.crawlspace .hotlist-table .crawl-hotbar .hotbar-slot .slot-qty { font-size: 13px; }
+.crawlspace .hotlist-table .crawl-hotbar .hotbar-slot .slot-cooldown { font-size: 14px; }
 .crawlspace .row-cooldown { color: #ffb74d; white-space: nowrap; }
 .crawlspace .row-cooldown .cooldown-reset { cursor: pointer; opacity: 0.75; margin-left: 2px; }
 .crawlspace .row-cooldown .cooldown-reset:hover { opacity: 1; color: var(--crawl-accent, #d4472c); }
@@ -4925,13 +4929,16 @@
 .puddle-jumper-card .pj-done { color: var(--color-level-success, #2a7d2a); }
 
 /* ---- Action HUD (apps/action-hud.ts) ---- */
-.crawlspace.action-hud { overflow: visible; min-width: 0; }
-.crawlspace.action-hud .window-content { padding: 0; overflow: visible; }
+.crawlspace.action-hud { position: fixed; z-index: 70; overflow: visible; min-width: 0; padding: 0; border: 1px solid var(--crawl-border, #666); border-radius: 8px; background: var(--color-cool-5, #1b1d2b); box-shadow: 0 4px 14px rgb(0 0 0 / 50%); cursor: grab; user-select: none; }
+.crawlspace.action-hud.dragging { cursor: grabbing; }
 .crawlspace.action-hud .action-hud-body { position: relative; display: flex; align-items: stretch; }
+.crawlspace.action-hud .action-hud-portrait { width: 40px; height: 40px; margin: 6px 0 6px 6px; align-self: center; border: 1px solid var(--crawl-border, #666); border-radius: 4px; object-fit: cover; cursor: pointer; }
+.crawlspace.action-hud .no-hotbar .action-hud-buttons { flex-direction: row; padding-right: 6px; }
+.crawlspace.action-hud .action-hud-panel, .crawlspace.action-hud button, .crawlspace.action-hud .hotbar-slot { cursor: pointer; }
 .crawlspace.action-hud .action-hud-buttons { display: flex; flex-direction: column; gap: 3px; padding: 6px 0 6px 6px; }
 .crawlspace.action-hud .action-hud-buttons button { flex: 1; min-height: 0; height: auto; padding: 2px 8px; font-size: 11px; line-height: 1.2; white-space: nowrap; justify-content: flex-start; gap: 4px; }
 .crawlspace.action-hud .action-hud-buttons button.active { background: var(--crawl-accent, #d4472c); color: #fff; }
-.crawlspace.action-hud .action-hud-panel { position: absolute; left: 0; bottom: calc(100% + 36px); z-index: 2; min-width: 100%; max-width: 640px; max-height: 50vh; overflow-y: auto; box-sizing: border-box; padding: 6px; border: 1px solid var(--crawl-border, #666); border-radius: 6px; background: var(--color-cool-5, #1b1d2b); box-shadow: 0 4px 16px rgb(0 0 0 / 55%); }
+.crawlspace.action-hud .action-hud-panel { position: absolute; left: 0; bottom: calc(100% + 4px); z-index: 2; cursor: default; min-width: 100%; max-width: 640px; max-height: 50vh; overflow-y: auto; box-sizing: border-box; padding: 6px; border: 1px solid var(--crawl-border, #666); border-radius: 6px; background: var(--color-cool-5, #1b1d2b); box-shadow: 0 4px 16px rgb(0 0 0 / 55%); }
 .crawlspace.action-hud.panel-below .action-hud-panel { bottom: auto; top: calc(100% + 4px); }
 .crawlspace.action-hud .hud-table { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .crawlspace.action-hud .hud-table li { display: flex; align-items: center; gap: 6px; margin: 0; }

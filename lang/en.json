@@ -213,16 +213,28 @@
       "OnCooldown": "On cooldown: {remaining}",
       "ResetCooldown": "Reset the cooldown",
       "PopOut": "Pop out",
-      "PopOutHint": "Open the hotlist in its own small window, usable with the sheet closed."
+      "PopOutHint": "Open the hotlist in its own small window, usable with the sheet closed.",
+      "KeySlot1": "Use hotlist slot 1",
+      "KeySlot2": "Use hotlist slot 2",
+      "KeySlot3": "Use hotlist slot 3",
+      "KeySlot4": "Use hotlist slot 4",
+      "KeySlot5": "Use hotlist slot 5",
+      "KeySlot6": "Use hotlist slot 6",
+      "KeySlot7": "Use hotlist slot 7",
+      "KeySlot8": "Use hotlist slot 8",
+      "KeySlot9": "Use hotlist slot 9",
+      "KeySlot10": "Use hotlist slot 10",
+      "KeySlotHint": "Uses that hotlist slot of the crawler the Action HUD shows, or else your own character."
     },
     "ActionHud": {
       "Setting": "Action HUD",
-      "SettingHint": "Show a floating action bar for your selected crawler: its hotlist, plus Attacks, Actions and Interrupts tables, usable without the character sheet. A personal setting.",
+      "SettingHint": "Show a floating action bar: your character's hotlist, plus Attacks, Actions and Interrupts tables, usable without the character sheet. Selecting another of your tokens (a crawler, mob, minion, pet or mount) shows its attacks and abilities instead. Drag it by any spot that isn't a button. A personal setting.",
       "Title": "Action HUD",
       "Actions": "Actions",
       "Interrupts": "Interrupts",
       "OpenSheet": "Open the character sheet",
-      "Empty": "Nothing here yet. Add some on the character sheet's Actions tab."
+      "Empty": "Nothing here yet. Add some on the character sheet's Actions tab.",
+      "EmptyMob": "Nothing here yet. Add attacks or abilities on its sheet."
     },
     "Empty": {
       "Skills": "No skills yet. Drag one in from a compendium.",

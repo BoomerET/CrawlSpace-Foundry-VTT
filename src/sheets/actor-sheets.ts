@@ -9,8 +9,7 @@ import { equippedShields } from '../rules/shield-block'
 import { cooldownLabel, itemCooldown } from '../effects/cooldowns'
 import { CHECK_FILTERS, CHECK_TYPES, CREATURE_SIZES, CREATURE_TYPES, DAMAGE_TYPES, GEAR_SLOTS, STATS, STAT_KEYS } from '../config'
 import { DEBUFFS } from '../rules/debuffs'
-import { penaltyModifiers, rollAttack, rollCheck, rollDamage } from '../dice/rolls'
-import { combatantSide, promptDeclaration } from '../combat/combat'
+import { penaltyModifiers, rollCheck } from '../dice/rolls'
 import { openUpkeep } from '../apps/upkeep'
 import { gmActorAction, upkeepAction } from '../socket'
 import { createFollower, followerKind, followersOf, linkFollower, unlinkFollower } from '../actors/companions'
@@ -35,7 +34,7 @@ import { applyBackground, applyBuildItem, openBuildPacks, pickBackground } from 
 import { BuildPicker } from '../apps/build-picker'
 import { chooseForm, endForm, forgetForm, formsContext, learnFromTargets, pickForLibrary } from '../actors/forms'
 import { ActionsConfig, actionRowsOf, addActionRow, addToHotlist, cooldownState, HotlistConfig, openActionPack, postAction, runAction } from '../apps/actions-config'
-import { actionGroups, actionView, activateHotbar, attackView, hotbarContext, HotlistWindow } from '../apps/action-hud'
+import { actionGroups, actionView, activateHotbar, attackView, hotbarContext, HotlistWindow, mobAttackDamage, postMobAbility, useMobAttack } from '../apps/action-hud'
 
 const { HandlebarsApplicationMixin } = foundry.applications.api
 const { ActorSheetV2 } = foundry.applications.sheets
@@ -1436,50 +1435,14 @@ export class MobSheet extends CrawlActorSheet {
     return Number(target.closest<HTMLElement>('[data-attack-index]')?.dataset.attackIndex)
   }
 
-  #mobAttackSource(attack: any) {
-    // Mobs roll d20 + (to hit − 10) against a target's Evade (mobRules.ts mobAttackModifier).
-    return {
-      label: attack.name,
-      modifiers: [{ label: game.i18n.localize('CRAWLSPACE.Mob.ToHit'), value: (attack.toHit ?? 10) - 10 }, ...penaltyModifiers(this.actor)],
-      sources: [attack.name],
-      ranged: attack.ranged,
-      damage: { formula: attack.damage, types: attack.damageTypes, armorPiercing: attack.armorPiercing, magic: attack.magic, area: !!(String(attack.areaFeet ?? '').trim() || String(attack.aoeType ?? '').trim()) },
-    }
-  }
-
-  /** This sheet's combatant on the mob side of the current combat: its own token's, or else the first one for this actor. */
-  #combatant() {
-    const combat = game.combat
-    if (!combat) return null
-    const tokenId = this.actor.isToken ? this.actor.token?.id : null
-    const mine = combat.combatants.filter((combatant: any) => combatantSide(combatant) === 'mob' && (tokenId ? combatant.tokenId === tokenId : combatant.actorId === this.actor.id))
-    return mine.find((combatant: any) => !combatant.defeated) ?? mine[0] ?? null
-  }
-
   static async #onMobAttack(this: MobSheet, event: PointerEvent, target: HTMLElement) {
     const attack = this.actor.system.attacks[this.#attackIndex(target)]
-    if (!attack) return
-    // A mob or boss in combat declares the attack, as the combat tracker's Declare mob attack does; the crawlers
-    // answer it. NPCs, pets, mounts and minions (and mobs outside combat) roll their attacks.
-    const combatant = this.actor.type === 'mob' && game.user.isGM ? this.#combatant() : null
-    if (combatant) {
-      const combat = combatant.combat
-      // Shift-click with crawlers targeted declares straight away.
-      const targeted = new Set([...game.user.targets].map((token: any) => token.id))
-      const targets = combat.combatants.filter((c: any) => combatantSide(c) === 'crawler' && !c.defeated && targeted.has(c.tokenId)).map((c: any) => c.id)
-      if (event.shiftKey && targets.length) return combat.declareAttack(combatant.id, attack.id, targets)
-      return promptDeclaration(combat, combatant.id, attack.id)
-    }
-    return rollAttack(this.actor, this.#mobAttackSource(attack), { fast: event.shiftKey })
+    if (attack) return useMobAttack(this.actor, attack, { fast: event.shiftKey })
   }
 
   static async #onMobDamage(this: MobSheet, _event: PointerEvent, target: HTMLElement) {
     const attack = this.actor.system.attacks[this.#attackIndex(target)]
-    if (!attack) return
-    if (!attack.damage) return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Warn.NoDamage', { name: attack.name }))
-    const targets = [...game.user.targets].map((token: any) => token.actor?.uuid).filter(Boolean)
-    const source = this.#mobAttackSource(attack)
-    return rollDamage(this.actor, source.damage, { label: attack.name, tier: (target.dataset.tier as any) ?? 'normal', targets })
+    if (attack) return mobAttackDamage(this.actor, attack, (target.dataset.tier as any) ?? 'normal')
   }
 
   static async #onAddAttack(this: MobSheet) {
@@ -1508,9 +1471,7 @@ export class MobSheet extends CrawlActorSheet {
   }
   static async #onAbilityToChat(this: MobSheet, _event: PointerEvent, target: HTMLElement) {
     const ability = this.actor.system.abilities[this.#abilityIndex(target)]
-    if (!ability) return
-    const content = `<h3>${foundry.utils.escapeHTML(ability.name)}</h3><p>${foundry.utils.escapeHTML(ability.description ?? '')}</p>`
-    return ChatMessage.implementation.create({ speaker: ChatMessage.implementation.getSpeaker({ actor: this.actor }), content })
+    if (ability) return postMobAbility(this.actor, ability)
   }
 
   static async #onSlot(this: MobSheet, _event: PointerEvent, target: HTMLElement) {

@@ -1,14 +1,16 @@
-{{!-- The Action HUD (apps/action-hud.ts): the hotlist, with Attacks / Actions / Interrupts buttons that open floating tables. --}}
-<section class="action-hud-body">
+{{!-- The Action HUD (apps/action-hud.ts): a crawler's hotlist, or a mob's / follower's attacks and abilities, with buttons that open floating tables. Drag it by any spot that isn't a button. --}}
+<section class="action-hud-body {{#unless crawler}}no-hotbar{{/unless}}">
+  <img class="action-hud-portrait" src="{{img}}" alt="{{name}}" data-action="openSheet" data-tooltip="{{name}}: {{localize 'CRAWLSPACE.ActionHud.OpenSheet'}}">
   <nav class="action-hud-buttons">
     {{#each panels as |panel|}}
     <button type="button" class="{{#if panel.active}}active{{/if}}" data-action="togglePanel" data-panel="{{panel.id}}" aria-pressed="{{#if panel.active}}true{{else}}false{{/if}}"><i class="{{panel.icon}}"></i> {{panel.label}}</button>
     {{/each}}
   </nav>
-  {{> "systems/crawlspace/templates/apps/hotlist-bar.hbs" hotbar=hotbar}}
+  {{#if crawler}}{{> "systems/crawlspace/templates/apps/hotlist-bar.hbs" hotbar=hotbar}}{{/if}}
 
   {{#if panel}}
   <div class="action-hud-panel">
+    {{#if crawler}}
     {{#if attacks}}
     <ol class="hud-table">
       {{#each attacks as |attack|}}
@@ -38,6 +40,35 @@
     </ol>
     {{else}}
     <p class="hud-empty">{{localize "CRAWLSPACE.ActionHud.Empty"}}</p>
+    {{/if}}
+
+    {{else if panelEmpty}}
+    <p class="hud-empty">{{localize "CRAWLSPACE.ActionHud.EmptyMob"}}</p>
+    {{else}}
+    <ol class="hud-table">
+      {{#each mobAttacks as |attack|}}
+      <li class="hud-attack" data-attack-index="{{attack.index}}">
+        <img src="{{attack.img}}" alt="">
+        <span class="hud-name">{{attack.name}}{{#if attack.tags.length}}<small class="hud-tags">{{#each attack.tags}}<span class="pf-tag">{{this}}</span>{{/each}}</small>{{/if}}</span>
+        <span class="hud-buttons">
+          <button type="button" class="strike-attack" data-action="mobAttack">{{localize "CRAWLSPACE.Attack.Attack"}} {{attack.toHit}}</button>
+          <button type="button" data-action="mobDamage" data-tier="normal" data-tooltip="{{attack.types}}"><i class="fa-solid fa-burst"></i> {{#if attack.damage}}{{attack.damage}}{{else}}{{localize "CRAWLSPACE.Attack.Damage"}}{{/if}}</button>
+          <button type="button" data-action="mobDamage" data-tier="critical" data-tooltip="{{localize 'CRAWLSPACE.Attack.Critical'}}"><i class="fa-solid fa-star"></i></button>
+        </span>
+      </li>
+      {{/each}}
+      {{#each mobAbilities as |ability|}}
+      <li class="hud-action" data-ability-index="{{ability.index}}">
+        <button type="button" data-action="mobAbility" data-tooltip="{{localize 'CRAWLSPACE.Item.ToChat'}}"><i class="fa-solid fa-star-of-life"></i><span class="hud-name">{{ability.name}}</span></button>
+      </li>
+      {{/each}}
+      {{#each itemRows as |item|}}
+      <li class="hud-action" data-item-id="{{item.id}}">
+        <button type="button" data-action="useItem" data-tooltip="{{localize 'CRAWLSPACE.Item.Use'}}"><img src="{{item.img}}" alt=""><span class="hud-name">{{item.name}}</span></button>
+        {{> "systems/crawlspace/templates/actor/cooldown-badge.hbs" cooldown=item.cooldown}}
+      </li>
+      {{/each}}
+    </ol>
     {{/if}}
   </div>
   {{/if}}
