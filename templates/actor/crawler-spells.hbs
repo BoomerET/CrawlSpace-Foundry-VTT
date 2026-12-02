@@ -14,6 +14,7 @@
       <span data-tooltip="{{localize 'CRAWLSPACE.Item.MarkHint'}}"><i class="fa-solid fa-check"></i></span>
       <span class="head-controls">
         {{#if editable}}
+        <a data-action="configureHotlist" data-tooltip="{{localize 'CRAWLSPACE.Hotlist.ConfigureHint'}}"><i class="fa-solid fa-bolt"></i></a>
         <a data-action="createItem" data-type="spell" data-tooltip="{{localize 'CRAWLSPACE.Item.Create'}}"><i class="fa-solid fa-plus"></i></a>
         <a data-action="openPack" data-packs="{{packs}}" data-tooltip="{{localize 'CRAWLSPACE.Table.AddFromDatabase'}}"><i class="fa-solid fa-database"></i></a>
         {{/if}}
@@ -48,7 +49,7 @@
           <span class="col">{{spell.stat}}</span>
           <span class="col">{{spell.range}}</span>
           <span class="col">{{spell.checkType}}</span>
-          <span class="col">{{spell.cooldown}}</span>
+          <span class="col">{{#if spell.running}}{{> "systems/crawlspace/templates/actor/cooldown-badge.hbs" cooldown=spell.running}}{{else}}{{spell.cooldown}}{{/if}}</span>
           <span class="row-controls">
             {{#if spell.itemId}}
             <a data-action="itemToChat" data-tooltip="{{localize 'CRAWLSPACE.Item.ToChat'}}"><i class="fa-solid fa-comment"></i></a>

@@ -21,6 +21,24 @@ export function placeInSlot(ids: string[], capacity: number, index: number, id: 
   return slots
 }
 
+/** Time left on a cooldown, short enough for a hotlist button: 45s, 9m, 1h 5m, 120h. */
+export function shortTime(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds))
+  if (total < 60) return `${total}s`
+  const minutes = Math.floor(total / 60)
+  if (minutes < 60) return `${minutes}m`
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return hours < 100 && rest ? `${hours}h ${rest}m` : `${hours}h`
+}
+
+/** Empty slot `index`; the other slots keep their places. */
+export function clearSlot(ids: string[], capacity: number, index: number): string[] {
+  const slots = hotlistSlots(ids, capacity)
+  if (index >= 0 && index < slots.length) slots[index] = ''
+  return slots
+}
+
 /** Which actions table(s) a spell or skill belongs in: its own setting, else "both" when its text mentions Interrupt. */
 export function actionKinds(item: ItemLike): ActionKind[] {
   const kind = String(item.system?.actionKind ?? '')

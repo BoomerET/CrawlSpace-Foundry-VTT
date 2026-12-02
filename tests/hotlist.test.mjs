@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { advancementPick, automaticAttackItems } from '../src/rules/damage-effects.ts'
-import { actionKinds, hotlistActions, hotlistSlots, placeInSlot, spentConsumable, withoutSource } from '../src/rules/hotlist.ts'
+import { actionKinds, clearSlot, hotlistActions, shortTime, hotlistSlots, placeInSlot, spentConsumable, withoutSource } from '../src/rules/hotlist.ts'
 
 const entry = (id, marked = false) => ({ id, marked })
 
@@ -63,4 +63,18 @@ test('a consumable that runs out leaves the hotlist and the actions tables', () 
   ]
   assert.deepEqual(withoutSource({ hotlist: ['potion', 'sword', ''], actions }, 'potion'), { hotlist: ['', 'sword', ''], actions: [{ id: '2', sourceId: '' }] })
   assert.equal(withoutSource({ hotlist: ['sword'], actions: [{ id: '2', sourceId: '' }] }, 'potion'), null)
+})
+
+test('clearing a hotlist slot empties only that slot', () => {
+  assert.deepEqual(clearSlot(['a', 'b', 'c'], 4, 1), ['a', '', 'c', ''])
+  assert.deepEqual(clearSlot(['a'], 2, 5), ['a', ''])
+})
+
+test('a hotlist button shows its cooldown in a short form, rounded down', () => {
+  assert.equal(shortTime(45.9), '45s')
+  assert.equal(shortTime(599), '9m')
+  assert.equal(shortTime(3600), '1h')
+  assert.equal(shortTime(3900), '1h 5m')
+  assert.equal(shortTime(120 * 3600 + 60), '120h')
+  assert.equal(shortTime(-5), '0s')
 })

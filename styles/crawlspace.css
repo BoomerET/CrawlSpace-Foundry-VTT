@@ -4883,3 +4883,31 @@
 .crawlspace.crawl-todo .crawl-todo-entry button { flex: 0 0 auto; width: auto; }
 #crawl-todo-reminder { position: fixed; bottom: 170px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border-radius: 6px; background: var(--color-cool-5, #1b1d2b); color: var(--color-light-1, #eee); border: 1px solid var(--color-border, #555); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); font-size: var(--font-size-13, 13px); }
 #crawl-todo-reminder button { width: auto; height: auto; padding: 0.1rem 0.5rem; }
+
+/* ---- Hotlist bar, pop-out and row cooldowns (Actions page redesign: apps/action-hud.ts) ---- */
+.crawl-hotbar { --slot: 44px; display: grid; grid-template-columns: repeat(10, var(--slot)); gap: 4px; list-style: none; margin: 0; padding: 6px; justify-content: start; }
+.crawl-hotbar .hotbar-slot { position: relative; width: var(--slot); height: var(--slot); box-sizing: border-box; border: 1px solid var(--crawl-border, #666); border-radius: 4px; background: rgb(0 0 0 / 45%); cursor: pointer; overflow: hidden; display: block; margin: 0; padding: 0; }
+.crawl-hotbar .hotbar-slot img { width: 100%; height: 100%; object-fit: cover; border: 0; display: block; pointer-events: none; }
+.crawl-hotbar .hotbar-slot:hover { border-color: var(--crawl-accent, #d4472c); box-shadow: 0 0 6px var(--crawl-accent, #d4472c); }
+.crawl-hotbar .hotbar-slot.empty { border-style: dashed; background: rgb(0 0 0 / 20%); }
+.crawl-hotbar .hotbar-slot.drop-hover { border-color: var(--crawl-good, #2f8f4e); box-shadow: inset 0 0 0 2px var(--crawl-good, #2f8f4e); }
+.crawl-hotbar .hotbar-slot :is(.slot-key, .slot-qty) { position: absolute; font-size: 10px; line-height: 1; padding: 1px 3px; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; pointer-events: none; }
+.crawl-hotbar .hotbar-slot .slot-key { top: 1px; left: 1px; opacity: 0.85; }
+.crawl-hotbar .hotbar-slot .slot-qty { bottom: 1px; right: 1px; font-weight: 700; }
+.crawl-hotbar .hotbar-slot.spent img, .crawl-hotbar .hotbar-slot.broken img { filter: grayscale(1); opacity: 0.55; }
+.crawl-hotbar .hotbar-slot .slot-cooldown { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: rgb(0 0 0 / 62%); color: #ffb74d; font-size: 11px; font-weight: 700; line-height: 1.05; text-align: center; text-shadow: 0 0 2px #000; pointer-events: none; overflow: hidden; word-break: break-word; }
+.crawl-hotbar .hotbar-slot .slot-cooldown i { font-size: 10px; font-weight: 400; }
+.crawl-hotbar-tip { max-width: 280px; text-align: left; }
+.crawl-hotbar-tip header { margin-bottom: 2px; }
+.crawl-hotbar-tip p { margin: 3px 0 0; }
+.crawl-hotbar-tip .tip-cooldown { color: #ffb74d; }
+.crawl-hotbar-tip .tip-warn { color: #ff8a80; }
+.crawl-hotbar-tip .tip-text { opacity: 0.85; font-style: italic; }
+.crawlspace .hotlist-table .crawl-hotbar { padding: 6px 8px; }
+.crawlspace .row-cooldown { color: #ffb74d; white-space: nowrap; }
+.crawlspace .row-cooldown .cooldown-reset { cursor: pointer; opacity: 0.75; margin-left: 2px; }
+.crawlspace .row-cooldown .cooldown-reset:hover { opacity: 1; color: var(--crawl-accent, #d4472c); }
+.crawlspace.hotlist-window .window-content { padding: 0; overflow: visible; }
+.crawlspace.hotlist-window .hotlist-window-body { display: flex; align-items: flex-start; }
+.crawlspace.hotlist-window .hotlist-window-config { padding: 6px 6px 0 0; opacity: 0.7; }
+.crawlspace.hotlist-window .hotlist-window-config:hover { opacity: 1; }

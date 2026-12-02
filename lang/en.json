@@ -207,7 +207,13 @@
       "Nothing": "Nothing usable on the hotlist.",
       "NoHealing": "No healing items, scrolls or spells on the hotlist.",
       "UseTitle": "Use Hotlist Item",
-      "UseHint": "Pick the hotlist item to use."
+      "UseHint": "Pick the hotlist item to use.",
+      "EmptySlot": "Empty slot. Drag an item here, or click to configure the hotlist.",
+      "Cooling": "Cooling down",
+      "OnCooldown": "On cooldown: {remaining}",
+      "ResetCooldown": "Reset the cooldown",
+      "PopOut": "Pop out",
+      "PopOutHint": "Open the hotlist in its own small window, usable with the sheet closed."
     },
     "Empty": {
       "Skills": "No skills yet. Drag one in from a compendium.",

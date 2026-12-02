@@ -1,22 +1,14 @@
 <section class="tab actions {{tab.cssClass}}" data-group="{{tab.group}}" data-tab="{{tab.id}}">
-  {{!-- Active native cooldown effects; deleting one resets it. --}}
-  {{#if cooldowns.length}}
-  <section class="crawl-table">
-    <div class="table-head plain-head"><span>{{localize "CRAWLSPACE.Time.Cooldowns"}}</span></div>
-    <ol class="table-rows">
-      {{#each cooldowns}}<li class="effect-row" data-effect-id="{{id}}"><span class="item-name">{{name}}</span><span data-cooldown-id="{{id}}">{{remaining}}</span>{{#if @root.editable}}<button type="button" data-action="deleteEffect">{{localize "CRAWLSPACE.Time.Reset"}}</button>{{/if}}</li>{{/each}}
-    </ol>
-  </section>
-  {{/if}}
-
+  {{!-- The hotlist: square buttons like Foundry's hotbar (click to use, drag to move, right-click for more). --}}
   <section class="crawl-table hotlist-table" data-hotlist>
     <div class="table-head plain-head">
-      <span class="head-name">{{localize "CRAWLSPACE.Section.Hotlist"}} <small>({{hotlist.length}}/{{system.hotlist.capacity}})</small></span>
-      <span class="head-controls">{{#if editable}}<a data-action="configureHotlist" data-tooltip="{{localize 'CRAWLSPACE.Hotlist.ConfigureHint'}}"><i class="fa-solid fa-gear"></i> {{localize "CRAWLSPACE.Hotlist.Configure"}}</a>{{/if}}</span>
+      <span class="head-name">{{localize "CRAWLSPACE.Section.Hotlist"}} <small>({{hotbar.filled}}/{{hotbar.capacity}})</small></span>
+      <span class="head-controls">
+        <a data-action="popOutHotlist" data-tooltip="{{localize 'CRAWLSPACE.Hotlist.PopOutHint'}}"><i class="fa-solid fa-arrow-up-right-from-square"></i> {{localize "CRAWLSPACE.Hotlist.PopOut"}}</a>
+        {{#if editable}}<a data-action="configureHotlist" data-tooltip="{{localize 'CRAWLSPACE.Hotlist.ConfigureHint'}}"><i class="fa-solid fa-gear"></i> {{localize "CRAWLSPACE.Hotlist.Configure"}}</a>{{/if}}
+      </span>
     </div>
-    <ol class="table-rows">
-      {{#each hotlist as |item|}}{{> "systems/crawlspace/templates/actor/item-row.hbs" item=item mode="hotlist"}}{{else}}<li class="empty">{{localize "CRAWLSPACE.Hotlist.Empty"}}</li>{{/each}}
-    </ol>
+    {{> "systems/crawlspace/templates/apps/hotlist-bar.hbs" hotbar=hotbar}}
   </section>
 
   <section class="crawl-table attack-table" data-attack-drop>
@@ -31,7 +23,7 @@
           <img class="row-img" src="{{attack.img}}" alt="" data-action="attackRoll" data-tooltip="{{localize 'CRAWLSPACE.Attack.Roll'}}">
           <div class="strike-body">
             <div class="strike-title">
-              <a class="row-name" data-action="toggleExpand">{{attack.name}}</a>
+              <a class="row-name" data-action="toggleExpand">{{attack.name}}{{> "systems/crawlspace/templates/actor/cooldown-badge.hbs" cooldown=attack.cooldown}}</a>
               {{#if attack.tags.length}}<span class="pf-tags">{{#each attack.tags}}<span class="pf-tag">{{this}}</span>{{/each}}</span>{{/if}}
             </div>
             <div class="strike-buttons">
@@ -87,7 +79,7 @@
       <li class="crawl-row draggable {{#if action.expanded}}expanded{{/if}}" data-action-row="{{action.id}}" {{#unless action.auto}}data-action-index="{{action.index}}"{{/unless}} data-expand-key="{{action.expandKey}}">
         <div class="row-main">
           <img class="row-img" src="{{action.img}}" alt="" data-action="useAction" data-tooltip="{{localize 'CRAWLSPACE.Item.Use'}}">
-          <a class="row-name" data-action="toggleExpand">{{action.name}}{{#if action.sourceName}} <small>({{action.sourceName}})</small>{{/if}}{{#if action.cooldown}} <small class="action-cooldown {{#if action.cooldown.running}}running{{/if}}"><i class="fa-solid fa-hourglass-half"></i> <span {{#if action.cooldown.effectId}}data-cooldown-id="{{action.cooldown.effectId}}"{{/if}}>{{action.cooldown.text}}</span></small>{{/if}}{{#if (and action.auto (not action.gear))}} <small class="row-auto">{{localize "CRAWLSPACE.Actions.FromHotlist"}}</small>{{/if}}</a>
+          <a class="row-name" data-action="toggleExpand">{{action.name}}{{#if action.sourceName}} <small>({{action.sourceName}})</small>{{/if}}{{#if action.cooldown.running}}{{> "systems/crawlspace/templates/actor/cooldown-badge.hbs" cooldown=action.cooldown}}{{else if action.cooldown}} <small class="action-cooldown"><i class="fa-solid fa-hourglass-half"></i> {{action.cooldown.text}}</small>{{/if}}{{#if (and action.auto (not action.gear))}} <small class="row-auto">{{localize "CRAWLSPACE.Actions.FromHotlist"}}</small>{{/if}}</a>
           <span class="col">{{action.formula}}</span>
           <span class="row-controls">
             <a data-action="actionToChat" data-tooltip="{{localize 'CRAWLSPACE.Item.ToChat'}}"><i class="fa-solid fa-comment"></i></a>

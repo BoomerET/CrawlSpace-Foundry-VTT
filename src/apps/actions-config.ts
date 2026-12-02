@@ -9,12 +9,20 @@ import { markForAdvancement } from '../documents/item'
 import { STATS, STAT_KEYS } from '../config'
 import { scrollSpellItem } from '../actors/scrolls'
 import { gearActionRows, useGearAbility } from '../actors/gear-abilities'
+import { cooldownFor, cooldownLabel } from '../effects/cooldowns'
 
 const { HandlebarsApplicationMixin, ApplicationV2, DialogV2 } = foundry.applications.api
 const TextEditor = () => foundry.applications.ux.TextEditor.implementation
 const t = (key: string, data?: Record<string, unknown>) => (data ? game.i18n.format(`CRAWLSPACE.${key}`, data) : game.i18n.localize(`CRAWLSPACE.${key}`))
 
 export const ACTION_PACKS: Record<string, string> = { action: 'crawlspace.actions', interrupt: 'crawlspace.interrupt-actions' }
+
+/** A running cooldown for a row or hotlist button: its effect (to reset it), the time left or its condition, and whether it ticks. */
+export function cooldownState(actor: any, key: string) {
+  const effect = cooldownFor(actor, key)
+  if (!effect) return null
+  return { effectId: effect.id as string, text: cooldownLabel(effect) || t('Hotlist.Cooling'), timed: effect.getFlag('crawlspace', 'cooldownEnd') != null }
+}
 
 /** The crawler's hotlist as slots, ids only. */
 export const hotlistOf = (actor: any) => hotlistSlots(actor._source.system.hotlist?.items ?? [], actor.system.hotlist?.capacity ?? 10)

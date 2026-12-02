@@ -11,6 +11,7 @@ import { registerGrantedSkills } from './actors/granted-skills'
 import { registerPets } from './actors/pets'
 import { registerClockwork } from './actors/clockwork'
 import { registerRiding } from './actors/riding'
+import { registerActionHud } from './apps/action-hud'
 import { openTime, registerClock, registerTimePickers } from './apps/time'
 import { registerFrames } from './apps/frames'
 import { registerBossBattle, startBossBattle } from './apps/boss-battle'
@@ -148,6 +149,7 @@ Hooks.once('init', () => {
   registerRace()
   registerStandardDebuffRules()
   registerRiding()
+  registerActionHud()
   CONFIG.CRAWLSPACE = config
   // A CrawlSpace round is 10 seconds of game time (regen effects count in it).
   CONFIG.time.roundTime = 10

@@ -4,7 +4,7 @@
     <span class="feature-badge {{item.badgeClass}}" {{#if item.badgeHint}}data-tooltip="{{item.badgeHint}}"{{/if}}>{{item.badge}}</span>
     <img class="row-img" src="{{item.img}}" alt="" data-action="useItem" data-tooltip="{{localize 'CRAWLSPACE.Item.Use'}}">
     <span class="feature-title">
-      <a class="row-name" data-action="toggleExpand">{{item.name}}</a>
+      <a class="row-name" data-action="toggleExpand">{{item.name}}{{> "systems/crawlspace/templates/actor/cooldown-badge.hbs" cooldown=item.cooldown}}</a>
       {{#if item.reward}}
       <span class="feature-reward">
         <span class="feature-reward-label" data-tooltip="{{localize 'CRAWLSPACE.Achievement.Reward'}}"><i class="fa-solid fa-gift"></i></span>

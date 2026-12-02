@@ -1,9 +1,9 @@
-{{!-- One owned item as a table row. Icon = use, name = expand (read-only details). mode: skill | spell | inventory | hotlist | (plain) --}}
+{{!-- One owned item as a table row. Icon = use, name = expand (read-only details). mode: skill | spell | inventory | (plain) --}}
 <li class="crawl-row draggable {{item.type}} {{#if item.expanded}}expanded{{/if}}" data-item-id="{{item.id}}" data-uuid="{{item.uuid}}" data-expand-key="{{item.id}}"
     data-filter-row data-f-name="{{crawlLower item.name}}" data-f-stat="{{item.system.stat}}" data-f-check="{{item.system.checkType}}" data-f-category="{{item.category}}" data-f-subtype="{{item.subtype}}">
   <div class="row-main">
     <img class="row-img" src="{{item.img}}" alt="" data-action="useItem" data-tooltip="{{localize 'CRAWLSPACE.Item.Use'}}">
-    <a class="row-name" data-action="toggleExpand">{{#if item.system.broken}}<i class="fa-solid fa-heart-crack row-broken" data-tooltip="{{localize 'CRAWLSPACE.Item.Broken'}}"></i> {{/if}}{{item.name}}{{#if (eq mode "hotlist")}} <small>{{item.typeLabel}}</small>{{/if}}</a>
+    <a class="row-name" data-action="toggleExpand">{{#if item.system.broken}}<i class="fa-solid fa-heart-crack row-broken" data-tooltip="{{localize 'CRAWLSPACE.Item.Broken'}}"></i> {{/if}}{{item.name}}{{> "systems/crawlspace/templates/actor/cooldown-badge.hbs" cooldown=item.cooldown}}</a>
 
     {{#if (or (eq mode "skill") (eq mode "spell"))}}
       <span class="col">{{#if @root.editable}}<input type="number" min="0" value="{{item.system.rank.base}}" data-item-field="system.rank.value" data-rank-offset="{{crawlSub item.system.rank.base item.system.rank.value}}" aria-label="{{localize 'CRAWLSPACE.Table.Base'}}">{{else}}{{item.system.rank.base}}{{/if}}</span>
@@ -32,7 +32,7 @@
       {{#if item.equippable}}<a data-action="toggleEquip" class="{{#if item.system.equipped}}active{{/if}}" data-tooltip="{{localize (ifThen item.system.equipped 'CRAWLSPACE.Item.Unequip' 'CRAWLSPACE.Item.Equip')}}"><i class="fa-solid fa-shirt"></i></a>{{/if}}
       <a data-action="itemToChat" data-tooltip="{{localize 'CRAWLSPACE.Item.ToChat'}}"><i class="fa-solid fa-comment"></i></a>
       <a data-action="editItem" data-tooltip="{{localize 'CRAWLSPACE.Item.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></a>
-      {{#if @root.editable}}{{#if (eq mode "hotlist")}}<a data-action="removeFromHotlist" data-tooltip="{{localize 'CRAWLSPACE.Hotlist.Remove'}}"><i class="fa-solid fa-xmark"></i></a>{{else}}<a data-action="deleteItem" data-tooltip="{{localize 'CRAWLSPACE.Item.Delete'}}"><i class="fa-solid fa-trash"></i></a>{{/if}}{{/if}}
+      {{#if @root.editable}}<a data-action="deleteItem" data-tooltip="{{localize 'CRAWLSPACE.Item.Delete'}}"><i class="fa-solid fa-trash"></i></a>{{/if}}
     </span>
   </div>
   <div class="row-details">

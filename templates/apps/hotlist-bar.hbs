@@ -1,0 +1,13 @@
+{{!-- The hotlist as square buttons, 10 to a row (like Foundry's hotbar). Context: hotbar (action-hud.ts hotbarContext). --}}
+<ol class="crawl-hotbar" data-hotbar data-hotlist>
+  {{#each hotbar.slots as |slot|}}
+  <li class="hotbar-slot {{#unless slot.item}}empty{{/unless}} {{#if slot.cooldown}}cooling{{/if}} {{#if slot.item.broken}}broken{{/if}} {{#if slot.item.spent}}spent{{/if}}" data-slot="{{slot.index}}"
+      {{#if slot.item}}data-item-id="{{slot.item.id}}" data-uuid="{{slot.item.uuid}}" data-tooltip-html="{{slot.tooltip}}" data-tooltip-direction="UP" {{#if ../hotbar.editable}}draggable="true"{{/if}} {{#if slot.cooldown}}data-cooldown-effect="{{slot.cooldown.effectId}}"{{/if}} aria-label="{{slot.item.name}}"
+      {{else}}data-tooltip="{{localize 'CRAWLSPACE.Hotlist.EmptySlot'}}"{{/if}}>
+    {{#if slot.item}}<img src="{{slot.item.img}}" alt="" draggable="false">{{/if}}
+    <span class="slot-key">{{slot.number}}</span>
+    {{#if slot.hasQuantity}}<span class="slot-qty">{{slot.quantity}}</span>{{/if}}
+    {{#if slot.cooldown}}<span class="slot-cooldown"><i class="fa-solid fa-hourglass-half"></i>{{#if slot.cooldown.timed}}<span data-cooldown-short="{{slot.cooldown.effectId}}">{{slot.cooldown.short}}</span>{{/if}}</span>{{/if}}
+  </li>
+  {{/each}}
+</ol>

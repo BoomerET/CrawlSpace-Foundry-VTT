@@ -1,0 +1,4 @@
+<section class="hotlist-window-body">
+  {{> "systems/crawlspace/templates/apps/hotlist-bar.hbs" hotbar=hotbar}}
+  {{#if editable}}<a class="hotlist-window-config" data-action="configure" data-tooltip="{{localize 'CRAWLSPACE.Hotlist.ConfigureHint'}}"><i class="fa-solid fa-gear"></i></a>{{/if}}
+</section>
