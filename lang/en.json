@@ -439,14 +439,18 @@
       "Used": "Used"
     },
     "Scroll": {
-      "Spell": "Casts spell",
-      "SpellHint": "A scroll: using this item casts the spell named here at the Rank below, free of Mana, and uses one up. On the hotlist, an attack spell joins the Attacks table and any other spell the Actions table.",
+      "Spell": "Spell",
+      "SpellHint": "The spell on this scroll or tome. A scroll casts it at the Rank below, free of Mana, and is used up. On the hotlist, an attack spell joins the Attacks table and any other spell the Actions table.",
       "Rank": "Spell Rank",
       "SpellPlaceholder": "Pick, type or drop a spell",
       "DropSpell": "Drop a spell here.",
       "PickTitle": "Which spell is on {name}?",
       "PickHint": "{name} doesn't say which spell it holds. Pick one and its Rank.",
-      "PickOk": "Set spell"
+      "PickOk": "Set spell",
+      "Learn": "Teaches the spell (tome)",
+      "LearnHint": "A tome: using it teaches the spell at the Rank below, adds it to the crawler's spells to cast and advance as usual, and uses the tome up.",
+      "Learned": "{actor} learns {spell} at Rank {rank} from {item}.",
+      "AlreadyKnown": "{actor} already knows {spell}. {item} was not used."
     },
     "Achievement": {
       "Reward": "Reward",

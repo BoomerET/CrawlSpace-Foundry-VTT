@@ -1,7 +1,7 @@
 import { CREATE_ITEM_CLASS } from '../apps/item-create'
 import { fireTriggers } from '../effects/triggers'
 import { applyCastEffects, runReductions } from '../effects/use-conditions'
-import { castScroll, scrollSpell } from '../actors/scrolls'
+import { castScroll, learnFromTome, scrollSpell, tomeSpell } from '../actors/scrolls'
 import { openLootBoxes } from '../loot/boxes'
 import { recordUse } from '../actors/item-value'
 import { buildEffect, effectDuration, stableId } from '../import/convert'
@@ -140,6 +140,8 @@ export class CrawlItem extends Item {
       case 'consumable':
         // A scroll casts its spell and is used up.
         if (scrollSpell(this)) return castScroll(this, options)
+        // A tome teaches its spell and is used up.
+        if (tomeSpell(this)) return learnFromTome(this)
         if (this.system.consumableType === 'explosives') return attackWithRow(actor, rowForItem(this), options)
         return this.#useConsumable().then((result) => {
           if (result) playItemAnimation(actor, this)

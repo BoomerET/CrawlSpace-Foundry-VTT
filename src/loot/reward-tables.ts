@@ -124,7 +124,7 @@ function spellItem(row: Extract<RewardRow, { kind: 'spell' }>, tier: LootTier, c
   const choices = spellPool(row.rarity, row.focus).join(', ')
   return plainItem(`${kind} (${row.label.replace(/^\d+(?:d\d+)?x? /, '')})`, 1, {
     type: 'consumable',
-    system: { consumableType: row.usage === 'scroll' ? 'scroll' : 'other', description: `<p>${esc(game.i18n.format('CRAWLSPACE.Rewards.PickSpell', { spells: choices }))}</p>` },
+    system: { consumableType: row.usage === 'scroll' ? 'scroll' : 'other', spell: { name: '', rank: 1, learn: row.usage === 'tome' }, description: `<p>${esc(game.i18n.format('CRAWLSPACE.Rewards.PickSpell', { spells: choices }))}</p>` },
   })
 }
 

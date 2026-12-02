@@ -69,7 +69,7 @@
     <label class="scroll-spell" data-tooltip="{{localize 'CRAWLSPACE.Scroll.SpellHint'}}">{{localize "CRAWLSPACE.Scroll.Spell"}}<input type="text" name="system.spell.name" value="{{systemSource.spell.name}}" list="spell-names-{{item.id}}" placeholder="{{localize 'CRAWLSPACE.Scroll.SpellPlaceholder'}}" data-spell-drop></label>
     <datalist id="spell-names-{{item.id}}">{{#each spellSuggestions}}<option value="{{this}}"></option>{{/each}}</datalist>
     <label>{{localize "CRAWLSPACE.Scroll.Rank"}}<input type="number" name="system.spell.rank" value="{{systemSource.spell.rank}}" min="1"></label>
-    <label></label>
+    <label class="check" data-tooltip="{{localize 'CRAWLSPACE.Scroll.LearnHint'}}"><input type="checkbox" name="system.spell.learn" {{checked systemSource.spell.learn}}> {{localize "CRAWLSPACE.Scroll.Learn"}}</label>
   {{/if}}
 
   {{#if (eq type "ammunition")}}

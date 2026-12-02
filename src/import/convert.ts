@@ -374,9 +374,9 @@ export function inventoryToItem(entry: Record<string, any>, contentType = '') {
         manaRestore: manaRestoreAmount(properties),
       }
       {
-        // A scroll's one-use spell (actors/scrolls.ts).
-        const scroll = list(properties.spells).find((grant: any) => grant?.usage === 'scroll' && str(grant.spell?.name))
-        if (scroll) system.spell = { name: str(scroll.spell.name), rank: Math.max(1, int(scroll.rank, 1)) }
+        // A scroll's one-use spell, or the spell a tome teaches (actors/scrolls.ts).
+        const scroll = list(properties.spells).find((grant: any) => (grant?.usage === 'scroll' || grant?.usage === 'tome') && str(grant.spell?.name))
+        if (scroll) system.spell = { name: str(scroll.spell.name), rank: Math.max(1, int(scroll.rank, 1)), learn: scroll.usage === 'tome' }
       }
       break
     case 'tattoo':
