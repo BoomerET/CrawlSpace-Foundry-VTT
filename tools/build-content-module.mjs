@@ -173,6 +173,28 @@ for (const achievement of byPack.achievements ?? []) {
   achievement.system.rewards = [{ uuid: `Compendium.${MODULE_ID}.loot-boxes.Item.${box._id}`, name: box.name, img: box.img ?? '', quantity: 1 }]
 }
 
+// Each mob's and boss's race (what a Changeling learns by touch) comes from a JSON file named by MOB_RACES:
+// { "mobs": { "<mob name>": "<race name>" } }. It names book mobs, so it lives in the private game modules repository,
+// which sets it when it builds this module. "Goblin [Book; p.12]" also matches "Goblin".
+if (process.env.MOB_RACES) {
+  const { mobs: table = {} } = JSON.parse(fs.readFileSync(process.env.MOB_RACES, 'utf8'))
+  const races = new Set(byPack['races-classes'].filter((doc) => doc.type === 'race').map((doc) => doc.name))
+  const bare = (name) => String(name).replace(/\s*\[[^\]]*\]\s*/g, ' ').trim()
+  const used = new Set()
+  let set = 0
+  for (const mob of byPack.mobs) {
+    const name = table[mob.name] !== undefined ? mob.name : bare(mob.name)
+    const race = table[name]
+    if (!race) continue
+    if (!races.has(race)) console.warn(`MOB_RACES: ${mob.name}'s race ${race} is not a race in the database`)
+    mob.system.race = race
+    used.add(name)
+    set++
+  }
+  for (const name of Object.keys(table)) if (!used.has(name)) console.warn(`MOB_RACES: no mob named ${name}`)
+  console.log(`mob races: ${set} of ${byPack.mobs.length} mobs from ${path.basename(process.env.MOB_RACES)}`)
+}
+
 // NPC stat blocks point at mobs by database seed; turn them into compendium UUIDs.
 const mobIds = new Set(byPack.mobs.map((mob) => mob._id))
 for (const npc of byPack.npcs) {

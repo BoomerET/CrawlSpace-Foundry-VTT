@@ -73,6 +73,8 @@
     <label><span>{{localize "CRAWLSPACE.Crawler.Size"}}</span><select name="system.size">{{selectOptions sizeChoices selected=systemSource.size blank=""}}</select></label>
     <label><span>{{localize "CRAWLSPACE.Mob.Type"}}</span><input type="text" name="system.type" value="{{systemSource.type}}" list="crawl-creature-types-{{document.id}}"></label>
     <datalist id="crawl-creature-types-{{document.id}}">{{#each creatureTypes}}<option value="{{this}}"></option>{{/each}}</datalist>
+    <label data-tooltip="{{localize 'CRAWLSPACE.Form.MobRaceHint'}}"><span>{{localize "CRAWLSPACE.Form.Race"}}</span><input type="text" name="system.race" value="{{systemSource.race}}" list="crawl-races-{{document.id}}" data-crawl-race></label>
+    <datalist id="crawl-races-{{document.id}}" data-crawl-races></datalist>
     <label class="span-2"><span>{{localize "CRAWLSPACE.Mob.Tags"}}</span><input type="text" name="system.tags" value="{{systemSource.tags}}"></label>
   </div>
   <div class="pf-stat-strip">

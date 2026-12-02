@@ -2053,6 +2053,7 @@
     "Form": {
       "Title": "Forms",
       "Race": "Race",
+      "MobRaceHint": "The race a Changeling learns when it touches this creature. Pick one of the world's races or type your own.",
       "Class": "Class",
       "Current": "Current",
       "None": "None",

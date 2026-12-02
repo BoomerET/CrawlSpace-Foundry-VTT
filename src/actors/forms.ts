@@ -48,15 +48,35 @@ async function catalog(kind: string) {
   return [...found.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
-/** The race or class another actor is: the one the GM chose for it, its item, or its race/class field. */
+/** The race written on an actor: a crawler's details, or a mob's, boss's or NPC's own race field. */
+const raceText = (actor: any) => String(actor?.system?.details?.race || actor?.system?.race || '').trim()
+
+/**
+ * The race or class another actor is: its item, its race/class field (a mob's "Goblin" is the world's Goblin race;
+ * a free-text race that names one, "Hill Goblin", is too), or the race the GM chose for it when it had none.
+ */
 async function formOf(other: any, kind: string) {
+  const owned = other?.items?.find((item: any) => item.type === kind)
+  const name = String(owned?.name ?? (kind === 'race' ? raceText(other) : other?.system?.details?.className) ?? '').trim()
+  if (name) {
+    const entries = await catalog(kind)
+    const entry = entries.find((candidate) => candidate.name.toLowerCase() === name.toLowerCase()) ?? (owned ? null : suggestForm(name, entries))
+    if (entry || owned) return entry ?? { uuid: owned.uuid, name: owned.name }
+  }
   const chosen = kind === 'race' ? other?.getFlag?.('crawlspace', 'formRace') : null
   if (chosen?.uuid && (await fromUuid(chosen.uuid).catch(() => null))) return { uuid: chosen.uuid, name: chosen.name }
-  const owned = other?.items?.find((item: any) => item.type === kind)
-  const name = String(owned?.name ?? (kind === 'race' ? other?.system?.details?.race : other?.system?.details?.className) ?? '').trim()
-  if (!name) return null
-  const entry = (await catalog(kind)).find((candidate) => candidate.name.toLowerCase() === name.toLowerCase())
-  return entry ?? (owned ? { uuid: owned.uuid, name: owned.name } : null)
+  return null
+}
+
+/** The mob sheet's race field suggests the world's and the compendia's races. */
+async function fillRaceSuggestions(element: HTMLElement) {
+  const list = element.querySelector<HTMLDataListElement>('datalist[data-crawl-races]')
+  if (!list || list.childElementCount) return
+  for (const entry of await catalog('race')) {
+    const option = document.createElement('option')
+    option.value = entry.name
+    list.append(option)
+  }
 }
 
 const CHANNEL = 'system.crawlspace'
@@ -84,7 +104,7 @@ export async function formMissingRequest(request: { actorUuid: string; key: stri
  */
 export async function resolveRace(actor: any, key: string, mob: any, options: { later?: boolean } = {}) {
   const races = await catalog('race')
-  const suggested = suggestForm(mob.name, races)
+  const suggested = (raceText(mob) && suggestForm(raceText(mob), races)) || suggestForm(mob.name, races)
   const choices = races.map((entry, index) => `<option value="${index}" ${entry === suggested ? 'selected' : ''}>${esc(entry.name)}</option>`).join('')
   const source = formSources(actor).find((entry) => entry.key === key)
   const content = `<p>${t('MissingRace', { name: esc(actor.name), mob: esc(mob.name), source: esc(source?.name ?? '') })}</p>
@@ -119,6 +139,8 @@ export async function resolveRace(actor: any, key: string, mob: any, options: { 
   }
   if (!entry) return false
   await mob.setFlag('crawlspace', 'formRace', entry)
+  // A mob's or NPC's race field shows the answer too.
+  if (mob.system && 'race' in mob.system && !mob.system.details) await mob.update({ 'system.race': entry.name })
   await learnForm(actor, key, entry)
   return true
 }
@@ -139,7 +161,7 @@ export async function learnFromTargets(actor: any, key: string) {
   for (const other of targets) {
     const entry = await formOf(other, source.config.kind)
     if (entry) await learnForm(actor, key, entry)
-    // Mobs and bosses have no race: the GM picks one, makes one, or puts it on the To Do list.
+    // A mob or boss with no race (or one the world doesn't have): the GM picks one, makes one, or puts it on the To Do list.
     else if (source.config.kind === 'race') await askForRace(actor, key, other)
     else ui.notifications.warn(t('NoForm', { name: other.name }))
   }
@@ -300,6 +322,10 @@ async function onFloor(actor: any) {
 }
 
 export function registerForms() {
+  // Any actor sheet with the race list (the mob sheet's class name doesn't survive the build).
+  Hooks.on('renderActorSheetV2', (_app: any, element: HTMLElement) => {
+    fillRaceSuggestions(element).catch((error) => console.error('CrawlSpace | forms', error))
+  })
   // The To Do list's "Do it" on a race task brings the race prompt back.
   registerTodoHandler('race', async (entry) => {
     const actor: any = await fromUuid(String(entry.data?.actorUuid ?? '')).catch(() => null)

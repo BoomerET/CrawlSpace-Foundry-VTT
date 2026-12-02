@@ -364,6 +364,8 @@ export class MobData extends CrawlActorData {
       floor: integer(1, { min: 0 }),
       size: text(),
       type: text(),
+      /** The creature's race, as a Changeling learns it on touch (actors/forms.ts): a race's name, or free text. */
+      race: text(),
       tags: text(),
       attributes: attributeSchema(),
       dr: new fields.SchemaField({ armor: integer(0) }),
