@@ -6,7 +6,7 @@
  * beyond it, redrawn live while either is dragged. With the "orb follows" setting on, moving the caster moves the
  * orb along with them.
  */
-import { isTorch, orbInRange, followPosition } from '../rules/torch'
+import { isTorch, orbInRange, orbReach, trailPosition } from '../rules/torch'
 import { actorOrb, orbTokensOf, ORB_LIGHT } from './light'
 import { casterTokenOn } from './puddle-jumper'
 import { giveCondition, useConditions } from '../effects/use-conditions'
@@ -17,7 +17,7 @@ const esc = (value: unknown) => foundry.utils.escapeHTML(String(value ?? ''))
 const t = (key: string, data?: Record<string, unknown>) =>
   data ? game.i18n.format(`CRAWLSPACE.SpellAuto.Torch.${key}`, data) : game.i18n.localize(`CRAWLSPACE.SpellAuto.Torch.${key}`)
 
-const orbInfo = (token: any): { actor: string; token: string } | null => token?.flags?.crawlspace?.torchOrb ?? null
+const orbInfo = (token: any): { actor: string; token: string; locked?: boolean } | null => token?.flags?.crawlspace?.torchOrb ?? null
 
 /** The orb's token data, beside the caster's token at (x, y). */
 function orbData(actor: any, caster: any, x: number, y: number) {
@@ -143,7 +143,7 @@ function drawLines() {
     const to = shownCenter(orb.object)
     if (!from || !to) continue
     const distance = canvas.grid.measurePath([from, to]).distance
-    const ok = orbInRange(distance, actorOrb(actor)?.range ?? 0, canvas.scene.grid.distance)
+    const ok = orbInRange(distance, actorOrb(actor)?.range ?? 0)
     const line = new PIXI.Graphics()
     line.name = ok ? 'in-range' : 'out-of-range'
     line.lineStyle({ width: 3, color: ok ? 0x3ccf5a : 0xe0413a, alpha: 0.85, cap: PIXI.LINE_CAP.ROUND })
@@ -157,6 +157,66 @@ function onRefresh(token: any) {
   const doc = (token?._original ?? token)?.document
   if (!doc?.parent || doc.parent !== canvas.scene) return
   if (orbInfo(doc) || canvas.scene.tokens.some((orb: any) => orbInfo(orb)?.token === doc.id)) drawLines()
+}
+
+/* -------------------------------------------- */
+/*  Following and locking                       */
+/* -------------------------------------------- */
+
+/** Move the orb after its caster's move: only when it fell out of reach, trailing along their path. */
+async function trailCaster(orb: any, caster: any, movement: any) {
+  const actor: any = fromUuidSync(orbInfo(orb)!.actor)
+  const reach = orbReach(actorOrb(actor)?.range ?? 0)
+  const center = (position: any) => caster.getCenterPoint({ ...position, width: position.width ?? caster.width, height: position.height ?? caster.height })
+  const path = [movement.origin, ...movement.passed.waypoints].map(center)
+  const size = orb.object?.bounds ?? { width: orb.width * canvas.grid.size, height: orb.height * canvas.grid.size }
+  const orbCenter = { x: orb._source.x + size.width / 2, y: orb._source.y + size.height / 2 }
+  const backend: any = CONFIG.Canvas.polygonBackends.move
+  const trail = trailPosition(orbCenter, path, {
+    reach,
+    distance: (a, b) => canvas.grid.measurePath([a, b]).distance,
+    blocked: (a, b) => !!backend.testCollision(a, b, { type: 'move', mode: 'any' }),
+    step: Math.max(1, Math.floor(canvas.grid.size / 4)),
+  })
+  if (!trail) return
+  const corner = (point: { x: number; y: number }) => ({ x: Math.floor(point.x - size.width / 2), y: Math.floor(point.y - size.height / 2) })
+  const waypoints = [...trail.via, trail.point].map(corner).filter((point, i, all) => i === 0 || point.x !== all[i - 1].x || point.y !== all[i - 1].y)
+  // The orb flies; walls were already checked between it and its caster, and its way here followed theirs.
+  await orb.move(
+    waypoints.map((point) => ({ ...point, action: 'fly' })),
+    { autoRotate: false, showRuler: false, constrainOptions: { ignoreWalls: true, ignoreCost: true } },
+  )
+}
+
+/** Lock the orb in place, or let it follow again. */
+function toggleLock(orb: any) {
+  const locked = !orbInfo(orb)?.locked
+  orb.update({ 'flags.crawlspace.torchOrb.locked': locked }).then(
+    () => ui.notifications.info(t(locked ? 'Locked' : 'Unlocked')),
+    (error: any) => console.error('CrawlSpace | Torch', error),
+  )
+}
+
+/** A small padlock on a locked orb's corner. */
+function drawLock(token: any) {
+  if (token._original || !orbInfo(token.document)) return
+  let badge = token.children.find((child: any) => child.name === 'torch-lock')
+  if (!orbInfo(token.document)?.locked) return badge?.destroy()
+  if (!badge) {
+    const size = 14
+    badge = new PIXI.Graphics()
+    badge.name = 'torch-lock'
+    badge.eventMode = 'none'
+    // Shackle, then body, in white with a dark outline.
+    badge.lineStyle({ width: 2.5, color: 0x1b1d2b, alpha: 0.9 })
+    badge.arc(size / 2, size * 0.45, size * 0.28, Math.PI, 0)
+    badge.lineStyle({ width: 1.5, color: 0xffffff, alpha: 1 })
+    badge.arc(size / 2, size * 0.45, size * 0.28, Math.PI, 0)
+    badge.lineStyle({ width: 1, color: 0x1b1d2b, alpha: 0.9 })
+    badge.beginFill(0xffffff, 1).drawRoundedRect(size * 0.12, size * 0.45, size * 0.76, size * 0.55, 2).endFill()
+    token.addChild(badge)
+  }
+  badge.position.set(token.w - 10, -4)
 }
 
 /* -------------------------------------------- */
@@ -205,15 +265,39 @@ export function registerTorch() {
   Hooks.on('preUpdateToken', (token: any) => mayHandle(token))
   Hooks.on('preDeleteToken', (token: any) => mayHandle(token))
 
-  // The orb follows its caster: the client that moved the caster moves the orb the same way.
-  Hooks.on('moveToken', (token: any, movement: any, _operation: any, user: any) => {
-    if (user?.id !== game.user.id || orbInfo(token) || !game.settings.get('crawlspace', 'torchOrbFollows')) return
-    const from = movement?.origin
-    const to = movement?.destination
-    if (!from || !to || (from.x === to.x && from.y === to.y)) return
-    const orbs = token.parent.tokens.filter((orb: any) => orbInfo(orb)?.token === token.id)
-    for (const orb of orbs) orb.update(followPosition(orb, from, to)).catch((error: any) => console.error('CrawlSpace | Torch', error))
+  // The orb trails its caster: the client that moved the caster moves the orb, unless it is locked in place.
+  // preMoveToken runs only where the move began, so another window signed in as the same user leaves it alone.
+  const startedHere = new Set<string>()
+  Hooks.on('preMoveToken', (_token: any, movement: any) => {
+    if (movement?.id) startedHere.add(movement.id)
   })
+  Hooks.on('moveToken', (token: any, movement: any) => {
+    if (!startedHere.has(movement?.id)) return
+    if (movement.pending?.waypoints?.length === 0) startedHere.delete(movement.id)
+    // Walls and the grid come from the canvas, so the caster's scene must be the one on view.
+    if (orbInfo(token) || token.parent !== canvas.scene || !game.settings.get('crawlspace', 'torchOrbFollows')) return
+    if (!movement?.origin || !movement?.passed?.waypoints?.length) return
+    for (const orb of token.parent.tokens.filter((orb: any) => orbInfo(orb)?.token === token.id && !orbInfo(orb)?.locked))
+      trailCaster(orb, token, movement).catch((error: any) => console.error('CrawlSpace | Torch', error))
+  })
+
+  // Right-clicking an orb locks it in place (or frees it) instead of opening the token HUD.
+  const Token: any = CONFIG.Token.objectClass
+  const canHUD = Token.prototype._canHUD
+  const onClickRight = Token.prototype._onClickRight
+  // Foundry lets only an actor's owners right-click a token; an orb has no actor, so its caster's owners may.
+  Token.prototype._canHUD = function (this: any, user: any, event: any) {
+    const info = orbInfo(this.document)
+    if (!info) return canHUD.call(this, user, event)
+    if (!this.layer.active || this.layer._draggedToken) return false
+    return user.isGM || !!(fromUuidSync(info.actor) as any)?.testUserPermission(user, 'OWNER')
+  }
+  Token.prototype._onClickRight = function (this: any, event: any) {
+    if (!orbInfo(this.document)) return onClickRight.call(this, event)
+    event.stopPropagation()
+    toggleLock(this.document)
+  }
+  Hooks.on('refreshToken', drawLock)
 
   Hooks.on('refreshToken', onRefresh)
   for (const hook of ['canvasReady', 'createToken', 'deleteToken', 'createActiveEffect', 'updateActiveEffect', 'deleteActiveEffect']) Hooks.on(hook, () => drawLines())

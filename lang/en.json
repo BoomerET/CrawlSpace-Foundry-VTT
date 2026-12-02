@@ -538,9 +538,11 @@
         "NoToken": "{name} has no token on this scene.",
         "NoLight": "{name} has no Torch light active. Cast the spell first.",
         "NotYourOrb": "Only the caster can move or remove this light orb.",
+        "Locked": "Light orb locked in place. Right-click it again to let it follow.",
+        "Unlocked": "Light orb follows its caster again.",
         "FollowSetting": {
           "Name": "Torch orb follows its caster",
-          "Hint": "When you move a token that has a Torch light orb, the orb moves the same way with it."
+          "Hint": "When you move a token that has a Torch light orb and the orb would end up out of reach (20 ft, or the spell's range if longer), it trails behind along your path. Right-click an orb to lock it in place."
         }
       }
     },

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { MAX_ALLIES, cellKey, findLandings, isPuddleJumper, teleportDelay, teleportReach } from '../src/rules/puddle-jumper.ts'
-import { followPosition, isTorch, orbInRange } from '../src/rules/torch.ts'
+import { isTorch, orbInRange, orbReach, trailPosition } from '../src/rules/torch.ts'
 
 /** A square grid of 1×1 tokens with blocked cells and walls between cells. */
 function grid({ width = 10, height = 10, blocked = [], walls = [] } = {}) {
@@ -54,12 +54,53 @@ test('No room: an occupied spot, or too few free cells for the allies', () => {
   assert.equal(findLandings({ i: 1, j: 1 }, 'caster', ['a'], grid({ walls })), null)
 })
 
-test('Torch: the orb stays within its Rank range, never less than one grid space', () => {
+test('Torch: the orb may be 20 ft away at any Rank, or further when its range says so', () => {
   assert.ok(isTorch('torch'))
-  assert.ok(orbInRange(5, 0, 5))
-  assert.ok(!orbInRange(10, 0, 5))
-  assert.ok(orbInRange(20, 20, 5))
-  assert.ok(!orbInRange(25, 20, 5))
-  assert.ok(orbInRange(100, 100, 5))
-  assert.deepEqual(followPosition({ x: 150, y: 100 }, { x: 100, y: 100 }, { x: 300, y: 50 }), { x: 350, y: 50 })
+  assert.equal(orbReach(0), 20)
+  assert.equal(orbReach(60), 60)
+  assert.ok(orbInRange(20, 0))
+  assert.ok(!orbInRange(25, 0))
+  assert.ok(orbInRange(100, 100))
+})
+
+// 1 px = 1 ft, straight-line distance, no walls unless given.
+const euclid = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+const open = { reach: 20, distance: euclid, blocked: () => false, step: 1 }
+
+test('Torch: the orb stays put while its caster ends within reach of it', () => {
+  // Orb 5 ft left of the caster, who moves 10 ft up: 11 ft apart, so it stays.
+  assert.equal(trailPosition({ x: -5, y: 0 }, [{ x: 0, y: 0 }, { x: 0, y: -10 }], open), null)
+})
+
+test('Torch: out of reach, the orb trails along the caster path to just inside reach', () => {
+  // Caster walks 40 ft right then 30 ft down; the orb started 5 ft left of them.
+  const trail = trailPosition({ x: -5, y: 0 }, [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }], open)
+  // 20 ft back up their path, not shifted in parallel beside them.
+  assert.deepEqual(trail.point, { x: 40, y: 10 })
+  assert.deepEqual(trail.via, [{ x: 0, y: 0 }, { x: 40, y: 0 }])
+})
+
+test('Torch: the orb never ends with a wall between it and its caster', () => {
+  // A wall along y = 15 from x = 30 to 50 hides the path above it from the caster's end at (40, 30).
+  const blocked = (a, b) => (a.y - 15) * (b.y - 15) < 0 && Math.min(a.x, b.x) <= 50 && Math.max(a.x, b.x) >= 30
+  const trail = trailPosition({ x: -5, y: 0 }, [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 30 }], { ...open, blocked })
+  assert.deepEqual(trail.point, { x: 40, y: 15 })
+  assert.deepEqual(trail.via, [{ x: 0, y: 0 }, { x: 40, y: 0 }])
+})
+
+test('Torch: a trailing orb joins the caster path where it is nearest, not back at their start', () => {
+  // The orb sat ahead of the caster's start, near the middle of their 100 ft walk right.
+  const trail = trailPosition({ x: 40, y: -10 }, [{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 100, y: 0 }], open)
+  assert.deepEqual(trail.point, { x: 80, y: 0 })
+  // Straight down onto the nearest point of their path, then along it: never back to (0, 0).
+  assert.deepEqual(trail.via, [{ x: 40, y: 0 }, { x: 50, y: 0 }])
+})
+
+test('Torch: a wall coming between the orb and its caster sends it trailing, even within reach', () => {
+  // The caster rounds the end of a wall along x = 5 (y below 10); the orb, 15 ft from where they stop, is behind it.
+  const blocked = (a, b) => (a.x - 5) * (b.x - 5) < 0 && a.y + ((5 - a.x) / (b.x - a.x)) * (b.y - a.y) < 10
+  const trail = trailPosition({ x: 0, y: 12 }, [{ x: 0, y: 12 }, { x: 10, y: 12 }, { x: 10, y: 0 }], { ...open, blocked })
+  // Back along their path to the last point the caster still sees round the wall's end.
+  assert.deepEqual(trail.point, { x: 4, y: 12 })
+  assert.equal(trailPosition({ x: 0, y: 12 }, [{ x: 0, y: 12 }, { x: 10, y: 12 }, { x: 10, y: 0 }], open), null)
 })
