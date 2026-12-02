@@ -6,7 +6,7 @@
  * beyond it, redrawn live while either is dragged. With the "orb follows" setting on, moving the caster moves the
  * orb along with them.
  */
-import { orbInRange, followPosition } from '../rules/torch'
+import { isTorch, orbInRange, followPosition } from '../rules/torch'
 import { actorOrb, orbTokensOf, ORB_LIGHT } from './light'
 import { casterTokenOn } from './puddle-jumper'
 import { giveCondition, useConditions } from '../effects/use-conditions'
@@ -65,6 +65,32 @@ export async function placeOrb(actor: any, speakerToken = '') {
 
 const givesLight = (effect: any) => (effect.system?.changes ?? []).some((change: any) => change.key === 'lightOrb')
 
+/** The first Rank its band names ("Ranks 1–4"), or 0. */
+const bandStart = (effect: any) => Number(effect.flags?.crawlspace?.useRanks?.min ?? String(effect.description ?? '').match(/Ranks?\s*(\d+)/)?.[1]) || 0
+
+/**
+ * The spell's Light conditions at its Rank. A Torch below its first band (Rank 0: learned, not yet ranked up)
+ * still makes the orb, so it takes the first band's light.
+ */
+function lightConditions(spell: any) {
+  const atRank = useConditions(spell).filter(givesLight)
+  if (atRank.length) return atRank
+  const all = spell.effects.filter((effect: any) => !effect.transfer && givesLight(effect))
+  const first = Math.min(...all.map(bandStart))
+  return all.filter((effect: any) => bandStart(effect) === first)
+}
+
+/** Give the caster the spell's Light condition, replacing the last cast's. */
+async function giveLight(spell: any) {
+  const actor = spell.actor
+  const conditions = lightConditions(spell)
+  if (!conditions.length || !actor?.isOwner) return
+  const names = new Set(spell.effects.filter(givesLight).map((effect: any) => effect.name))
+  const old = actor.effects.filter((effect: any) => names.has(effect.name) && givesLight(effect))
+  if (old.length) await actor.deleteEmbeddedDocuments('ActiveEffect', old.map((effect: any) => effect.id))
+  for (const effect of conditions) await giveCondition(effect, actor)
+}
+
 /**
  * After the cast: the caster gets the Light condition for the spell's Rank (Torch is "you create an orb", so it
  * goes on the caster rather than waiting on the card's apply button; a recast replaces the last one), the card is
@@ -72,15 +98,18 @@ const givesLight = (effect: any) => (effect.system?.changes ?? []).some((change:
  */
 export async function castTorch(spell: any, message: any) {
   const actor = spell.actor
-  const conditions = useConditions(spell).filter(givesLight)
-  if (conditions.length && actor.isOwner) {
-    const names = new Set(spell.effects.filter(givesLight).map((effect: any) => effect.name))
-    const old = actor.effects.filter((effect: any) => names.has(effect.name) && givesLight(effect))
-    if (old.length) await actor.deleteEmbeddedDocuments('ActiveEffect', old.map((effect: any) => effect.id))
-    for (const effect of conditions) await giveCondition(effect, actor)
-  }
+  await giveLight(spell)
   if (message?.documentName === 'ChatMessage' && message.isOwner) await message.update({ 'flags.crawlspace.torch': { actor: actor.uuid } })
   await placeOrb(actor, message?.speaker?.token ?? '')
+}
+
+/** The card's Place button: the light comes back first if it has ended or never landed. */
+async function placeAgain(actor: any, speakerToken: string) {
+  if (!actorOrb(actor)) {
+    const spell = actor.items.find((item: any) => item.type === 'spell' && isTorch(item.name))
+    if (spell) await giveLight(spell)
+  }
+  await placeOrb(actor, speakerToken)
 }
 
 /* -------------------------------------------- */
@@ -156,7 +185,7 @@ export function registerTorch() {
       event.stopPropagation()
       const actor: any = await fromUuid(actorUuid)
       if (!actor?.isOwner) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NotYours'))
-      placeOrb(actor, message.speaker?.token ?? '').catch((error: any) => {
+      placeAgain(actor, message.speaker?.token ?? '').catch((error: any) => {
         console.error('CrawlSpace | Torch', error)
         ui.notifications.error(error.message)
       })
