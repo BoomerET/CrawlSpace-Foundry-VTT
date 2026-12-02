@@ -81,6 +81,7 @@ import { registerHomebrewSetting } from './settings/homebrew'
 import { registerSettingsLayout } from './settings/layout'
 import { registerHandRules } from './rules/hands-upkeep'
 import { registerScrollPicker } from './actors/scrolls'
+import { registerChatPopout } from './chat/popout'
 import { registerFlavorTooltip } from './canvas/flavor-tooltip'
 import { registerMinimap } from './canvas/minimap'
 import { readImportFile } from './import/account-import'
@@ -303,6 +304,7 @@ Hooks.once('init', () => {
   registerHotlistUpkeep()
   registerHandRules()
   registerScrollPicker()
+  registerChatPopout()
   registerFlavorTooltip()
   registerMinimap()
   registerJournals()
