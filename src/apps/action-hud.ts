@@ -271,6 +271,12 @@ export function hudActor() {
   return selected.filter((actor: any) => actor !== character).at(-1) ?? character ?? selected.at(-1) ?? null
 }
 
+/** The HUD's picture: the selected token's own image, else the actor's prototype token image, else its portrait. */
+function hudTokenImage(actor: any): string {
+  const token = (canvas?.tokens?.controlled ?? []).find((token: any) => token.actor === actor)
+  return token?.document?.texture?.src || actor.prototypeToken?.texture?.src || actor.img
+}
+
 // ---- Mob, minion, pet and mount attacks (shared with the mob sheet) ----
 
 /** A mob attack as a roll: d20 + (to hit − 10) against a target's Evade (mobRules.ts mobAttackModifier). */
@@ -401,7 +407,7 @@ export class ActionHud extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!crawler && this.panel === 'interrupt') this.panel = ''
     const context: any = {
       name: actor.name,
-      img: actor.img,
+      img: hudTokenImage(actor),
       crawler,
       hotbar: crawler ? hotbarContext(actor) : null,
       panels: PANELS.filter((panel) => crawler || panel.id !== 'interrupt').map((panel) => ({ ...panel, label: t(panel.label), active: panel.id === this.panel })),
@@ -613,7 +619,7 @@ export function registerActionHud() {
     scope: 'client',
     config: true,
     type: Boolean,
-    default: false,
+    default: true,
     onChange: () => refreshHud(),
   })
   game.settings.register('crawlspace', 'actionHudPosition', { scope: 'client', config: false, type: Object, default: {} })
