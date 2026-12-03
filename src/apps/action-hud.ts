@@ -300,8 +300,9 @@ function mobCombatant(actor: any) {
 }
 
 /**
- * Use a mob attack. A mob or boss in combat declares it, as the combat tracker's Declare mob attack does (shift with
- * crawlers targeted declares straight away); NPCs, pets, mounts and minions (and mobs outside combat) roll it.
+ * Use a mob attack. A mob or boss in combat declares it against the targeted crawlers, as the combat tracker's Declare
+ * mob attack does, opening that dialog only when no crawler in the fight is targeted; NPCs, pets, mounts and minions
+ * (and mobs outside combat) roll it.
  */
 export async function useMobAttack(actor: any, attack: any, options: { fast?: boolean } = {}) {
   const combatant = actor.type === 'mob' && game.user.isGM ? mobCombatant(actor) : null
@@ -309,7 +310,7 @@ export async function useMobAttack(actor: any, attack: any, options: { fast?: bo
     const combat = combatant.combat
     const targeted = new Set([...game.user.targets].map((token: any) => token.id))
     const targets = combat.combatants.filter((c: any) => combatantSide(c) === 'crawler' && !c.defeated && targeted.has(c.tokenId)).map((c: any) => c.id)
-    if (options.fast && targets.length) return combat.declareAttack(combatant.id, attack.id, targets)
+    if (targets.length) return combat.declareAttack(combatant.id, attack.id, targets)
     return promptDeclaration(combat, combatant.id, attack.id)
   }
   return rollAttack(actor, mobAttackSource(actor, attack), { fast: options.fast })
