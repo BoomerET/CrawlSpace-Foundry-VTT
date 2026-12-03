@@ -30,6 +30,7 @@ import { CraftingApp } from '../apps/crafting'
 import { chooseSampleVehicle, ramWith } from '../actors/vehicles'
 import { moveInOrder } from '../rules/row-order'
 import { effectMultiplier } from '../rules/damage-effects'
+import { stripRankUpgradeText } from '../rules/rank-upgrade-text'
 import { applyBackground, applyBuildItem, openBuildPacks, pickBackground } from '../apps/build-drop'
 import { BuildPicker } from '../apps/build-picker'
 import { chooseForm, endForm, forgetForm, formsContext, learnFromTargets, pickForLibrary } from '../actors/forms'
@@ -274,7 +275,8 @@ class CrawlActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       upgrades: ['rank5', 'rank10', 'rank15']
         .filter((key) => item.system.upgrades?.[key])
         .map((key) => ({ label: game.i18n.localize(`CRAWLSPACE.Item.Upgrade${key.slice(4)}`), text: item.system.upgrades[key] })),
-      details: await this.enrich(item.system.description ?? ''),
+      // Without the description's written Rank upgrades: the row lists them above.
+      details: await this.enrich(stripRankUpgradeText(item.system.description)),
     }
   }
 
