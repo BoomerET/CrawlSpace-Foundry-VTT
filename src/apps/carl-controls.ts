@@ -43,7 +43,9 @@ export function registerCarlControls() {
   })
   // The divider between Journal and the CarlRPG group.
   Hooks.on('renderSceneControls', (_app: any, html: HTMLElement) => {
-    const item = html.querySelector(`[data-control="${CARL_CONTROL}"]`)?.closest('li')
+    const carl = html.querySelector(`[data-control="${CARL_CONTROL}"]`)?.closest('li')
+    // The messenger's toggle button (apps/messenger.ts) sits right above the group, under the divider.
+    const item = carl?.previousElementSibling?.classList.contains('crawl-messenger-toggle') ? carl.previousElementSibling : carl
     if (!item || item.previousElementSibling?.classList.contains('crawlspace-separator')) return
     html.querySelectorAll('.crawlspace-separator').forEach((element) => element.remove())
     const separator = document.createElement('li')

@@ -82,6 +82,7 @@ import { registerSettingsLayout } from './settings/layout'
 import { registerHandRules } from './rules/hands-upkeep'
 import { registerScrollPicker } from './actors/scrolls'
 import { registerChatPopout } from './chat/popout'
+import { registerMessenger } from './apps/messenger'
 import { registerFlavorTooltip } from './canvas/flavor-tooltip'
 import { registerMinimap } from './canvas/minimap'
 import { readImportFile } from './import/account-import'
@@ -305,6 +306,7 @@ Hooks.once('init', () => {
   registerHandRules()
   registerScrollPicker()
   registerChatPopout()
+  registerMessenger()
   registerFlavorTooltip()
   registerMinimap()
   registerJournals()

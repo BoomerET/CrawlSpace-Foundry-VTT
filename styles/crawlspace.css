@@ -4952,3 +4952,72 @@
 .crawlspace.action-hud .hud-action button { flex: 1; display: flex; align-items: center; gap: 6px; height: auto; min-height: 30px; padding: 1px 6px; text-align: left; justify-content: flex-start; }
 .crawlspace.action-hud .hud-formula { opacity: 0.8; }
 .crawlspace.action-hud .hud-empty { margin: 4px; opacity: 0.8; font-size: 12px; }
+
+/* ---- Messenger (apps/messenger.ts) ---- */
+.application.crawl-messenger .window-content { padding: 0; overflow: hidden; }
+.crawl-messenger .messenger-body { display: grid; grid-template-columns: 190px 1fr; height: 100%; min-height: 0; }
+.crawl-messenger .messenger-threads { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--crawl-border, #555); background: rgb(0 0 0 / 18%); }
+.crawl-messenger .messenger-new { margin: 6px; width: auto; }
+.crawl-messenger .messenger-threads ol { list-style: none; margin: 0; padding: 0 0 6px; overflow-y: auto; flex: 1 1 auto; }
+.crawl-messenger .messenger-thread { display: flex; align-items: center; gap: 6px; padding: 5px 8px; cursor: pointer; border-left: 3px solid transparent; }
+.crawl-messenger .messenger-thread:hover { background: rgb(255 255 255 / 6%); }
+.crawl-messenger .messenger-thread.active { background: rgb(255 255 255 / 10%); border-left-color: var(--crawl-accent, #d4472c); }
+.crawl-messenger .messenger-thread img, .crawl-messenger .messenger-thread .group-icon { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--crawl-border, #555); object-fit: cover; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+.crawl-messenger .thread-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.crawl-messenger .thread-title, .crawl-messenger .thread-snippet { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crawl-messenger .thread-snippet { font-size: 11px; opacity: 0.65; }
+.crawl-messenger .messenger-thread.unread .thread-title { font-weight: 700; }
+.crawl-messenger .messenger-thread.unread .thread-snippet { opacity: 0.9; }
+.crawl-messenger .messenger-thread.watching { opacity: 0.75; }
+.crawl-messenger .watching-icon { font-size: 10px; opacity: 0.6; }
+.crawl-messenger .unread-count, #crawl-messenger-alert .count, .crawl-messenger-toggle .count { min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: var(--crawl-accent, #d4472c); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.crawl-messenger .messenger-chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.crawl-messenger .messenger-header { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--crawl-border, #555); }
+.crawl-messenger .header-title { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.crawl-messenger .header-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crawl-messenger .header-members { display: flex; gap: 2px; flex-wrap: wrap; }
+.crawl-messenger .header-members img { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--crawl-border, #555); object-fit: cover; opacity: 0.6; }
+.crawl-messenger .header-members img.online { opacity: 1; border-color: var(--crawl-good, #2f8f4e); }
+.crawl-messenger button.icon { flex: 0 0 auto; width: 28px; height: 28px; min-height: 0; padding: 0; }
+.crawl-messenger .messenger-log { list-style: none; margin: 0; padding: 8px 10px; overflow-y: auto; flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; }
+.crawl-messenger .messenger-event { align-self: center; margin: 6px 0; font-size: 11px; font-style: italic; opacity: 0.65; text-align: center; }
+.crawl-messenger .messenger-post { display: flex; align-items: flex-start; gap: 6px; padding-left: 34px; max-width: 85%; }
+.crawl-messenger .messenger-post.first { margin-top: 6px; }
+.crawl-messenger .messenger-post.first:not(.mine) { padding-left: 0; }
+.crawl-messenger .messenger-post > img { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--crawl-border, #555); object-fit: cover; }
+.crawl-messenger .messenger-post.mine { align-self: flex-end; padding-left: 0; }
+.crawl-messenger .post-content { display: flex; flex-direction: column; min-width: 0; }
+.crawl-messenger .messenger-post.mine .post-content { align-items: flex-end; }
+.crawl-messenger .post-header { display: flex; gap: 6px; align-items: baseline; font-size: 11px; margin-bottom: 1px; }
+.crawl-messenger .post-header time { opacity: 0.55; }
+.crawl-messenger .bubble { padding: 5px 10px; border-radius: 14px; background: rgb(255 255 255 / 10%); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.crawl-messenger .messenger-post.mine .bubble { background: var(--crawl-accent, #d4472c); color: #0b1424; }
+.crawl-messenger .messenger-empty { margin: auto; text-align: center; }
+.crawl-messenger .messenger-input { display: flex; align-items: flex-end; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--crawl-border, #555); }
+.crawl-messenger .messenger-input textarea { flex: 1 1 auto; resize: none; min-height: 2.6em; max-height: 8em; }
+.crawl-messenger .messenger-watching { padding: 8px 10px; border-top: 1px solid var(--crawl-border, #555); margin: 0; }
+.crawl-messenger-pick .messenger-pick-list { display: flex; flex-direction: column; gap: 2px; max-height: 300px; overflow-y: auto; margin-bottom: 6px; }
+.crawl-messenger-pick .messenger-pick { display: flex; align-items: center; gap: 8px; padding: 2px 4px; cursor: pointer; }
+.crawl-messenger-pick .messenger-pick input { flex: 0 0 auto; width: 16px; margin: 0; }
+.crawl-messenger-pick .messenger-pick img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; border: 1px solid var(--crawl-border, #555); }
+.crawl-messenger-pick .messenger-pick span { flex: 1 1 auto; }
+.crawl-messenger-pick .messenger-pick em { font-size: 11px; opacity: 0.7; }
+.crawl-messenger-pick .messenger-pick .fa-circle { font-size: 8px; }
+.crawl-messenger-pick .messenger-pick .online { color: var(--crawl-good, #2f8f4e); }
+.crawl-messenger-pick .messenger-pick .offline { opacity: 0.35; }
+
+/* The preview and the blinking icon, at the canvas's top right edge (right is set in code). */
+#crawl-messenger-preview { position: fixed; top: 12px; z-index: 100; display: flex; align-items: flex-start; gap: 8px; width: 300px; padding: 8px; box-sizing: border-box; border-radius: 8px; background: var(--color-cool-5, #1b1d2b); color: var(--color-light-1, #eee); border: 1px solid var(--crawl-accent, #d4472c); box-shadow: 0 4px 14px rgb(0 0 0 / 55%); animation: crawl-messenger-in 0.2s ease-out; }
+#crawl-messenger-preview > img { flex: 0 0 34px; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1px solid var(--color-border, #555); }
+#crawl-messenger-preview .preview-body { flex: 1 1 auto; min-width: 0; cursor: pointer; }
+#crawl-messenger-preview header { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#crawl-messenger-preview header span { opacity: 0.7; }
+#crawl-messenger-preview p { margin: 2px 0 0; font-size: 13px; line-height: 1.3; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+#crawl-messenger-preview button { flex: 0 0 auto; width: 22px; height: 22px; min-height: 0; padding: 0; font-size: 11px; line-height: 1; }
+#crawl-messenger-alert { position: fixed; top: 12px; z-index: 100; width: 46px; height: 46px; min-height: 0; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-cool-5, #1b1d2b); color: #fff; border: 2px solid var(--crawl-accent, #d4472c); box-shadow: 0 2px 10px rgb(0 0 0 / 55%); font-size: 24px; cursor: pointer; animation: crawl-messenger-blink 1.1s ease-in-out infinite; }
+#crawl-messenger-alert .count { position: absolute; top: -5px; right: -5px; }
+#crawl-messenger-alert:hover { animation: none; }
+@keyframes crawl-messenger-blink { 0%, 100% { opacity: 1; box-shadow: 0 0 12px var(--crawl-accent, #d4472c); } 50% { opacity: 0.3; box-shadow: none; } }
+@keyframes crawl-messenger-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+#scene-controls .crawl-messenger-toggle button { position: relative; }
+#scene-controls .crawl-messenger-toggle .count { position: absolute; top: -4px; right: -4px; min-width: 15px; height: 15px; line-height: 15px; font-size: 9px; padding: 0 3px; font-family: var(--font-body, sans-serif); font-weight: 700; }
