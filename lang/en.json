@@ -1091,6 +1091,15 @@
       "Meditated": "Recovered {mana} mana from Meditation.",
       "MeditatedRecently": "{name} has already meditated this hour.",
       "MeditateInCombat": "{name} can't meditate during combat.",
+      "MeditateSkipTitle": "Meditation",
+      "MeditateSkip": "{names} meditated. Skip the clock on 10 minutes for it? Their Meditation counts either way.",
+      "MeditateSkipYes": "Skip 10 minutes",
+      "MeditateSkipNo": "Don't skip",
+      "CalmTitle": "Calm hours",
+      "CalmPrompt": "Calm time has passed outside combat. Tick who rested and gets Hourly Recovery for it; anyone left unticked loses those hours.",
+      "CalmHours": "{hours} h due",
+      "CalmAllow": "Recover",
+      "CalmDeny": "No recovery",
       "Untrained": "Learn an untrained skill",
       "UntrainedHint": "Choose one marked Rank 0 skill to learn at Rank 1. All other untrained skills are removed, as in CrawlSpace.",
       "Learned": "Learned {name} at Rank 1; other untrained skills removed.",
@@ -1169,11 +1178,11 @@
       },
       "ManaRecoveryHouseRule": {
         "Name": "House rule: Mana Recovery",
-        "Hint": "Hourly Recovery gives each Calm Hour 20% of max mana (minimum 5), leaving out hours used for Meditation. At Clean Up, a crawler who cast no spell that round and is not Dying regains half the floor number in mana (rounded up). Party Upkeep gains Meditate: an INT check against 10 + Floor, once per hour, for 20%, 10%, 5% or no mana. Short and Long Rests are unchanged."
+        "Hint": "Hourly Recovery gives each Calm Hour 20% of max mana (minimum 5). At Clean Up, a crawler who cast no spell that round and is not Dying regains half the floor number in mana (rounded up). Party Upkeep gains Meditate: an INT check against 10 + Floor, once per hour, for 20%, 10%, 5% or no mana. Meditating doesn't move the clock (the GM is asked whether to skip its 10 minutes), but it is that hour's mana: the Hourly Recovery for the hour it falls in, or that starts less than an hour after it, gives health and no mana for it. Short and Long Rests are unchanged. The Mana Recovery house rule is by Taldak (Discord: Taldak1337); first coded by Rob (Discord: bobbo_w)."
       },
-      "MeditationAdvancesClock": {
-        "Name": "House rule: Meditation advances the clock",
-        "Hint": "With the Mana Recovery house rule, Meditate moves the world clock on 10 minutes, once for the crawlers who meditate together. A player's Meditate asks the GM's client to move it, so a GM must be logged in. Off: the clock stays put, and the GM moves it if they want to."
+      "CalmHourRecovery": {
+        "Name": "Calm hours recover on the clock",
+        "Hint": "Each whole hour the clock passes with a crawler out of combat, the GM is asked whether the party rested through it; ticked crawlers get an Hourly Recovery without skipping time. Calm time starts counting when combat ends or a rest finishes. Off: Hourly Recovery only happens when someone runs it from Party Upkeep or the Time window."
       },
       "CraftApproval": {
         "Name": "Crafting approval",

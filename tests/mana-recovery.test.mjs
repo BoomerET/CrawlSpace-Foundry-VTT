@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { calmHourMana, calmHours, canMeditate, combatRecoveryMana, meditationMana, meditationTier, recentMeditations } from '../src/rules/mana-recovery.ts'
+import { calmHourMana, calmHoursDue, canMeditate, clockCalmHours, combatRecoveryMana, pressedCalmHours, meditationMana, meditationTier, recentMeditations } from '../src/rules/mana-recovery.ts'
 import { recoverCrawler } from '../src/rules/upkeep.ts'
 import { floorCheckDc } from '../src/rules/floor-checks.ts'
 
@@ -47,20 +47,57 @@ test('Meditation once per hour', () => {
   assert.deepEqual(recentMeditations([0, 50000, 90000], 100000), [50000, 90000])
 })
 
-test('Hours used for Meditation are not Calm Hours', () => {
-  assert.equal(calmHours(3, [10000], 10800), 2)
-  assert.equal(calmHours(1, [3000], 10800), 1)
-  assert.equal(calmHours(1, [10000], 10800), 0)
-  assert.equal(calmHours(3, [], 10800), 3)
-  // Meditate, then Hourly Recovery: the clock moves from 7200 to 10800 after the Meditation at 7200.
-  assert.equal(calmHours(1, [7200], 10800), 0)
-  // Hourly Recovery that skips time: the Meditation is at the same moment.
-  assert.equal(calmHours(1, [10800], 10800), 0)
-  assert.equal(calmHours(2, [7200, 10800], 10800), 0)
-  // Meditation moved the clock from 6600 to 7200, then Hourly Recovery ran from 7200 to 10800.
-  assert.equal(calmHours(1, [6600], 10800), 0)
-  // A Meditation that ended well before this recovery began is not counted in it.
-  assert.equal(calmHours(1, [6000], 10800), 1)
+// Times count up in seconds; the floor clock counts down, so "4h 37m left" is 37m before "4h 00m left".
+const M = 60
+const H = 3600
+
+test('Pressed Hourly Recovery: a Meditation in it or less than an hour before it takes one hour', () => {
+  const meditated = 10 * H
+  // Meditate, GM doesn't skip, rest 13 minutes later for an hour: no mana that hour.
+  assert.equal(pressedCalmHours(1, [meditated], meditated + 13 * M + H), 0)
+  // Meditate, GM skips 10 minutes, rest 43 minutes after the Meditation began: still that hour's mana.
+  assert.equal(pressedCalmHours(1, [meditated], meditated + 43 * M + H), 0)
+  // Rest 2h 23m later: a full Calm Hour.
+  assert.equal(pressedCalmHours(1, [meditated], meditated + 143 * M + H), 1)
+  // Exactly an hour later: a full Calm Hour.
+  assert.equal(pressedCalmHours(1, [meditated], meditated + H + H), 1)
+  // Only one hour of a longer rest.
+  assert.equal(pressedCalmHours(2, [meditated], meditated + 13 * M + 2 * H), 1)
+  // Meditate during an hour that already passed on the clock, then recover it without moving the clock.
+  assert.equal(pressedCalmHours(1, [meditated], meditated + 30 * M), 0)
+  // Rest, then Meditate 30 minutes later: that rest already paid out; the Meditation takes the next one if soon.
+  assert.equal(pressedCalmHours(1, [meditated], meditated - 30 * M), 1)
+  assert.equal(pressedCalmHours(1, [meditated], meditated + 20 * M + H), 0)
+  // Counted once: a second recovery straight after doesn't count it again.
+  assert.equal(pressedCalmHours(1, [meditated], meditated + 13 * M + 2 * H, meditated + 13 * M + H), 1)
+  assert.equal(pressedCalmHours(3, [], 10800), 3)
+})
+
+test('Calm hours on the clock: whole hours since calm time began', () => {
+  assert.equal(calmHoursDue(1000, 1000 + H - 1), 0)
+  assert.equal(calmHoursDue(1000, 1000 + H), 1)
+  assert.equal(calmHoursDue(1000, 1000 + 2.5 * H), 2)
+  assert.equal(calmHoursDue(1000, 500), 0)
+})
+
+test('Calm hours on the clock: a Meditation in them takes one hour, and denied hours go to it first', () => {
+  const since = 10 * H
+  // Combat ends, Meditate 5 minutes later, an hour passes: health, no mana.
+  assert.equal(clockCalmHours(1, 1, [since + 5 * M], since), 0)
+  // Meditation 40 minutes into the hour: the same.
+  assert.equal(clockCalmHours(1, 1, [since + 40 * M], since), 0)
+  // Two hours due, one Meditation: one Calm Hour.
+  assert.equal(clockCalmHours(2, 2, [since + 70 * M], since), 1)
+  // Two due, GM allows one, one Meditation: the denied hour is the Meditation's, so the allowed one is calm.
+  assert.equal(clockCalmHours(2, 1, [since + 70 * M], since), 1)
+  // A Meditation before calm time began (before the combat) doesn't count.
+  assert.equal(clockCalmHours(1, 1, [since - 20 * M], since), 1)
+  // Already counted by an earlier recovery that ended after it.
+  assert.equal(clockCalmHours(1, 1, [since + 5 * M], since, since + H), 1)
+  // A Meditation the moment the last calm hour ended (clock stopped) belongs to the next hour.
+  assert.equal(clockCalmHours(1, 1, [since], since, since), 0)
+  assert.equal(clockCalmHours(1, 1, [since + H], since), 1)
+  assert.equal(clockCalmHours(3, 3, [], since), 3)
 })
 
 test('Hourly recovery: standard 5 per hour, house rule Calm Hours', () => {

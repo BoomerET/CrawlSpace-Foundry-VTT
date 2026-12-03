@@ -6,6 +6,7 @@ import { floorCheckDc } from '../rules/floor-checks'
 import { rankCap } from '../effects/rank-cap'
 import { rollD20, naturalD20, penaltyModifiers } from '../dice/rolls'
 import { advanceTime } from '../time'
+import { holdCalm, restartCalm } from '../actors/calm'
 
 const t = (key: string, data?: any) => data ? game.i18n.format(`CRAWLSPACE.Grinding.${key}`, data) : game.i18n.localize(`CRAWLSPACE.Grinding.${key}`)
 const esc = (value: unknown) => foundry.utils.escapeHTML(String(value))
@@ -85,7 +86,9 @@ export async function openGrinding(actors: any[], hours = 1, policy: { advance?:
     entry.state = state
   }
   for (const entry of prepared) if (entry.base !== JSON.stringify({ grinding: entry.actor.getFlag('crawlspace', 'grinding'), level: entry.actor.system.details.level, items: entry.actor.items.map((item: any) => [item.id, item.system.rank?.value]) })) throw new Error(t('Changed'))
-  if (policy.advance !== false) await advanceTime(hours * 3600)
+  // Grinding isn't calm time: the clock starts counting it again for the grinders afterwards (apps/calm-hours.ts).
+  if (policy.advance !== false) await holdCalm(() => advanceTime(hours * 3600))
+  await restartCalm(prepared.map((entry) => entry.actor))
   for (const entry of prepared) {
     if (entry.updates.length) await entry.actor.updateEmbeddedDocuments('Item', entry.updates)
     await entry.actor.update({ 'flags.crawlspace.grinding': entry.state, 'system.details.level': entry.level })

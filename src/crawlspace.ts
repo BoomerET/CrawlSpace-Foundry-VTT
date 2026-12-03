@@ -79,6 +79,7 @@ import { attackWithRow, findAttackRow } from './actors/attacks'
 import { registerHotlistUpkeep } from './rules/hotlist-upkeep'
 import { registerHomebrewSetting } from './settings/homebrew'
 import { registerManaRecoverySetting } from './settings/mana'
+import { registerCalmHours } from './apps/calm-hours'
 import { registerSettingsLayout } from './settings/layout'
 import { registerHandRules } from './rules/hands-upkeep'
 import { registerScrollPicker } from './actors/scrolls'
@@ -144,6 +145,7 @@ Hooks.once('init', () => {
   console.log('CrawlSpace | Initializing')
   registerHomebrewSetting()
   registerManaRecoverySetting()
+  registerCalmHours()
   registerPersonalSpaceSetting()
   registerItemValueSettings()
   registerGearSetSetting()

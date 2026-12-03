@@ -31,15 +31,30 @@ export const MEDITATION_SECONDS = 600
 export const canMeditate = (meditations: number[], now: number) => !meditations.some((time) => now - time < 3600)
 
 /**
- * Calm Hours in an hourly recovery that ended at `now`: the hours spent, less one for each Meditation not yet counted
- * whose 10 minutes overlap them. Meditation times are when it began, so one that moved the clock on (ending where the
- * recovery starts), one that didn't (beginning there) and one at `now` in a recovery that skips time all count.
+ * Calm Hours in an Hourly Recovery someone pressed, ending at `end`: the hours spent, less one for each Meditation in
+ * them or less than an hour before they began. A Meditation is that hour's mana, however soon after it the recovery
+ * is pressed and whether or not the GM skipped its 10 minutes. Meditations before `countedThrough` were already
+ * counted by an earlier recovery. Each recovery covers its time up to, not including, its end: a Meditation at that
+ * very moment comes after it.
  */
-export function calmHours(hours: number, meditations: number[], now: number) {
-  const start = now - hours * 3600
-  const used = meditations.filter((time) => time + MEDITATION_SECONDS >= start && time <= now).length
+export function pressedCalmHours(hours: number, meditations: number[], end: number, countedThrough = -Infinity) {
+  const start = end - hours * 3600
+  const used = meditations.filter((time) => time >= countedThrough && time > start - 3600 && time < end).length
   return Math.max(0, hours - used)
 }
+
+/**
+ * Calm Hours in calm hours the clock ran through (apps/calm-hours.ts): `due` whole hours from `start`, of which the
+ * GM allowed `allowed`. Each Meditation in them takes an hour's mana; the GM's denied hours go to those first.
+ */
+export function clockCalmHours(due: number, allowed: number, meditations: number[], start: number, countedThrough = -Infinity) {
+  const end = start + due * 3600
+  const used = meditations.filter((time) => time >= countedThrough && time >= start && time < end).length
+  return Math.max(0, Math.min(allowed, due - used))
+}
+
+/** Whole calm hours since `since`, the last time the clock started counting calm time for a crawler. */
+export const calmHoursDue = (since: number, now: number) => (now > since ? Math.floor((now - since) / 3600) : 0)
 
 /** Meditation times worth keeping on the actor: the last day's. */
 export const recentMeditations = (meditations: number[], now: number) => meditations.filter((time) => now - time < 86400)

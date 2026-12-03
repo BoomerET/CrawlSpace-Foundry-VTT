@@ -3,6 +3,7 @@ import { currentSpace, restSecondsFor, setInSpace, spacesEnabled, spacesOf } fro
 import { SPECIAL_DURATIONS } from '../effects/end-triggers'
 /** GM time controls and shared countdowns (partyTimers.ts); all game timers use core world time. */
 import { advanceTime } from '../time'
+import { holdCalm, restartCalm } from '../actors/calm'
 import { DAY_LENGTHS, durationSeconds, durationText, formatTime, restSeconds, setDisplayDayHours, timeParts, timePartsSeconds, type TimeParts } from '../rules/time'
 import { restParty, advanceMarked, gmAllowsAutomation } from './upkeep'
 
@@ -262,7 +263,11 @@ export class CrawlTime extends HandlebarsApplicationMixin(ApplicationV2) {
       const seconds = recovery ? restSecondsFor(actors, kind, hours, restSeconds) : hours * 3600
       // A rest passes its own time, so its card can count what regeneration did over it.
       if (recovery && automate) await restParty(actors, kind as any, hours)
-      else await advanceTime(seconds)
+      else if (recovery) {
+        // A rest without automation still isn't calm time to offer again (apps/calm-hours.ts).
+        await holdCalm(() => advanceTime(seconds))
+        await restartCalm(actors)
+      } else await advanceTime(seconds)
       for (const actor of automate ? actors : []) {
         if (kind === 'safeRoom') {
           await advanceMarked(actor, 'safeRoom')
