@@ -177,7 +177,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       damageTypesText: (system.damage?.types ?? []).join(', '),
       actionKindChoices: { '': 'CRAWLSPACE.Actions.KindAuto', action: 'CRAWLSPACE.Actions.action', interrupt: 'CRAWLSPACE.Actions.interrupt', both: 'CRAWLSPACE.Actions.KindBoth' },
       actionTypeChoices: { action: 'CRAWLSPACE.Actions.action', interrupt: 'CRAWLSPACE.Actions.interrupt' },
-      actionBehaviorChoices: { '': 'CRAWLSPACE.Actions.Behavior.none', check: 'CRAWLSPACE.Actions.Behavior.check', evade: 'CRAWLSPACE.Actions.Behavior.evade', hotlist: 'CRAWLSPACE.Actions.Behavior.hotlist', hotlistHealing: 'CRAWLSPACE.Actions.Behavior.hotlistHealing', move: 'CRAWLSPACE.Actions.Behavior.move' },
+      actionBehaviorChoices: { '': 'CRAWLSPACE.Actions.Behavior.none', check: 'CRAWLSPACE.Actions.Behavior.check', evade: 'CRAWLSPACE.Actions.Behavior.evade', hotlist: 'CRAWLSPACE.Actions.Behavior.hotlist', hotlistHealing: 'CRAWLSPACE.Actions.Behavior.hotlistHealing', move: 'CRAWLSPACE.Actions.Behavior.move', bumpFists: 'CRAWLSPACE.Actions.Behavior.bumpFists' },
       usageChoices: { learned: 'CRAWLSPACE.Usage.learned', inherent: 'CRAWLSPACE.Usage.inherent', scroll: 'CRAWLSPACE.Usage.scroll', tome: 'CRAWLSPACE.Usage.tome' },
       weaponTypeChoices: Object.fromEntries(['melee', 'ranged', 'thrown', 'ammunition', 'other'].map((t) => [t, `CRAWLSPACE.WeaponType.${t}`])),
       abilityCategories: Object.fromEntries(['racial', 'class', 'other', 'petRole', 'petSpecial', 'petMature', 'mountUpgrade'].map((c) => [c, `CRAWLSPACE.Ability.${c}`])),
