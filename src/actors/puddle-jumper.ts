@@ -57,12 +57,24 @@ async function pickDestination(caster: any, rank: number): Promise<{ x: number; 
   return spot ? { x: Math.floor(spot.x), y: Math.floor(spot.y) } : null
 }
 
+/**
+ * Whether a player owns the token's actor. A token whose actor delta says "inherit" ownership makes Foundry's
+ * token and synthetic actor defer to each other forever, so fall back to the world actor's ownership.
+ */
+function playerOwned(token: any): boolean {
+  try {
+    return !!token.actor?.hasPlayerOwner
+  } catch {
+    return !!game.actors.get(token.actorId)?.hasPlayerOwner
+  }
+}
+
 /** Step 2: up to three party members on the scene to bring along. */
 async function pickAllies(caster: any): Promise<string[] | null> {
   const from = caster.object?.center
   const distance = (token: any) => (from && token.object ? canvas.grid.measurePath([from, token.object.center]).distance : 0)
   const candidates = caster.parent.tokens
-    .filter((token: any) => token.id !== caster.id && token.actor && !isOrb(token) && token.level === caster.level && (token.actor.hasPlayerOwner || token.disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY))
+    .filter((token: any) => token.id !== caster.id && token.actor && !isOrb(token) && token.level === caster.level && (playerOwned(token) || token.disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY))
     .sort((a: any, b: any) => distance(a) - distance(b))
   if (!candidates.length) return []
   const targeted = new Set([...game.user.targets].map((token: any) => token.id))
