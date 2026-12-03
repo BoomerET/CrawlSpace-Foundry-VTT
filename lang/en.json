@@ -517,7 +517,7 @@
         "NotInSight": "Puddle Jumper needs a spot you can see (Rank 10 lifts this).",
         "TooFar": "That's beyond Puddle Jumper's reach of {feet} ft.",
         "AlliesTitle": "Puddle Jumper: who comes along?",
-        "AlliesHint": "Choose up to {max} party members to teleport with you.",
+        "AlliesHint": "Choose up to {max} party members you can see to teleport with you. Each is asked before they go.",
         "AlliesConfirm": "Teleport",
         "NoToken": "{name} has no token on this scene.",
         "NeedGrid": "Puddle Jumper needs a scene with a grid.",
@@ -529,7 +529,14 @@
         "Done": "Teleported.",
         "Resolve": "Resolve teleport",
         "ChooseSpot": "Choose destination",
-        "ChangeSpot": "Change destination"
+        "ChangeSpot": "Change destination",
+        "OutOfSight": "{name} is out of sight and stays behind.",
+        "Asking": "Asking your allies whether they'll come along…",
+        "Declined": "{name} stays behind.",
+        "AskTitle": "Puddle Jumper",
+        "AskText": "{caster} is about to teleport with Puddle Jumper. Should {name} go too?",
+        "AskYes": "Teleport",
+        "AskNo": "Stay"
       },
       "Torch": {
         "OrbName": "Light orb ({name})",

@@ -1,9 +1,10 @@
 /**
  * Puddle Jumper on the canvas (rules/puddle-jumper.ts). Casting asks for the spot (Foundry's token placement, with
  * the caster's own token as the preview), then which party members come along. The delay isn't timed: the cast
- * card gets a "Resolve teleport" button. Resolving moves the caster to the spot and the allies onto the nearest free
- * grid spaces beside them; with no room it says so and asks for a new spot. Tokens the user doesn't own move on the
- * active GM's client.
+ * card gets a "Resolve teleport" button. Only allies the caster can see may come, and each ally's player is asked
+ * first (the GM for an ally no player is on for). Resolving moves the caster to the spot and the allies who agreed onto
+ * the nearest free grid spaces beside them; with no room it says so and asks for a new spot. Tokens the user doesn't
+ * own move on the active GM's client.
  */
 import { MAX_ALLIES, cellKey, findLandings, teleportDelay, teleportReach, type Cell } from '../rules/puddle-jumper'
 
@@ -69,12 +70,20 @@ function playerOwned(token: any): boolean {
   }
 }
 
-/** Step 2: up to three party members on the scene to bring along. */
+/** Whether the caster can see the token: no sight-blocking wall between their centres. */
+function inSight(caster: any, token: any): boolean {
+  const from = caster.object
+  const to = token.object
+  if (!from || !to) return false
+  return !from.checkCollision(to.center, { type: 'sight', mode: 'any' })
+}
+
+/** Step 2: up to three party members on the scene, in the caster's sight, to bring along. */
 async function pickAllies(caster: any): Promise<string[] | null> {
   const from = caster.object?.center
   const distance = (token: any) => (from && token.object ? canvas.grid.measurePath([from, token.object.center]).distance : 0)
   const candidates = caster.parent.tokens
-    .filter((token: any) => token.id !== caster.id && token.actor && !isOrb(token) && token.level === caster.level && (playerOwned(token) || token.disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY))
+    .filter((token: any) => token.id !== caster.id && token.actor && !isOrb(token) && token.level === caster.level && (playerOwned(token) || token.disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY) && inSight(caster, token))
     .sort((a: any, b: any) => distance(a) - distance(b))
   if (!candidates.length) return []
   const targeted = new Set([...game.user.targets].map((token: any) => token.id))
@@ -178,6 +187,67 @@ export function planLanding(caster: any, allies: any[], dest: { x: number; y: nu
   })
 }
 
+/* -------------------------------------------- */
+/*  Asking the allies                           */
+/* -------------------------------------------- */
+
+/** How long an ally has to answer before they're left behind. */
+const ASK_SECONDS = 60
+const pendingAsks = new Map<string, (yes: boolean) => void>()
+
+/** Whether the user owns the token's actor, safe against tokens whose ownership loops (see playerOwned). */
+function owns(user: any, token: any): boolean {
+  try {
+    return !!token.actor?.testUserPermission(user, 'OWNER')
+  } catch {
+    return !!game.actors.get(token.actorId)?.testUserPermission(user, 'OWNER')
+  }
+}
+
+/** Who answers for the ally: the player whose character it is, then any player owning it, then the active GM. */
+function answererFor(token: any): any {
+  const players = game.users.filter((user: any) => user.active && !user.isGM)
+  return players.find((user: any) => user.character?.id === token.actorId) ?? players.find((user: any) => owns(user, token)) ?? game.users.activeGM ?? null
+}
+
+/** Ask one ally whether they'll come. Yes at once when the person resolving answers for them. */
+function askAlly(token: any, casterName: string): Promise<boolean> {
+  const user = answererFor(token)
+  if (!user) return Promise.resolve(false)
+  if (user.id === game.user.id) return Promise.resolve(true)
+  const id = foundry.utils.randomID()
+  return new Promise((done) => {
+    const timer = setTimeout(() => finish(false), ASK_SECONDS * 1000)
+    const finish = (yes: boolean) => {
+      clearTimeout(timer)
+      pendingAsks.delete(id)
+      done(yes)
+    }
+    pendingAsks.set(id, finish)
+    game.socket.emit(CHANNEL, { type: 'puddleJumperAsk', id, to: user.id, from: game.user.id, scene: token.parent.id, token: token.id, caster: casterName })
+  })
+}
+
+/** On the asked user's client: the yes/no popup, closed unanswered (a no) when time runs out. */
+async function answerAsk(request: { id: string; from: string; scene: string; token: string; caster: string }) {
+  const token = game.scenes.get(request.scene)?.tokens.get(request.token)
+  let dialog: any
+  const timer = setTimeout(() => dialog?.close(), ASK_SECONDS * 1000)
+  const yes = await foundry.applications.api.DialogV2.confirm({
+    classes: ['crawlspace', 'puddle-jumper-dialog'],
+    window: { title: t('AskTitle'), icon: 'fa-solid fa-water' },
+    content: `<p>${esc(t('AskText', { caster: request.caster, name: token?.name ?? '' }))}</p>`,
+    yes: { label: t('AskYes') },
+    no: { label: t('AskNo') },
+    render: (_event: any, app: any) => {
+      dialog = app
+    },
+    rejectClose: false,
+  })
+  clearTimeout(timer)
+  game.socket.emit(CHANNEL, { type: 'puddleJumperAnswer', id: request.id, to: request.from, yes: yes === true })
+}
+
 /** Move everyone at once with Foundry's teleport movement (displace): no path is walked, walls don't stop it. */
 async function moveTokens(scene: any, moves: Move[]) {
   const instructions = Object.fromEntries(
@@ -186,8 +256,21 @@ async function moveTokens(scene: any, moves: Move[]) {
   await scene.moveTokens(instructions)
 }
 
+/** Cards whose teleport is being resolved here (asking allies takes a while): a second click does nothing. */
+const resolving = new Set<string>()
+
 /** The card's Resolve button. */
 async function resolve(message: any) {
+  if (resolving.has(message.id)) return
+  resolving.add(message.id)
+  try {
+    await resolveTeleport(message)
+  } finally {
+    resolving.delete(message.id)
+  }
+}
+
+async function resolveTeleport(message: any) {
   const jump = jumpOf(message)
   if (!jump || jump.resolved) return
   const actor: any = await fromUuid(jump.actor)
@@ -196,7 +279,15 @@ async function resolve(message: any) {
   const scene = canvas.scene
   const caster = scene.tokens.get(jump.caster)
   if (!caster) return ui.notifications.warn(t('NoToken', { name: actor.name }))
-  const allies = jump.allies.map((id) => scene.tokens.get(id)).filter(Boolean)
+  const chosen = jump.allies.map((id) => scene.tokens.get(id)).filter(Boolean)
+  // Allies the caster can no longer see stay behind; the rest are asked.
+  const seen = chosen.filter((token: any) => inSight(caster, token))
+  for (const token of chosen) if (!seen.includes(token)) ui.notifications.warn(t('OutOfSight', { name: token.name }))
+  if (seen.length) ui.notifications.info(t('Asking'))
+  const answers = await Promise.all(seen.map((token: any) => askAlly(token, caster.name)))
+  const allies = seen.filter((_token: any, index: number) => answers[index])
+  for (const token of seen) if (!allies.includes(token)) ui.notifications.info(t('Declined', { name: token.name }))
+  if (jumpOf(game.messages.get(message.id))?.resolved) return
   let dest = jump.dest
   let moves: Move[] | null = null
   // No room: say so and choose again, until it fits or the caster gives up.
@@ -211,7 +302,7 @@ async function resolve(message: any) {
   const ownsAll = [caster, ...allies].every((token: any) => token.isOwner)
   if (ownsAll && message.isOwner) {
     await moveTokens(scene, moves)
-    await message.update({ 'flags.crawlspace.puddleJumper.resolved': true, 'flags.crawlspace.puddleJumper.dest': dest })
+    await message.update({ 'flags.crawlspace.puddleJumper.resolved': true, 'flags.crawlspace.puddleJumper.dest': dest, 'flags.crawlspace.puddleJumper.allies': allies.map((token: any) => token.id) })
     return
   }
   if (!game.users.activeGM) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NeedGM'))
@@ -230,7 +321,8 @@ async function resolveForPlayer(request: { messageId: string; userId: string; mo
   const allowed = new Set([jump.caster, ...jump.allies])
   const moves = request.moves.filter((move) => allowed.has(move._id) && scene?.tokens.has(move._id)).map((move) => ({ _id: move._id, x: Math.floor(Number(move.x)), y: Math.floor(Number(move.y)) }))
   if (!scene || !moves.length) return
-  await message.update({ 'flags.crawlspace.puddleJumper.resolved': true, 'flags.crawlspace.puddleJumper.dest': request.dest })
+  const travelled = moves.map((move) => move._id).filter((id) => id !== jump.caster)
+  await message.update({ 'flags.crawlspace.puddleJumper.resolved': true, 'flags.crawlspace.puddleJumper.dest': request.dest, 'flags.crawlspace.puddleJumper.allies': travelled })
   await moveTokens(scene, moves)
 }
 
@@ -287,8 +379,9 @@ export function registerPuddleJumper() {
   })
   Hooks.once('ready', () =>
     game.socket.on(CHANNEL, (request: any) => {
-      if (request?.type !== 'puddleJumper' || !game.user.isActiveGM) return
-      resolveForPlayer(request).catch((error: any) => console.error('CrawlSpace | Puddle Jumper', error))
+      if (request?.type === 'puddleJumperAsk' && request.to === game.user.id) answerAsk(request).catch((error: any) => console.error('CrawlSpace | Puddle Jumper', error))
+      else if (request?.type === 'puddleJumperAnswer' && request.to === game.user.id) pendingAsks.get(request.id)?.(request.yes === true)
+      else if (request?.type === 'puddleJumper' && game.user.isActiveGM) resolveForPlayer(request).catch((error: any) => console.error('CrawlSpace | Puddle Jumper', error))
     }),
   )
 }
