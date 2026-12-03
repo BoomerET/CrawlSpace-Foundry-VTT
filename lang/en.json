@@ -1076,6 +1076,7 @@
         "long": "Long Rest",
         "full": "Full Rest",
         "hourly": "Hourly Recovery",
+        "meditate": "Meditate",
         "safeRoom": "Enter Safe Room",
         "session": "End Session",
         "floor": "End Floor",
@@ -1087,6 +1088,9 @@
         "autoLoot": "Auto-loot",
         "generator": "Item Generator"
       },
+      "Meditated": "Recovered {mana} mana from Meditation.",
+      "MeditatedRecently": "{name} has already meditated this hour.",
+      "MeditateInCombat": "{name} can't meditate during combat.",
       "Untrained": "Learn an untrained skill",
       "UntrainedHint": "Choose one marked Rank 0 skill to learn at Rank 1. All other untrained skills are removed, as in CrawlSpace.",
       "Learned": "Learned {name} at Rank 1; other untrained skills removed.",
@@ -1162,6 +1166,10 @@
       "BuilderHomebrew": {
         "Name": "Character builder homebrew",
         "Hint": "Offer the system's built-in homebrew backgrounds and starting weapons, hand-to-hand skills and attack spells in the character builder. Off: they are left out wherever they are (the homebrew compendiums or world copies from a CrawlSpace import), and the builder shows the book choices plus backgrounds, skills, spells and items made in this world or in other compendiums."
+      },
+      "ManaRecoveryHouseRule": {
+        "Name": "House rule: Mana Recovery",
+        "Hint": "Hourly Recovery gives each Calm Hour 20% of max mana (minimum 5), leaving out hours used for Meditation. At Clean Up, a crawler who cast no spell that round and is not Dying regains half the floor number in mana (rounded up). Party Upkeep gains Meditate: an INT check against 10 + Floor, once per hour, for 20%, 10%, 5% or no mana. Short and Long Rests are unchanged."
       },
       "CraftApproval": {
         "Name": "Crafting approval",

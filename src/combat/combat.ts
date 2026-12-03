@@ -12,6 +12,8 @@ import { wearShields } from '../rules/repair'
 import { endConditionsOn } from '../effects/end-triggers'
 import { mobActionsPerRound } from '../rules/mob-kinds'
 import { mobCrawlerCount } from '../actors/elite'
+import { manaRecoveryHouseRuleOn } from '../settings/mana'
+import { combatRecoveryMana } from '../rules/mana-recovery'
 
 export type DefenseKind = 'evade' | 'tank' | 'block' | 'clap'
 export type DeclarationTarget = {
@@ -398,6 +400,14 @@ export class CrawlCombat extends Combat {
         const countdown = (actor.system.health.dyingCountdown ?? actor.system.attributes.con.mod) - 1
         await actor.update({ 'system.health.dyingCountdown': Math.max(0, countdown) })
         if (countdown <= 0) await actor.update({ 'system.health.value': 0 })
+      }
+      // Mana Recovery house rule: Combat Recovery for a crawler who cast no spell this round and is not Dying.
+      if (manaRecoveryHouseRuleOn() && actor.type === 'crawler' && !actor.statuses.has('dying')) {
+        const cast = actor.getFlag('crawlspace', 'lastSpellCast')
+        const castThisRound = cast?.combat === this.id && cast?.round === this.round
+        const max = Number(actor.system.mana?.max) || 0
+        const value = Number(actor.system.mana?.value) || 0
+        if (!castThisRound && value < max) await actor.update({ 'system.mana.value': Math.min(max, value + combatRecoveryMana(floor)) })
       }
     }
     await expireActorEvent('cleanUp', [...this.combatants].map((combatant: any) => combatant.actor).filter(Boolean))

@@ -17,6 +17,10 @@ import { PLAYERS, rosterGroups, toggleGroup } from '../rules/upkeep-roster'
 import { STATS, STAT_KEYS } from '../config'
 import { debuffByName } from '../rules/debuffs'
 import { advancementCheck, advances, canAssignStats, pendingStatPoints, recoverCrawler, type AdvancementKind, type RecoveryKind } from '../rules/upkeep'
+import { calmHours, canMeditate, meditationMana, meditationTier, recentMeditations } from '../rules/mana-recovery'
+import { floorCheckDc } from '../rules/floor-checks'
+import { penaltyModifiers, rollCheck } from '../dice/rolls'
+import { manaRecoveryHouseRuleOn } from '../settings/mana'
 
 async function report(actor: any, title: string, lines: string[]) {
   const content = `<div class="crawlspace chat-card upkeep-card"><h3>${title}</h3><ul>${lines.map((line) => `<li>${line}</li>`).join('')}</ul></div>`
@@ -70,7 +74,10 @@ export async function restParty(actors: any[], kind: RecoveryKind, hours = 1, op
 async function recover(actor: any, kind: RecoveryKind, hours: number) {
   const before = { health: actor.system.health.value, mana: actor.system.mana.value }
   const system = actor.system
-  const result = recoverCrawler(kind, system.health.value, system.mana.value, system.mana.max, hours)
+  // Mana Recovery house rule: hourly recovery counts Calm Hours, leaving out hours used for Meditation. restParty has
+  // already moved the clock on, so the hours spent end now.
+  const calm = manaRecoveryHouseRuleOn() && kind === 'hourly' ? calmHours(hours, actor.getFlag('crawlspace', 'meditations') ?? [], game.time.worldTime) : null
+  const result = recoverCrawler(kind, system.health.value, system.mana.value, system.mana.max, hours, calm)
   await actor.update({ 'system.health.value': result.health, 'system.mana.value': result.mana, 'system.health.dyingCountdown': null })
   const removed: string[] = []
   for (const name of result.cleared) {
@@ -90,6 +97,36 @@ async function recover(actor: any, kind: RecoveryKind, hours: number) {
   }
   if (result.health > before.health) await expireActorEvent('healed', [actor])
   return removed
+}
+
+/**
+ * Mana Recovery house rule: 10 minutes of Meditation, an Unopposed INT Check against 10 + Floor, once per hour and not
+ * in combat. The GM moves the clock on. The hour it falls in is not a Calm Hour (recover above).
+ */
+export async function meditate(actor: any) {
+  const esc = foundry.utils.escapeHTML
+  if (!actor.isOwner) return
+  if (game.combats?.some((combat: any) => combat.started && combat.combatants.some((combatant: any) => combatant.actorId === actor.id)))
+    return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Upkeep.MeditateInCombat', { name: actor.name }))
+  const now = game.time.worldTime
+  const meditations: number[] = actor.getFlag('crawlspace', 'meditations') ?? []
+  if (!canMeditate(meditations, now)) return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Upkeep.MeditatedRecently', { name: actor.name }))
+  const floor = Number(actor.system.details?.floor) || 0
+  const result = await rollCheck(actor, {
+    label: game.i18n.localize('CRAWLSPACE.Upkeep.Actions.meditate'),
+    kind: 'check',
+    modifiers: [{ label: STATS.int.label, value: actor.system.attributes.int.mod }, ...penaltyModifiers(actor)],
+    sources: [STATS.int.code, STATS.int.label],
+    difficulty: floorCheckDc(floor, 'stat'),
+  })
+  if (!result?.outcome) return
+  const max = Number(actor.system.mana.max) || 0
+  const current = Number(actor.system.mana.value) || 0
+  const restored = Math.min(max, current + meditationMana(meditationTier(result.outcome), max))
+  await actor.update({ 'system.mana.value': restored, 'flags.crawlspace.meditations': [...recentMeditations(meditations, now), now] })
+  await report(actor, game.i18n.localize('CRAWLSPACE.Upkeep.Actions.meditate'), [
+    `<b>${esc(actor.name)}</b>: ${game.i18n.format('CRAWLSPACE.Upkeep.Meditated', { mana: Math.max(0, restored - current) })}`,
+  ])
 }
 
 /** Roll a d20 for each marked skill/spell; meeting its rank advances it (abilityAdvancement.ts). */
@@ -322,7 +359,7 @@ class UpkeepApp extends HandlebarsApplicationMixin(ApplicationV2) {
       this.checked,
       { parties: otherParties(), playersLabel: playerPartyLabel(), soloLabel: game.i18n.localize('CRAWLSPACE.Party.Solo'), unnamedLabel: game.i18n.localize('CRAWLSPACE.Party.Unnamed') },
     )
-    const kinds = ['short', 'long', 'full', 'hourly', 'safeRoom', 'session', 'floor', 'grinding', 'assign', ...(gm ? ['level', 'awards', 'autoLoot', 'generator'] : [])]
+    const kinds = ['short', 'long', 'full', 'hourly', ...(manaRecoveryHouseRuleOn() ? ['meditate'] : []), 'safeRoom', 'session', 'floor', 'grinding', 'assign', ...(gm ? ['level', 'awards', 'autoLoot', 'generator'] : [])]
     // Rest times go in the tooltips, which say Personal Space upgrades can change them.
     const buttons = kinds.map((kind) => ({
       kind,
@@ -392,6 +429,7 @@ class UpkeepApp extends HandlebarsApplicationMixin(ApplicationV2) {
       if (kind === 'awards') return openAwards(chosen)
       if (kind === 'autoLoot') return openAutoLoot(chosen)
       if (kind === 'assign') { for (const entry of chosen) await assignStats(entry); return }
+      if (kind === 'meditate') { for (const entry of chosen) await meditate(entry); return }
       // Only the actions that take hours ask for them.
       let hours = 1
       if (kind === 'hourly' || kind === 'grinding') {
