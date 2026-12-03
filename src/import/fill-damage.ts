@@ -2,7 +2,12 @@
  * CrawlSpace character backups keep a skill's rank-up text but not its damage formulas, which live in the
  * skill database. Fill them from the compendium entry with the same name, so weapons and attack skills roll
  * the skill's damage at the current Rank (a weapon's own damage is only a bonus on top).
+ *
+ * A damage effect skill made before its compendium entry had rules (a multiplier, a target health condition) takes
+ * those too (rules/damage-effects.ts damageEffectFill).
  */
+import { damageEffectFill } from '../rules/damage-effects.ts'
+
 const DAMAGE_KEYS = ['rank5Damage', 'rank10Damage', 'rank15Damage'] as const
 
 let index: Map<string, { pack: any; id: string }> | null = null
@@ -44,9 +49,10 @@ const missingHealing = (system: any) => HEALING_KEYS.every((key) => !String(syst
 
 /** Damage and healing fields for one skill/spell's data, or null when the compendium has nothing to add. */
 async function damageFor(type: string, name: string, system: any) {
+  const needsEffect = type === 'skill' && !!system?.damageEffect?.enabled && !system.damageEffect.damageMode && !system.damageEffect.condition?.type
   const needsDamage = missingDamage(system)
   const needsHealing = missingHealing(system)
-  if (!needsDamage && !needsHealing) return null
+  if (!needsDamage && !needsHealing && !needsEffect) return null
   const found = (await compendiumIndex()).get(`${type}:${name.trim().toLowerCase()}`)
   if (!found) return null
   const source = (await found.pack.getDocument(found.id))?.system
@@ -59,6 +65,7 @@ async function damageFor(type: string, name: string, system: any) {
   }
   if (needsHealing && !missingHealing(source)) fill.healing = Object.fromEntries(HEALING_KEYS.map((key) => [key, source.healing?.[key] ?? '']))
   if (!needsDamage && source.damage?.area && !system.damage?.area) fill['damage.area'] = true
+  if (needsEffect) Object.assign(fill, damageEffectFill(system, source) ?? {})
   return Object.keys(fill).length ? foundry.utils.expandObject(fill) : null
 }
 
@@ -82,4 +89,26 @@ export async function fillActorDamage(actor: any) {
   }
   if (updates.length) await actor.updateEmbeddedDocuments('Item', updates)
   return updates.length
+}
+
+/**
+ * Once a world loads (GM): damage effect skills on actors that lack the rules their compendium entry now has (Smush's
+ * target health condition and multiplier) take them. Only those skills are looked up.
+ */
+export async function repairDamageEffects() {
+  let repaired = 0
+  for (const actor of game.actors) {
+    const updates: any[] = []
+    for (const item of actor.items) {
+      const system = item._source.system
+      if (item.type !== 'skill' || !system?.damageEffect?.enabled || system.damageEffect.damageMode || system.damageEffect.condition?.type) continue
+      const source = (await findCompendiumEntry('skill', item.name))?.system
+      const fill = damageEffectFill(system, source?.toObject?.() ?? source)
+      if (fill) updates.push({ _id: item.id, system: foundry.utils.expandObject(fill) })
+    }
+    if (updates.length) await actor.updateEmbeddedDocuments('Item', updates)
+    repaired += updates.length
+  }
+  if (repaired) console.log(`CrawlSpace | ${repaired} damage effect skills took their compendium rules`)
+  return repaired
 }

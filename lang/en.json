@@ -712,6 +712,7 @@
     },
     "Damage": {
       "Damage": "Damage",
+      "BadFormula": "This damage formula can't be rolled: {formula}. Check the damage of the skill, spell or weapon and any damage effects ticked.",
       "Healing": "Healing",
       "Apply": "Apply",
       "ApplyHeal": "Heal",

@@ -21,7 +21,7 @@ import { unitValue } from '../rules/item-value'
 const { HandlebarsApplicationMixin } = foundry.applications.api
 const { ItemSheetV2 } = foundry.applications.sheets
 
-import { CONDITION_TYPES, DAMAGE_MODES, damageEffectSettings, damageModeOf, effectMultiplier } from '../rules/damage-effects'
+import { CONDITION_TYPES, DAMAGE_MODES, damageEffectSettings, damageModeOf, effectMultiplier, multiplierPart } from '../rules/damage-effects'
 import { rankNumber, tierValue } from '../rules/rank-values'
 import { AMMO_TYPES } from '../rules/ammunition'
 
@@ -443,7 +443,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     // What they come to at the item's current Rank, shown in the Damage section's title.
     const rank = Number(this.item.system.rank?.total) || 0
     const atRank = [
-      ...(multiplies ? [game.i18n.format(`CRAWLSPACE.DamageEffect.${damageMode === 'multiplyDice' ? 'DiceTimes' : 'TotalTimes'}`, { n: rankNumber(this.item.system.damage?.tier, rank, 1) })] : []),
+      ...(multiplies ? [game.i18n.format(`CRAWLSPACE.DamageEffect.${damageMode === 'multiplyDice' ? 'DiceTimes' : 'TotalTimes'}`, { n: rankNumber(multiplierPart(this.item.system.damage?.tier) ?? this.item.system.damage?.tier, rank, 1) })] : []),
       ...(trigger ? [game.i18n.format('CRAWLSPACE.DamageEffect.Condition.HealthMet', { threshold: rankNumber(tierValue(rank, { base: condition.value, ...source.condition }), rank, 0) })] : []),
     ]
     return {

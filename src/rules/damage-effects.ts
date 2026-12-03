@@ -65,15 +65,38 @@ export function automaticAttackItems<T extends { id: string; type: string; name:
   })
 }
 
-/** Join formula parts with +, dropping empty parts and a part's own leading + ("+1d2" from a Rank upgrade). */
-export const joinFormula = (...parts: (string | undefined | null)[]) =>
-  spaceDataMinus(
-    parts
-      .map((part) => String(part ?? '').trim().replace(/^\+\s*/, ''))
-      .filter(Boolean)
-      .join('+')
-      .replace(/\+\s*-/g, '-'),
-  )
+/**
+ * A part written as a multiplier ("×2", "x2", "*2", "×RANK"): the text after the sign, or null. Rules text says
+ * "×2 the total damage", so a multiplier can end up where a formula part goes (Smush in "add" mode).
+ */
+export function multiplierPart(part: unknown): string | null {
+  const match = /^\s*(?:[*×✕]|x(?=\s*(?:\d|\(|rank\b|@rank\b)))\s*(.+)$/i.exec(String(part ?? ''))
+  return match ? match[1].trim() : null
+}
+
+/** Foundry's dice parser knows * and /, not × or ÷. */
+export const plainOperators = (formula: string) => formula.replace(/[×✕]/g, '*').replace(/÷/g, '/')
+
+/**
+ * Join formula parts with +, dropping empty parts and a part's own leading + ("+1d2" from a Rank upgrade). A part
+ * written as a multiplier ("×2", "*2") or divisor ("/2") multiplies or divides everything before it, so a join never
+ * leaves "+*2", which Foundry can't parse; with nothing before it, it is dropped.
+ */
+export const joinFormula = (...parts: (string | undefined | null)[]) => {
+  let formula = ''
+  for (const raw of parts) {
+    const part = plainOperators(String(raw ?? '').trim()).replace(/^\+\s*/, '')
+    if (!part) continue
+    const times = multiplierPart(part)
+    const divide = /^\/\s*(.+)$/.exec(part)?.[1]
+    if (times !== null || divide !== undefined) {
+      if (formula) formula = `(${formula})${times !== null ? '*' : '/'}${times ?? divide}`
+      continue
+    }
+    formula = formula ? `${formula}+${part}` : part
+  }
+  return spaceDataMinus(formula.replace(/\+\s*-/g, '-'))
+}
 
 /**
  * Foundry reads a hyphen as part of a data path ("@intMod-2" looks up "intMod-2", which is missing, so 0): a minus
@@ -193,15 +216,18 @@ export function damageRollFormula(
   options: { floor: number; tier?: 'normal' | 'amazing' | 'critical' },
 ) {
   const floor = options.floor
-  let formula = resolveFormulaTokens(damage.formula ?? '', { floor })
-  const rankDice = resolveFormulaTokens(damage.rankDice ?? '', { floor })
-  const once = resolveFormulaTokens(damage.undoubled ?? '', { floor })
+  const resolve = (text: string | undefined) => joinFormula(resolveFormulaTokens(text ?? '', { floor }))
+  let formula = resolve(damage.formula)
+  const rankDice = resolve(damage.rankDice)
+  const once = resolve(damage.undoubled)
   if (!formula && !once && !rankDice) return ''
   if (options.tier === 'critical' && formula) formula = doubleDice(formula)
   formula = joinFormula(formula, rankDice)
   const diceTimes = Math.floor(Number(damage.diceMultiplier ?? 1))
   if (diceTimes !== 1 && Number.isFinite(diceTimes)) formula = multiplyDice(formula, diceTimes)
   formula = joinFormula(formula, once)
+  // Every part may have been a stray multiplier with nothing to multiply.
+  if (!formula) return ''
   if (options.tier === 'amazing' && floor) formula = `${formula}+${floor}`
   const totalTimes = Math.floor(Number(damage.totalMultiplier ?? 1))
   if (totalTimes !== 1 && Number.isFinite(totalTimes)) formula = `(${formula})*${totalTimes}`
@@ -211,7 +237,8 @@ export function damageRollFormula(
 /** A multiplying damage effect skill's multiplier at its Rank (its damage formula for that Rank tier); null otherwise. */
 export function effectMultiplier(system: any): number | null {
   if (!system?.damageEffect?.enabled || damageModeOf(system.damageEffect.damageMode) === 'add') return null
-  return Math.max(0, rankNumber(system.damage?.tier ?? system.damage?.formula, Number(system.rank?.total) || 0, 1))
+  const tier = system.damage?.tier ?? system.damage?.formula
+  return Math.max(0, rankNumber(multiplierPart(tier) ?? tier, Number(system.rank?.total) || 0, 1))
 }
 
 /** The attack roll toggles for an attack made with `attackSkill` at these targets. */
@@ -222,8 +249,10 @@ export function linkedDamageEffects(skills: DamageEffectSkill[], attackSkill: st
     if (!skill.effect.enabled || !skill.effect.skills.some((name) => normalize(name) === target)) return []
     if (!(skill.rank > 0)) return []
     const settings = damageEffectSettings({ name: skill.name, addRank: skill.effect.addRank, mode: skill.effect.mode })
-    const damageMode = damageModeOf(skill.effect.damageMode)
-    const multiplier = damageMode === 'add' ? 1 : Math.max(0, rankNumber(skill.damage.tier, skill.rank, 1))
+    // A damage written as a multiplier ("×2", "*2") multiplies the total even when no damage mode is set.
+    const written = multiplierPart(skill.damage.base)
+    const damageMode = written !== null && damageModeOf(skill.effect.damageMode) === 'add' ? 'multiplyTotal' : damageModeOf(skill.effect.damageMode)
+    const multiplier = damageMode === 'add' ? 1 : Math.max(0, rankNumber(written ?? skill.damage.tier, skill.rank, 1))
     // A multiplying effect changes the damage; it adds none of its own.
     const damage = damageMode === 'add' ? String(skill.damage.base ?? '').trim() : ''
     const undoubled = damageMode === 'add' ? String(skill.damage.dice ?? '').trim() : ''
@@ -296,3 +325,26 @@ export function damageEffectFromText(details: unknown): { skills: string[]; dama
 
 /** A skill whose text opens with "Ranged Attack" (the skills Aiming modifies). */
 export const isRangedAttackText = (details: unknown) => /^Ranged Attack\b/i.test(plain(details))
+
+/** Has this damage effect skill none of the rules a compendium entry can give it (a damage mode or a condition)? */
+const lacksEffectRules = (system: any) => !system?.damageEffect?.damageMode && !system?.damageEffect?.condition?.type
+const blank = (value: unknown) => !String(value ?? '').trim()
+
+/**
+ * A damage effect skill made before its compendium entry had rules (Smush, Choke Out: a multiplier, a target health
+ * condition, a cooldown) takes them from that entry: its damage mode and condition, and the multipliers and cooldowns
+ * it left blank. Its own settings stay. Null when there is nothing to fill.
+ */
+export function damageEffectFill(own: any, source: any): Record<string, unknown> | null {
+  if (!own?.damageEffect?.enabled || !source?.damageEffect?.enabled || !lacksEffectRules(own) || lacksEffectRules(source)) return null
+  const fill: Record<string, unknown> = {
+    'damageEffect.damageMode': source.damageEffect.damageMode ?? '',
+    'damageEffect.condition': { ...(source.damageEffect.condition ?? {}) },
+  }
+  // A multiplier typed in "add" mode ("×2") was the skill's own: it stays.
+  if (blank(own.damage?.formula)) fill['damage.formula'] = source.damage?.formula ?? ''
+  for (const key of ['rank5Damage', 'rank10Damage', 'rank15Damage', 'rank5Cooldown', 'rank10Cooldown', 'rank15Cooldown'])
+    if (blank(own.upgrades?.[key]) && !blank(source.upgrades?.[key])) fill[`upgrades.${key}`] = source.upgrades[key]
+  if (blank(own.cooldown) && !blank(source.cooldown)) fill.cooldown = source.cooldown
+  return fill
+}

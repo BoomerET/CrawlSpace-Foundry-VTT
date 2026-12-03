@@ -63,7 +63,7 @@ import { minimapMarkerApi } from './canvas/minimap'
 import { openCraftingFor, registerCraftingControls } from './apps/crafting'
 import { registerChatHandlers } from './chat/cards'
 import { characterToActor } from './import/convert'
-import { fillActorDamage, fillDamageData } from './import/fill-damage'
+import { fillActorDamage, fillDamageData, repairDamageEffects } from './import/fill-damage'
 import { registerCarlControls } from './apps/carl-controls'
 import { registerUpkeep, openUpkeep, rest, performUpkeep } from './apps/upkeep'
 import { migrateShieldLoss } from './rules/repair'
@@ -343,6 +343,7 @@ Hooks.once('ready', () => {
     for (const actor of unlinked) actor.update({ 'prototypeToken.actorLink': true })
     void migrateShieldLoss().catch((error) => console.error('CrawlSpace | shield DR migration', error))
     void migrateLegacySpaces().catch((error) => console.error('CrawlSpace | personal space migration', error))
+    void repairDamageEffects().catch((error) => console.error('CrawlSpace | damage effect repair', error))
     void syncAnimationDefaults()
   }
   registerSocket()

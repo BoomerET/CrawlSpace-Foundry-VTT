@@ -422,6 +422,11 @@ export async function rollDamage(
   const floor = damage.floor ?? (Number(actor?.system?.details?.floor ?? actor?.system?.floor) || 0)
   const formula = damageRollFormula(damage, { floor, tier: options.tier })
   if (!formula) return null
+  // A formula Foundry can't parse says which formula, rather than the parser's message alone.
+  if (!Roll.validate(formula)) {
+    ui.notifications.error(game.i18n.format('CRAWLSPACE.Damage.BadFormula', { formula }))
+    return null
+  }
   const rollData = actor?.getRollData?.() ?? {}
   const roll = Roll.create(formula, rollData)
   await roll.evaluate()
