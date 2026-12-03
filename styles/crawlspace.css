@@ -2650,7 +2650,7 @@
   .crawlspace .time-fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .crawlspace .time-fields label { display: grid; gap: 4px; }
   #crawlspace-timers.crawlspace { position: fixed; top: 48px; left: 286px; z-index: 30; cursor: grab; touch-action: none; display: grid; gap: 4px; max-width: min(520px, 45vw); pointer-events: auto; }
-  #crawlspace-timers.crawlspace button { display: grid; gap: 3px; padding: 7px 12px; height: auto; background: var(--btn-bg); border: 1px solid var(--crawl-border); color: var(--color-text-light-highlight); }
+  #crawlspace-timers.crawlspace button { display: grid; gap: 3px; padding: 7px 12px; height: auto; background: var(--btn-bg); border: 1px solid var(--crawl-border); color: var(--color-text-light-highlight); border-radius: 14px; corner-shape: bevel; }
   #crawlspace-timers.crawlspace .floor-timer { border-color: var(--hud-cyan); }
   #crawlspace-timers.crawlspace span { font-variant-numeric: tabular-nums; font-size: 13px; }
 }
