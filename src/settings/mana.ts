@@ -5,10 +5,22 @@
  */
 export const manaRecoveryHouseRuleOn = () => game.settings.get('crawlspace', 'manaRecoveryHouseRule') === true
 
+/** Whether Meditate moves the world clock on 10 minutes, once for the crawlers meditating together. */
+export const meditationAdvancesClock = () => manaRecoveryHouseRuleOn() && game.settings.get('crawlspace', 'meditationAdvancesClock') === true
+
 export function registerManaRecoverySetting() {
   game.settings.register('crawlspace', 'manaRecoveryHouseRule', {
     name: 'CRAWLSPACE.Settings.ManaRecoveryHouseRule.Name',
     hint: 'CRAWLSPACE.Settings.ManaRecoveryHouseRule.Hint',
+    scope: 'world',
+    config: true,
+    restricted: true,
+    type: Boolean,
+    default: false,
+  })
+  game.settings.register('crawlspace', 'meditationAdvancesClock', {
+    name: 'CRAWLSPACE.Settings.MeditationAdvancesClock.Name',
+    hint: 'CRAWLSPACE.Settings.MeditationAdvancesClock.Hint',
     scope: 'world',
     config: true,
     restricted: true,

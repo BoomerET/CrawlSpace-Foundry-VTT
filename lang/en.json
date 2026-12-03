@@ -1171,6 +1171,10 @@
         "Name": "House rule: Mana Recovery",
         "Hint": "Hourly Recovery gives each Calm Hour 20% of max mana (minimum 5), leaving out hours used for Meditation. At Clean Up, a crawler who cast no spell that round and is not Dying regains half the floor number in mana (rounded up). Party Upkeep gains Meditate: an INT check against 10 + Floor, once per hour, for 20%, 10%, 5% or no mana. Short and Long Rests are unchanged."
       },
+      "MeditationAdvancesClock": {
+        "Name": "House rule: Meditation advances the clock",
+        "Hint": "With the Mana Recovery house rule, Meditate moves the world clock on 10 minutes, once for the crawlers who meditate together. A player's Meditate asks the GM's client to move it, so a GM must be logged in. Off: the clock stays put, and the GM moves it if they want to."
+      },
       "CraftApproval": {
         "Name": "Crafting approval",
         "Hint": "Whether crafting from a recipe needs the GM's OK. Experiments always go to the GM.",

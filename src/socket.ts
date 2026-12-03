@@ -1,4 +1,4 @@
-import { gmAllowsAutomation, performUpkeep, postUpkeepRequest, upkeepAutomated } from './apps/upkeep'
+import { gmAllowsAutomation, meditationTimeRequest, performUpkeep, postUpkeepRequest, upkeepAutomated } from './apps/upkeep'
 import { createBuiltCrawler, type Draft } from './apps/builder'
 import { giveCondition, mayGive } from './effects/use-conditions'
 import { triggerRequest } from './effects/triggers'
@@ -24,6 +24,7 @@ type Request =
   | { type: 'undoCard'; messageId: string; userId: string }
   | { type: 'formMissing'; actorUuid: string; key: string; mobUuid: string; userId: string }
   | { type: 'trigger'; actorUuid: string; events: string[]; timing: string; afterPhase: boolean; otherUuid: string; sources: string[]; messageId: string }
+  | { type: 'meditationTime'; uuids: string[]; userId: string }
 
 async function perform(request: Request) {
   if (request.type === 'buildCrawler') {
@@ -46,6 +47,7 @@ async function perform(request: Request) {
     return
   }
   if (request.type === 'trigger') return triggerRequest(request)
+  if (request.type === 'meditationTime') return meditationTimeRequest(request.userId, request.uuids)
   if (request.type === 'formMissing') {
     await formMissingRequest(request)
     return
@@ -151,6 +153,11 @@ export function conditionAction(effect: any, target: any) {
 export async function combatAction(combat: any, method: string, ...args: unknown[]) {
   if (game.user.isGM) return combat[method](...args, { userId: game.user.id })
   relay({ type: 'combat', combatId: combat.id, method, args, userId: game.user.id })
+}
+
+/** Mana Recovery house rule: a player's crawlers meditated; the GM's client moves the clock on (apps/upkeep.ts). */
+export function meditationTimeAction(uuids: string[]) {
+  relay({ type: 'meditationTime', uuids, userId: game.user.id })
 }
 
 /** Route party upkeep through the GM relay; players never supply the time-skip policy. */

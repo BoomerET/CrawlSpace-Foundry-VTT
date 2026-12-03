@@ -2,7 +2,7 @@ import { levelPetsWith } from '../actors/pets'
 import { clearKillingBlows } from '../effects/killing-blows'
 import { rankCap } from '../effects/rank-cap'
 import { advancementModifiers } from '../rules/build-links'
-import { upkeepAction } from '../socket'
+import { meditationTimeAction, upkeepAction } from '../socket'
 import { openGrinding } from './grinding'
 import { openAwards } from './awards'
 import { openAutoLoot, openItemGenerator } from './loot-tools'
@@ -17,10 +17,10 @@ import { PLAYERS, rosterGroups, toggleGroup } from '../rules/upkeep-roster'
 import { STATS, STAT_KEYS } from '../config'
 import { debuffByName } from '../rules/debuffs'
 import { advancementCheck, advances, canAssignStats, pendingStatPoints, recoverCrawler, type AdvancementKind, type RecoveryKind } from '../rules/upkeep'
-import { calmHours, canMeditate, meditationMana, meditationTier, recentMeditations } from '../rules/mana-recovery'
+import { calmHours, canMeditate, MEDITATION_SECONDS, meditationMana, meditationTier, recentMeditations } from '../rules/mana-recovery'
 import { floorCheckDc } from '../rules/floor-checks'
 import { penaltyModifiers, rollCheck } from '../dice/rolls'
-import { actorCombat, manaRecoveryHouseRuleOn } from '../settings/mana'
+import { actorCombat, manaRecoveryHouseRuleOn, meditationAdvancesClock } from '../settings/mana'
 
 async function report(actor: any, title: string, lines: string[]) {
   const content = `<div class="crawlspace chat-card upkeep-card"><h3>${title}</h3><ul>${lines.map((line) => `<li>${line}</li>`).join('')}</ul></div>`
@@ -104,16 +104,22 @@ async function recover(actor: any, kind: RecoveryKind, hours: number) {
 
 /**
  * Mana Recovery house rule: 10 minutes of Meditation, an Unopposed INT Check against 10 + Floor, once per hour and not
- * in combat. The clock doesn't move; the next Hourly Recovery leaves out an hour for it (recover above).
+ * in combat. The clock moves on only with the "Meditation advances the clock" setting (passMeditationTime); either way
+ * the next Hourly Recovery leaves out an hour for it (recover above). Returns whether the crawler meditated.
  */
-export async function meditate(actor: any) {
+export async function meditate(actor: any): Promise<boolean> {
   const esc = foundry.utils.escapeHTML
-  if (!actor.isOwner) return
-  if (actorCombat(actor))
-    return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Upkeep.MeditateInCombat', { name: actor.name }))
+  if (!actor.isOwner) return false
+  if (actorCombat(actor)) {
+    ui.notifications.warn(game.i18n.format('CRAWLSPACE.Upkeep.MeditateInCombat', { name: actor.name }))
+    return false
+  }
   const now = game.time.worldTime
   const meditations: number[] = actor.getFlag('crawlspace', 'meditations') ?? []
-  if (!canMeditate(meditations, now)) return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Upkeep.MeditatedRecently', { name: actor.name }))
+  if (!canMeditate(meditations, now)) {
+    ui.notifications.warn(game.i18n.format('CRAWLSPACE.Upkeep.MeditatedRecently', { name: actor.name }))
+    return false
+  }
   const floor = Number(actor.system.details?.floor) || 0
   const result = await rollCheck(actor, {
     label: game.i18n.localize('CRAWLSPACE.Upkeep.Actions.meditate'),
@@ -122,7 +128,7 @@ export async function meditate(actor: any) {
     sources: [STATS.int.code, STATS.int.label],
     difficulty: floorCheckDc(floor, 'stat'),
   })
-  if (!result?.outcome) return
+  if (!result?.outcome) return false
   const max = Number(actor.system.mana.max) || 0
   const current = Number(actor.system.mana.value) || 0
   const restored = Math.min(max, current + meditationMana(meditationTier(result.outcome), max))
@@ -136,6 +142,36 @@ export async function meditate(actor: any) {
   await report(actor, game.i18n.localize('CRAWLSPACE.Upkeep.Actions.meditate'), [
     `<b>${esc(actor.name)}</b>: ${game.i18n.format('CRAWLSPACE.Upkeep.Meditated', { mana: Math.max(0, restored - current) })}`,
   ])
+  return true
+}
+
+/**
+ * With the "Meditation advances the clock" setting, the 10 minutes pass once for the crawlers who just meditated
+ * together. The GM moves the clock; a player's client asks the GM's (socket.ts meditationTimeAction).
+ */
+export async function passMeditationTime(actors: any[]) {
+  if (!actors.length || !meditationAdvancesClock()) return
+  if (!game.user.isGM) return meditationTimeAction(actors.map((actor: any) => actor.uuid))
+  try {
+    await advanceTime(MEDITATION_SECONDS)
+  } catch (error: any) {
+    ui.notifications.warn(error.message)
+  }
+}
+
+/** The GM's side of a player's request: only for crawlers that player owns, who meditated at this very moment. */
+export async function meditationTimeRequest(userId: string, uuids: string[]) {
+  const user = game.users.get(userId)
+  if (!user || !Array.isArray(uuids) || !uuids.length || uuids.length > 100 || !meditationAdvancesClock()) return
+  const now = game.time.worldTime
+  for (const uuid of uuids) {
+    const actor: any = await fromUuid(uuid)
+    if (actor?.type !== 'crawler' || !actor.testUserPermission(user, 'OWNER')) return
+    const meditations: number[] = actor.getFlag('crawlspace', 'meditations') ?? []
+    // Already passed (another player's request moved the clock first) or never meditated: nothing to do.
+    if (meditations[meditations.length - 1] !== now) return
+  }
+  await advanceTime(MEDITATION_SECONDS)
 }
 
 /** Roll a d20 for each marked skill/spell; meeting its rank advances it (abilityAdvancement.ts). */
@@ -438,7 +474,11 @@ class UpkeepApp extends HandlebarsApplicationMixin(ApplicationV2) {
       if (kind === 'awards') return openAwards(chosen)
       if (kind === 'autoLoot') return openAutoLoot(chosen)
       if (kind === 'assign') { for (const entry of chosen) await assignStats(entry); return }
-      if (kind === 'meditate') { for (const entry of chosen) await meditate(entry); return }
+      if (kind === 'meditate') {
+        const meditated: any[] = []
+        for (const entry of chosen) if (await meditate(entry)) meditated.push(entry)
+        return await passMeditationTime(meditated)
+      }
       // Only the actions that take hours ask for them.
       let hours = 1
       if (kind === 'hourly' || kind === 'grinding') {

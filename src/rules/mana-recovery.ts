@@ -24,17 +24,20 @@ export function meditationTier(outcome: AttackOutcome): MeditationTier {
 /** Mana a Meditation result recovers, before capping at max mana. */
 export const meditationMana = (tier: MeditationTier, max: number) => pctOf(max, MEDITATION_PCT[tier])
 
+/** Meditation takes 10 minutes. */
+export const MEDITATION_SECONDS = 600
+
 /** A crawler may benefit from Meditation once per hour. */
 export const canMeditate = (meditations: number[], now: number) => !meditations.some((time) => now - time < 3600)
 
 /**
  * Calm Hours in an hourly recovery that ended at `now`: the hours spent, less one for each Meditation not yet counted
- * in them. A Meditation right at the start counts (the clock doesn't move for Meditation, so meditating and then
- * running Hourly Recovery puts it there), as does one at `now` when the recovery skips time.
+ * whose 10 minutes overlap them. Meditation times are when it began, so one that moved the clock on (ending where the
+ * recovery starts), one that didn't (beginning there) and one at `now` in a recovery that skips time all count.
  */
 export function calmHours(hours: number, meditations: number[], now: number) {
   const start = now - hours * 3600
-  const used = meditations.filter((time) => time >= start && time <= now).length
+  const used = meditations.filter((time) => time + MEDITATION_SECONDS >= start && time <= now).length
   return Math.max(0, hours - used)
 }
 
