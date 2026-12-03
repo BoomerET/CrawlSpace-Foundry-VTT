@@ -34,6 +34,12 @@ const ACTIONS = {
       text: 'Travel up to your Move plus your Step.',
     },
     {
+      name: 'Bump Fists',
+      img: 'icons/skills/melee/unarmed-punch-fist.webp',
+      behavior: 'bumpFists',
+      text: 'Bump fists with another crawler, or a friendly NPC, mercenary or tourist. Afterwards you can message each other in the Chat Log.',
+    },
+    {
       name: 'Retrieve',
       img: 'icons/svg/item-bag.svg',
       text: 'Take an item from your inventory or the world: into your hand, onto the ground, or onto your Hotlist.',

@@ -539,7 +539,7 @@ export class BackgroundData extends foundry.abstract.TypeDataModel {
 }
 
 /** What using an action does beyond posting it (actions-config.ts runAction). */
-export const ACTION_BEHAVIORS = ['', 'check', 'evade', 'hotlist', 'hotlistHealing', 'move'] as const
+export const ACTION_BEHAVIORS = ['', 'check', 'evade', 'hotlist', 'hotlistHealing', 'move', 'bumpFists'] as const
 
 /** A common combat action or interrupt (the Actions packs), dropped onto a crawler's actions tables. */
 export class ActionData extends foundry.abstract.TypeDataModel {

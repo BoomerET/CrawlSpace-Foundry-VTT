@@ -1,0 +1,36 @@
+{
+  "_id": "C0Senshf27TRRPey",
+  "name": "Bump Fists",
+  "type": "action",
+  "img": "icons/skills/melee/unarmed-punch-fist.webp",
+  "sort": 400,
+  "system": {
+    "description": "<p>Bump fists with another crawler, or a friendly NPC, mercenary or tourist. Afterwards you can message each other in the Chat Log.</p>",
+    "notes": "",
+    "source": {
+      "database": "",
+      "id": null,
+      "book": "",
+      "pages": ""
+    },
+    "kind": "action",
+    "behavior": "bumpFists",
+    "skills": "",
+    "formula": ""
+  },
+  "effects": [],
+  "folder": null,
+  "flags": {},
+  "_stats": {
+    "coreVersion": "14.370",
+    "systemId": "crawlspace",
+    "systemVersion": "0.9.9.27",
+    "createdTime": null,
+    "modifiedTime": null,
+    "lastModifiedBy": null,
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null
+  },
+  "_key": "!items!C0Senshf27TRRPey"
+}

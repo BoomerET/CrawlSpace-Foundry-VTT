@@ -10,6 +10,7 @@ import { STATS, STAT_KEYS } from '../config'
 import { scrollSpellItem } from '../actors/scrolls'
 import { gearActionRows, useGearAbility } from '../actors/gear-abilities'
 import { cooldownFor, cooldownLabel } from '../effects/cooldowns'
+import { actionBehavior } from './action-behaviors'
 
 const { HandlebarsApplicationMixin, ApplicationV2, DialogV2 } = foundry.applications.api
 const TextEditor = () => foundry.applications.ux.TextEditor.implementation
@@ -62,6 +63,9 @@ export async function runAction(actor: any, action: any, options: { fast?: boole
   if (action.gear) return useGearAbility(actor, action.gear)
   const source = action.sourceId ? actor.items.get(action.sourceId) : null
   if (source) return source.use({ fast: options.fast })
+  // Behaviors other parts of the system register (Bump Fists: apps/messenger.ts).
+  const registered = actionBehavior(action.behavior)
+  if (registered) return registered(actor, action)
   switch (action.behavior) {
     case 'evade':
       return rollCheck(actor, {

@@ -612,6 +612,8 @@ export class NpcData extends CrawlActorData {
       traits: traitsSchema(),
       /** An important NPC: a star instead of a dot on the minimap. */
       important: new fields.BooleanField({ initial: false }),
+      /** Dungeon staff (the AI, a game admin): can message any crawler in the Chat Log; crawlers can't start a chat with them. */
+      chatStaff: new fields.BooleanField({ initial: false }),
       /** UUID of a Mob actor whose stat block this NPC fights with. */
       statBlock: new fields.StringField({ required: true, blank: true }),
       /** Shown when someone Shift-hovers the token (rules/flavor.ts). */

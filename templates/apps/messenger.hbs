@@ -1,20 +1,39 @@
-{{!-- The messenger (apps/messenger.ts): the chats on the left, the open chat on the right. --}}
+{{!-- The Chat Log (apps/messenger.ts): who you chat as, the chats (with a search) on the left, the open chat on the right. --}}
 <div class="messenger-body">
   <nav class="messenger-threads">
-    <button type="button" class="messenger-new" data-action="newChat"><i class="fa-solid fa-pen-to-square"></i> {{localize "CRAWLSPACE.Messenger.NewChat"}}</button>
+    <label class="messenger-as">
+      <span>{{localize "CRAWLSPACE.Messenger.ChattingAs"}}</span>
+      <select name="as">
+        {{#if isGM}}<option value="all" {{#if all}}selected{{/if}}>{{localize "CRAWLSPACE.Messenger.AllChats"}}</option>{{/if}}
+        {{#each groups as |group|}}
+        {{#if group.label}}<optgroup label="{{group.label}}">{{/if}}
+          {{#each group.options as |option|}}<option value="{{option.id}}" {{#if option.selected}}selected{{/if}}>{{option.name}}{{#if option.unread}} ({{option.unread}}){{/if}}</option>{{/each}}
+        {{#if group.label}}</optgroup>{{/if}}
+        {{/each}}
+      </select>
+    </label>
+    <div class="messenger-tools">
+      <button type="button" class="messenger-new" data-action="newChat" {{#if all}}disabled data-tooltip="{{localize 'CRAWLSPACE.Messenger.PickAs'}}"{{/if}}><i class="fa-solid fa-pen-to-square"></i> {{localize "CRAWLSPACE.Messenger.NewChat"}}</button>
+      {{#if isGM}}<button type="button" class="icon" data-action="newQuest" data-tooltip="{{localize 'CRAWLSPACE.Messenger.NewQuest'}}" aria-label="{{localize 'CRAWLSPACE.Messenger.NewQuest'}}"><i class="fa-solid fa-scroll"></i></button>{{/if}}
+      <button type="button" class="icon{{#if searching}} active{{/if}}" data-action="toggleSearch" data-tooltip="{{localize 'CRAWLSPACE.Messenger.Search'}}" aria-label="{{localize 'CRAWLSPACE.Messenger.Search'}}"><i class="fa-solid fa-magnifying-glass"></i></button>
+    </div>
+    {{#if searching}}
+    <div class="messenger-search"><input type="search" name="search" value="{{search}}" placeholder="{{localize 'CRAWLSPACE.Messenger.SearchPlaceholder'}}" aria-label="{{localize 'CRAWLSPACE.Messenger.Search'}}"></div>
+    {{/if}}
     <ol>
       {{#each threads as |thread|}}
-      <li class="messenger-thread{{#if thread.active}} active{{/if}}{{#if thread.unread}} unread{{/if}}{{#unless thread.joined}} watching{{/unless}}" data-thread="{{thread.id}}" data-action="select">
-        {{#if thread.avatar}}<img src="{{thread.avatar}}" alt="">{{else}}<span class="group-icon"><i class="fa-solid fa-users"></i></span>{{/if}}
+      <li class="messenger-thread{{#if thread.active}} active{{/if}}{{#if thread.unread}} unread{{/if}}{{#if thread.watching}} watching{{/if}}{{#if thread.closed}} closed{{/if}}" data-thread="{{thread.id}}" data-search="{{thread.search}}" data-action="select" {{#if thread.hidden}}hidden{{/if}}>
+        {{#if thread.avatar}}<img src="{{thread.avatar}}" alt="">{{else}}<span class="group-icon"><i class="{{thread.icon}}"></i></span>{{/if}}
         <div class="thread-text">
           <span class="thread-title">{{thread.title}}</span>
           {{#if thread.snippet}}<span class="thread-snippet">{{thread.snippet}}</span>{{/if}}
         </div>
-        {{#unless thread.joined}}<i class="fa-solid fa-eye watching-icon" data-tooltip="{{localize 'CRAWLSPACE.Messenger.Watching'}}"></i>{{/unless}}
+        {{#if thread.closed}}<i class="fa-solid fa-lock thread-flag" data-tooltip="{{localize 'CRAWLSPACE.Messenger.QuestClosed'}}"></i>{{/if}}
+        {{#if thread.watching}}<i class="fa-solid fa-eye thread-flag" data-tooltip="{{localize 'CRAWLSPACE.Messenger.Watching'}}"></i>{{/if}}
         {{#if thread.unread}}<span class="unread-count">{{thread.unread}}</span>{{/if}}
       </li>
       {{else}}
-      <li class="hint">{{localize "CRAWLSPACE.Messenger.NoChats"}}</li>
+      <li class="hint">{{#if noCharacter}}{{localize "CRAWLSPACE.Messenger.NoCharacter"}}{{else}}{{localize "CRAWLSPACE.Messenger.NoChats"}}{{/if}}</li>
       {{/each}}
     </ol>
   </nav>
@@ -22,26 +41,39 @@
     {{#if open}}
     <header class="messenger-header">
       <div class="header-title">
-        <strong>{{open.title}}</strong>
+        <strong>{{#if open.icon}}<i class="{{open.icon}}"></i> {{/if}}{{open.title}}{{#if open.kind}} <small>{{open.kind}}</small>{{/if}}</strong>
         <span class="header-members">
-          {{#each open.members as |member|}}<img src="{{member.avatar}}" alt="{{member.name}}" class="{{#if member.active}}online{{/if}}" data-tooltip="{{member.name}}">{{/each}}
+          {{#each open.members as |member|}}<img src="{{member.img}}" alt="{{member.name}}" class="{{#if member.me}}me{{/if}}" data-tooltip="{{member.name}}">{{/each}}
         </span>
       </div>
-      {{#if open.joined}}
-      {{#if open.group}}<button type="button" class="icon" data-action="rename" data-tooltip="{{localize 'CRAWLSPACE.Messenger.Rename'}}" aria-label="{{localize 'CRAWLSPACE.Messenger.Rename'}}"><i class="fa-solid fa-pen"></i></button>{{/if}}
-      <button type="button" class="icon" data-action="addPeople" data-tooltip="{{localize 'CRAWLSPACE.Messenger.AddPeople'}}" aria-label="{{localize 'CRAWLSPACE.Messenger.AddPeople'}}"><i class="fa-solid fa-user-plus"></i></button>
-      {{/if}}
+      {{#if open.quest}}<button type="button" class="icon" data-action="toggleQuest" data-tooltip="{{#if open.quest.open}}{{localize 'CRAWLSPACE.Messenger.CloseQuest'}}{{else}}{{localize 'CRAWLSPACE.Messenger.OpenQuest'}}{{/if}}" aria-label="{{#if open.quest.open}}{{localize 'CRAWLSPACE.Messenger.CloseQuest'}}{{else}}{{localize 'CRAWLSPACE.Messenger.OpenQuest'}}{{/if}}"><i class="fa-solid {{#if open.quest.open}}fa-lock-open{{else}}fa-lock{{/if}}"></i></button>{{/if}}
+      {{#if open.canRename}}<button type="button" class="icon" data-action="rename" data-tooltip="{{localize 'CRAWLSPACE.Messenger.Rename'}}" aria-label="{{localize 'CRAWLSPACE.Messenger.Rename'}}"><i class="fa-solid fa-pen"></i></button>{{/if}}
+      {{#if open.canAdd}}<button type="button" class="icon" data-action="addPeople" data-tooltip="{{localize 'CRAWLSPACE.Messenger.AddPeople'}}" aria-label="{{localize 'CRAWLSPACE.Messenger.AddPeople'}}"><i class="fa-solid fa-user-plus"></i></button>{{/if}}
     </header>
     <ol class="messenger-log">
       {{#each open.posts as |post|}}
       {{#if post.event}}
       <li class="messenger-event">{{post.event}}</li>
       {{else}}
-      <li class="messenger-post{{#if post.mine}} mine{{/if}}{{#if post.showHeader}} first{{/if}}">
-        {{#if post.showHeader}}{{#unless post.mine}}<img src="{{post.avatar}}" alt="">{{/unless}}{{/if}}
+      <li class="messenger-post{{#if post.mine}} mine{{/if}}{{#if post.showHeader}} first{{/if}}" data-post="{{post.id}}">
+        {{#if post.showHeader}}{{#unless post.mine}}<img src="{{post.img}}" alt="">{{/unless}}{{/if}}
         <div class="post-content">
           {{#if post.showHeader}}<div class="post-header">{{#unless post.mine}}<strong>{{post.author}}</strong>{{/unless}}<time data-tooltip="{{post.date}}">{{post.time}}</time></div>{{/if}}
-          <div class="bubble">{{post.text}}</div>
+          {{#if post.editing}}
+          <textarea name="edit" rows="2" aria-label="{{localize 'CRAWLSPACE.Messenger.Edit'}}">{{post.text}}</textarea>
+          <span class="hint edit-hint">{{localize "CRAWLSPACE.Messenger.EditHint"}}</span>
+          {{else}}
+          <div class="bubble-row">
+            {{#if post.canModify}}
+            <span class="post-tools">
+              <a data-action="editPost" data-tooltip="{{localize 'CRAWLSPACE.Messenger.Edit'}}" aria-label="{{localize 'CRAWLSPACE.Messenger.Edit'}}"><i class="fa-solid fa-pen"></i></a>
+              <a data-action="deletePost" data-tooltip="{{localize 'CRAWLSPACE.Messenger.Delete'}}" aria-label="{{localize 'CRAWLSPACE.Messenger.Delete'}}"><i class="fa-solid fa-trash"></i></a>
+            </span>
+            {{/if}}
+            <div class="bubble">{{post.text}}</div>
+          </div>
+          {{#if post.edited}}<span class="post-edited" data-tooltip="{{post.edited}}">{{localize "CRAWLSPACE.Messenger.Edited"}}</span>{{/if}}
+          {{/if}}
         </div>
       </li>
       {{/if}}
@@ -49,13 +81,16 @@
       <li class="hint messenger-empty">{{localize "CRAWLSPACE.Messenger.SayHi"}}</li>
       {{/each}}
     </ol>
-    {{#if open.joined}}
+    {{#if open.canPost}}
     <footer class="messenger-input">
       <textarea name="text" rows="2" placeholder="{{localize 'CRAWLSPACE.Messenger.Placeholder'}}" aria-label="{{localize 'CRAWLSPACE.Messenger.Placeholder'}}">{{open.text}}</textarea>
       <button type="button" class="icon" data-action="send" data-tooltip="{{localize 'CRAWLSPACE.Messenger.Send'}}" aria-label="{{localize 'CRAWLSPACE.Messenger.Send'}}"><i class="fa-solid fa-paper-plane"></i></button>
     </footer>
-    {{else}}
-    <footer class="messenger-watching hint"><i class="fa-solid fa-eye"></i> {{localize "CRAWLSPACE.Messenger.WatchingHint"}}</footer>
+    {{else if open.replyAs.length}}
+    <footer class="messenger-watching">
+      <span class="hint"><i class="fa-solid fa-eye"></i> {{localize "CRAWLSPACE.Messenger.ReplyAs"}}</span>
+      <span class="reply-as">{{#each open.replyAs as |member|}}<button type="button" data-action="replyAs" data-actor="{{member.id}}"><img src="{{member.img}}" alt=""> {{member.name}}</button>{{/each}}</span>
+    </footer>
     {{/if}}
     {{else}}
     <p class="hint messenger-empty">{{localize "CRAWLSPACE.Messenger.PickChat"}}</p>

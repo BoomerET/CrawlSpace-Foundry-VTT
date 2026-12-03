@@ -3,7 +3,7 @@
   "name": "Use Hotlist Item",
   "type": "action",
   "img": "icons/svg/chest.svg",
-  "sort": 500,
+  "sort": 600,
   "system": {
     "description": "<p>Use a potion, scroll, tool or other item on your Hotlist. Pick the item when you use it.</p>",
     "notes": "",

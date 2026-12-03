@@ -3,7 +3,7 @@
   "name": "Retrieve",
   "type": "action",
   "img": "icons/svg/item-bag.svg",
-  "sort": 400,
+  "sort": 500,
   "system": {
     "description": "<p>Take an item from your inventory or the world: into your hand, onto the ground, or onto your Hotlist.</p>",
     "notes": "",
