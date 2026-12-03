@@ -4932,10 +4932,10 @@
 .crawlspace.action-hud > .window-header { display: none; }
 .crawlspace.action-hud { overflow: visible; min-width: 0; cursor: grab; user-select: none; }
 .crawlspace.action-hud.dragging { cursor: grabbing; }
-.crawlspace.action-hud .window-content { padding: 0; overflow: visible; }
+.crawlspace.action-hud .window-content { padding: 0; overflow: visible; backdrop-filter: none; }
 .crawlspace.action-hud .action-hud-body { position: relative; display: flex; align-items: stretch; }
 .crawlspace.action-hud .action-hud-token { width: 52px; height: 52px; margin: 6px 0 6px 6px; align-self: center; object-fit: contain; border: 0; pointer-events: none; }
-.crawlspace.action-hud .no-hotbar .action-hud-buttons { flex-direction: row; padding-right: 6px; }
+.crawlspace.action-hud .no-hotbar .action-hud-buttons { flex-direction: row; padding-right: 16px; }
 .crawlspace.action-hud .action-hud-panel, .crawlspace.action-hud button, .crawlspace.action-hud .hotbar-slot { cursor: pointer; }
 .crawlspace.action-hud .action-hud-buttons { display: flex; flex-direction: column; gap: 3px; padding: 6px 0 6px 6px; }
 .crawlspace.action-hud .action-hud-buttons button { flex: 1; min-height: 0; height: auto; padding: 2px 8px; font-size: 11px; line-height: 1.2; white-space: nowrap; justify-content: flex-start; gap: 4px; }
