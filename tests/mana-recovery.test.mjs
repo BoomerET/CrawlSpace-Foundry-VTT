@@ -52,6 +52,11 @@ test('Hours used for Meditation are not Calm Hours', () => {
   assert.equal(calmHours(1, [3000], 10800), 1)
   assert.equal(calmHours(1, [10000], 10800), 0)
   assert.equal(calmHours(3, [], 10800), 3)
+  // Meditate, then Hourly Recovery: the clock moves from 7200 to 10800 after the Meditation at 7200.
+  assert.equal(calmHours(1, [7200], 10800), 0)
+  // Hourly Recovery that skips time: the Meditation is at the same moment.
+  assert.equal(calmHours(1, [10800], 10800), 0)
+  assert.equal(calmHours(2, [7200, 10800], 10800), 0)
 })
 
 test('Hourly recovery: standard 5 per hour, house rule Calm Hours', () => {

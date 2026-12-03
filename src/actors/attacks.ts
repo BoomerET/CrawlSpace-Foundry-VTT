@@ -2,6 +2,7 @@ import { spellCastChoices } from './cast-options'
 import { loadedAmmo, withAmmoDamage } from '../rules/ammunition'
 import { recordUse } from './item-value'
 import { applyCastEffects, itemCardDetails } from '../effects/use-conditions'
+import { recordSpellCast } from '../settings/mana'
 import { orderRows } from '../rules/row-order'
 import { markAttackAdvancement } from '../documents/item'
 import { spellKillBonus } from '../effects/killing-blows'
@@ -373,6 +374,8 @@ async function attackWithSource(actor: any, row: AttackRow, source: any, options
     // A weapon (or thrown explosive) used: its History counts it.
     if (result && source) await recordUse(source)
     if (result && source?.type === 'spell') await applyCastEffects(source)
+    // Mana Recovery house rule: an attack spell cast from a row counts as casting a spell this round.
+    if (result && [source, skill].some((item) => item?.type === 'spell')) await recordSpellCast(actor)
     return result
   })
 }

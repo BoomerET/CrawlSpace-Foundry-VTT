@@ -1,6 +1,7 @@
 import { CREATE_ITEM_CLASS } from '../apps/item-create'
 import { fireTriggers } from '../effects/triggers'
 import { applyCastEffects, runReductions } from '../effects/use-conditions'
+import { recordSpellCast } from '../settings/mana'
 import { castScroll, learnFromTome, scrollSpell, tomeSpell } from '../actors/scrolls'
 import { openLootBoxes } from '../loot/boxes'
 import { recordUse } from '../actors/item-value'
@@ -139,8 +140,7 @@ export class CrawlItem extends Item {
           if (result && (this.type === 'spell' || rankZero || this.system.checkType !== 'Passive')) await markAttackAdvancement(actor, [this], (result as any)?.effectSkills ?? [])
           if (result) await applyCastEffects(this)
           // Mana Recovery house rule: a crawler who cast a spell this round gets no Combat Recovery at Clean Up.
-          if (result && this.type === 'spell' && game.combat?.started)
-            await actor.setFlag('crawlspace', 'lastSpellCast', { combat: game.combat.id, round: game.combat.round })
+          if (result && this.type === 'spell') await recordSpellCast(actor)
           // Spells with canvas automation (Puddle Jumper, Torch) carry on from their cast card.
           if (result) await afterSpellCast(this, result)
           // Attacks play their animation from rollAttack; other skills and spells (Heal) play it here.

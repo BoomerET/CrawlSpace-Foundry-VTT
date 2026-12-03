@@ -20,7 +20,7 @@ import { advancementCheck, advances, canAssignStats, pendingStatPoints, recoverC
 import { calmHours, canMeditate, meditationMana, meditationTier, recentMeditations } from '../rules/mana-recovery'
 import { floorCheckDc } from '../rules/floor-checks'
 import { penaltyModifiers, rollCheck } from '../dice/rolls'
-import { manaRecoveryHouseRuleOn } from '../settings/mana'
+import { actorCombat, manaRecoveryHouseRuleOn } from '../settings/mana'
 
 async function report(actor: any, title: string, lines: string[]) {
   const content = `<div class="crawlspace chat-card upkeep-card"><h3>${title}</h3><ul>${lines.map((line) => `<li>${line}</li>`).join('')}</ul></div>`
@@ -74,9 +74,12 @@ export async function restParty(actors: any[], kind: RecoveryKind, hours = 1, op
 async function recover(actor: any, kind: RecoveryKind, hours: number) {
   const before = { health: actor.system.health.value, mana: actor.system.mana.value }
   const system = actor.system
-  // Mana Recovery house rule: hourly recovery counts Calm Hours, leaving out hours used for Meditation. restParty has
-  // already moved the clock on, so the hours spent end now.
-  const calm = manaRecoveryHouseRuleOn() && kind === 'hourly' ? calmHours(hours, actor.getFlag('crawlspace', 'meditations') ?? [], game.time.worldTime) : null
+  // Mana Recovery house rule: hourly recovery counts Calm Hours, leaving out an hour for each Meditation not yet
+  // counted (the clock doesn't move for Meditation, so it can fall on the first hour of this recovery). Each one is
+  // counted once: the flag is cleared here.
+  const meditatedHourly = manaRecoveryHouseRuleOn() && kind === 'hourly'
+  const calm = meditatedHourly ? calmHours(hours, actor.getFlag('crawlspace', 'uncountedMeditations') ?? [], game.time.worldTime) : null
+  if (meditatedHourly && actor.getFlag('crawlspace', 'uncountedMeditations')) await actor.unsetFlag('crawlspace', 'uncountedMeditations')
   const result = recoverCrawler(kind, system.health.value, system.mana.value, system.mana.max, hours, calm)
   await actor.update({ 'system.health.value': result.health, 'system.mana.value': result.mana, 'system.health.dyingCountdown': null })
   const removed: string[] = []
@@ -101,12 +104,12 @@ async function recover(actor: any, kind: RecoveryKind, hours: number) {
 
 /**
  * Mana Recovery house rule: 10 minutes of Meditation, an Unopposed INT Check against 10 + Floor, once per hour and not
- * in combat. The GM moves the clock on. The hour it falls in is not a Calm Hour (recover above).
+ * in combat. The clock doesn't move; the next Hourly Recovery leaves out an hour for it (recover above).
  */
 export async function meditate(actor: any) {
   const esc = foundry.utils.escapeHTML
   if (!actor.isOwner) return
-  if (game.combats?.some((combat: any) => combat.started && combat.combatants.some((combatant: any) => combatant.actorId === actor.id)))
+  if (actorCombat(actor))
     return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Upkeep.MeditateInCombat', { name: actor.name }))
   const now = game.time.worldTime
   const meditations: number[] = actor.getFlag('crawlspace', 'meditations') ?? []
@@ -123,7 +126,13 @@ export async function meditate(actor: any) {
   const max = Number(actor.system.mana.max) || 0
   const current = Number(actor.system.mana.value) || 0
   const restored = Math.min(max, current + meditationMana(meditationTier(result.outcome), max))
-  await actor.update({ 'system.mana.value': restored, 'flags.crawlspace.meditations': [...recentMeditations(meditations, now), now] })
+  // `meditations` limits Meditation to once per hour; `uncountedMeditations` takes the hour off the next Hourly Recovery.
+  const uncounted: number[] = actor.getFlag('crawlspace', 'uncountedMeditations') ?? []
+  await actor.update({
+    'system.mana.value': restored,
+    'flags.crawlspace.meditations': [...recentMeditations(meditations, now), now],
+    'flags.crawlspace.uncountedMeditations': [...recentMeditations(uncounted, now), now],
+  })
   await report(actor, game.i18n.localize('CRAWLSPACE.Upkeep.Actions.meditate'), [
     `<b>${esc(actor.name)}</b>: ${game.i18n.format('CRAWLSPACE.Upkeep.Meditated', { mana: Math.max(0, restored - current) })}`,
   ])

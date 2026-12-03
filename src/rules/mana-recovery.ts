@@ -27,10 +27,14 @@ export const meditationMana = (tier: MeditationTier, max: number) => pctOf(max, 
 /** A crawler may benefit from Meditation once per hour. */
 export const canMeditate = (meditations: number[], now: number) => !meditations.some((time) => now - time < 3600)
 
-/** Calm Hours in an hourly recovery that ended at `now`: the hours spent, less those used for Meditation. */
+/**
+ * Calm Hours in an hourly recovery that ended at `now`: the hours spent, less one for each Meditation not yet counted
+ * in them. A Meditation right at the start counts (the clock doesn't move for Meditation, so meditating and then
+ * running Hourly Recovery puts it there), as does one at `now` when the recovery skips time.
+ */
 export function calmHours(hours: number, meditations: number[], now: number) {
   const start = now - hours * 3600
-  const used = meditations.filter((time) => time > start && time <= now).length
+  const used = meditations.filter((time) => time >= start && time <= now).length
   return Math.max(0, hours - used)
 }
 

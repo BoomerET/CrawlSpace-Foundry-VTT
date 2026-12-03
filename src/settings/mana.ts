@@ -16,3 +16,17 @@ export function registerManaRecoverySetting() {
     default: false,
   })
 }
+
+/** The started combat this actor is fighting in, if any. */
+export const actorCombat = (actor: any) =>
+  game.combats?.find((combat: any) => combat.started && combat.combatants.some((combatant: any) => combatant.actorId === actor?.id)) ?? null
+
+/**
+ * A spell was cast: the caster gets no Combat Recovery at this round's Clean Up. Called wherever a spell is cast:
+ * the spell's own use (documents/item.ts) and attack rows on the Actions tab, hotlist and Action HUD (actors/attacks.ts).
+ */
+export async function recordSpellCast(actor: any) {
+  if (!manaRecoveryHouseRuleOn() || actor?.type !== 'crawler') return
+  const combat = actorCombat(actor)
+  if (combat) await actor.setFlag('crawlspace', 'lastSpellCast', { combat: combat.id, round: combat.round })
+}
