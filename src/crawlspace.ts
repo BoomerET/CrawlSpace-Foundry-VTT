@@ -81,6 +81,7 @@ import { registerHomebrewSetting } from './settings/homebrew'
 import { registerManaRecoverySetting } from './settings/mana'
 import { registerCalmHours } from './apps/calm-hours'
 import { registerSettingsLayout } from './settings/layout'
+import { registerHomebrewMenu } from './settings/homebrew-menu'
 import { registerHandRules } from './rules/hands-upkeep'
 import { registerScrollPicker } from './actors/scrolls'
 import { registerChatPopout } from './chat/popout'
@@ -152,6 +153,7 @@ Hooks.once('init', () => {
   registerTooltipDelay()
   registerAnimationDefaults()
   registerSettingsLayout()
+  registerHomebrewMenu()
   registerVehicleExplosions()
   registerRace()
   registerStandardDebuffRules()

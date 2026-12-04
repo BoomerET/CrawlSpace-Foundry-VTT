@@ -1,0 +1,5 @@
+{{!-- The Homebrew window (settings/homebrew-menu.ts): the homebrew and house-rule settings, drawn as core draws its settings. --}}
+<p class="hint">{{localize "CRAWLSPACE.Settings.HomebrewMenu.Intro"}}</p>
+{{#each entries as |entry|}}
+{{formGroup entry.field value=entry.value input=entry.input rootId=@root.rootId localize=true}}
+{{/each}}

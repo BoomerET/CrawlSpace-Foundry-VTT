@@ -1176,6 +1176,13 @@
         "Name": "Character builder homebrew",
         "Hint": "Offer the system's built-in homebrew backgrounds and starting weapons, hand-to-hand skills and attack spells in the character builder. Off: they are left out wherever they are (the homebrew compendiums or world copies from a CrawlSpace import), and the builder shows the book choices plus backgrounds, skills, spells and items made in this world or in other compendiums."
       },
+      "HomebrewMenu": {
+        "Name": "Homebrew and house rules",
+        "Label": "Homebrew",
+        "Hint": "The homebrew compendiums, the Mana Recovery house rule, Personal Spaces, gear sets, item values and the other homebrew options.",
+        "Title": "CrawlSpace Homebrew",
+        "Intro": "Options that go beyond the published rules. Turn off any you don't use at your table."
+      },
       "ManaRecoveryHouseRule": {
         "Name": "House rule: Mana Recovery",
         "Hint": "Hourly Recovery gives each Calm Hour 20% of max mana (minimum 5). At Clean Up, a crawler who cast no spell that round and is not Dying regains half the floor number in mana (rounded up). Party Upkeep gains Meditate: an INT check against 10 + Floor, once per hour, for 20%, 10%, 5% or no mana. Meditating doesn't move the clock (the GM is asked whether to skip its 10 minutes), but it is that hour's mana: the Hourly Recovery for the hour it falls in, or that starts less than an hour after it, gives health and no mana for it. Short and Long Rests are unchanged. The Mana Recovery house rule is by Taldak (Discord: Taldak1337); first coded by Rob (Discord: bobbo_w)."

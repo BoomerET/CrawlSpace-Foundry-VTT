@@ -6,10 +6,29 @@ export const SETTING_GROUPS: readonly { id: string; keys: readonly string[] }[] 
   { id: 'frames', keys: ['crawlerFramePlayers', 'crawlerMarks'] },
   { id: 'combat', keys: ['autoAdvancePhase', 'spellCastOptions', 'encounterTuner'] },
   { id: 'bosses', keys: ['autoBossBattle', 'bossHealthBar', 'bossBattleSound', 'soundBites'] },
-  { id: 'upkeep', keys: ['upkeepAutomation', 'playerUpkeep', 'calmHourRecovery', 'dayLength'] },
+  { id: 'upkeep', keys: ['upkeepAutomation', 'playerUpkeep', 'dayLength'] },
   { id: 'crafting', keys: ['craftApproval', 'craftRules', 'craftCategories'] },
-  { id: 'compendiums', keys: ['homebrewCompendium', 'builderHomebrew', 'manaRecoveryHouseRule', 'personalSpaces', 'spaceTrainingLevels', 'skillCreator', 'rewardTables', 'gearSets', 'determineValuePerks', 'showItemValues'] },
+  // The Homebrew button (settings/homebrew-menu.ts); its settings sit in its own window.
+  { id: 'compendiums', keys: ['homebrewMenu'] },
   { id: 'leaderboard', keys: ['leaderboardTools'] },
+]
+
+/**
+ * The homebrew and house-rule settings, in the order the Homebrew window lists them. They leave the CrawlSpace list
+ * (config: false) and keep their keys and values.
+ */
+export const HOMEBREW_SETTINGS: readonly string[] = [
+  'homebrewCompendium',
+  'builderHomebrew',
+  'manaRecoveryHouseRule',
+  'calmHourRecovery',
+  'personalSpaces',
+  'spaceTrainingLevels',
+  'skillCreator',
+  'rewardTables',
+  'gearSets',
+  'determineValuePerks',
+  'showItemValues',
 ]
 
 /** The boxes for the settings on show (a player sees fewer than the GM), without empty ones. */
