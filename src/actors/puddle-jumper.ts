@@ -7,6 +7,7 @@
  * own move on the active GM's client.
  */
 import { MAX_ALLIES, cellKey, findLandings, teleportDelay, teleportReach, type Cell } from '../rules/puddle-jumper'
+import { teleportTokens } from '../tokens/teleport-animation'
 
 const CHANNEL = 'system.crawlspace'
 const esc = (value: unknown) => foundry.utils.escapeHTML(String(value ?? ''))
@@ -248,12 +249,15 @@ async function answerAsk(request: { id: string; from: string; scene: string; tok
   game.socket.emit(CHANNEL, { type: 'puddleJumperAnswer', id: request.id, to: request.from, yes: yes === true })
 }
 
-/** Move everyone at once with Foundry's teleport movement (displace): no path is walked, walls don't stop it. */
+/**
+ * Move everyone at once with Foundry's teleport movement (displace): no path is walked, walls don't stop it. Each
+ * token vanishes and reappears with an animation when Sequencer and JB2A are active (tokens/teleport-animation.ts).
+ */
 async function moveTokens(scene: any, moves: Move[]) {
   const instructions = Object.fromEntries(
     moves.map((move) => [move._id, { destination: { x: move.x, y: move.y, action: 'displace' }, constrainOptions: { ignoreWalls: true, ignoreCost: true }, autoRotate: false, showRuler: false }]),
   )
-  await scene.moveTokens(instructions)
+  await teleportTokens(scene, moves, () => scene.moveTokens(instructions))
 }
 
 /** Cards whose teleport is being resolved here (asking allies takes a while): a second click does nothing. */
