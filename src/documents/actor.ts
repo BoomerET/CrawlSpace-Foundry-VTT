@@ -1,4 +1,5 @@
 import { endMinion, isRaised } from '../actors/minions'
+import { addStartingKit } from '../actors/starting-kit'
 import { announceImmunity } from '../effects/immunity'
 import { creditKillingBlow, spellKillBonus } from '../effects/killing-blows'
 import { expireActorEvent } from '../time'
@@ -41,6 +42,13 @@ export class CrawlActor extends Actor {
   static async createDialog(data: any = {}, createOptions: any = {}, options: any = {}, ...rest: any[]) {
     const classes = [...(options.classes ?? []), 'crawl-create-actor']
     return (super.createDialog as any)(data, createOptions, { ...options, classes }, ...rest)
+  }
+
+  /** A crawler made blank starts with Unarmed Combat (Rank 3) and Heal (actors/starting-kit.ts). */
+  async _preCreate(data: any, options: any, user: any) {
+    const allowed = await super._preCreate(data, options, user)
+    if (allowed === false) return false
+    await addStartingKit(this, data)
   }
 
   /** Not a class field: Foundry prepares data inside the Document constructor, before fields initialize. */
