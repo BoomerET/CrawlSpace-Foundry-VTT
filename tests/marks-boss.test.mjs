@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { KILL_KINDS, crawlerMarks, migrateKills, stepKill } from '../src/rules/crawler-marks.ts'
+import { KILL_KINDS, crawlerMarks, creditsKill, killKindOf, lastBlow, migrateKills, onLeaderboard, stepKill } from '../src/rules/crawler-marks.ts'
 import { BOSS_BATTLE_SOUND, battleSides, cleanBattle, groupFighters, soundSource } from '../src/rules/boss-battle.ts'
 import { cleanParties, partyNameOf } from '../src/rules/party.ts'
 
@@ -16,8 +16,59 @@ test('kills are listed from the most important: floor boss down to crawlers', ()
       ['neighborhood', 'star', 'bronze'],
       ['leaderboard', 'skull', 'gold'],
       ['crawlers', 'skull', 'white'],
+      ['hunters', 'dagger', 'red'],
     ],
   )
+})
+
+test('a kill adds to its tier star for bosses, a skull for crawlers, and a dagger for hunters and tourists', () => {
+  assert.equal(killKindOf({ type: 'mob', system: { kind: 'boss', bossTier: 'Borough' } }), 'borough')
+  assert.equal(killKindOf({ type: 'mob', system: { kind: 'boss', bossTier: 'Floor' } }), 'floor')
+  assert.equal(killKindOf({ type: 'mob', system: { kind: 'boss', bossTier: 'nonsense' } }), 'neighborhood')
+  assert.equal(killKindOf({ type: 'crawler', system: {} }), 'crawlers')
+  assert.equal(killKindOf({ type: 'crawler', system: {}, onLeaderboard: true }), 'leaderboard')
+  assert.equal(killKindOf({ type: 'mob', system: { kind: 'mob', crawler: true } }), 'crawlers')
+  assert.equal(killKindOf({ type: 'mob', system: { kind: 'mob', outsider: true } }), 'hunters')
+  // A boss that is also an outsider is still a boss.
+  assert.equal(killKindOf({ type: 'mob', system: { kind: 'boss', bossTier: 'City', outsider: true } }), 'city')
+})
+
+test("ordinary mobs, gods, NPCs and an outsider's pet count for nothing", () => {
+  assert.equal(killKindOf({ type: 'mob', system: { kind: 'mob' } }), null)
+  assert.equal(killKindOf({ type: 'mob', system: { kind: 'god' } }), null)
+  assert.equal(killKindOf({ type: 'npc', system: {} }), null)
+  assert.equal(killKindOf({ type: 'mob', system: { kind: 'mob', outsider: true, master: 'Actor.x' } }), null)
+  assert.equal(killKindOf(null), null)
+})
+
+test('a crawler is on the leaderboard when a row links it or has its name', () => {
+  const rows = [{ name: 'Lucia Mar', actorUuid: '' }, { name: 'Somebody', actorUuid: 'Actor.carl' }]
+  assert.equal(onLeaderboard(rows, { uuid: 'Actor.carl', name: 'Carl' }), true)
+  assert.equal(onLeaderboard(rows, { uuid: 'Actor.lucia', name: ' lucia mar ' }), true)
+  assert.equal(onLeaderboard(rows, { uuid: 'Actor.donut', name: 'Donut' }), false)
+  assert.equal(onLeaderboard([{ name: '' }], { uuid: 'Actor.x', name: '' }), false)
+  assert.equal(onLeaderboard(undefined, { uuid: 'Actor.x', name: 'X' }), false)
+})
+
+test('a death counts once, for whoever dealt the blow, and never for damage with no attacker or to yourself', () => {
+  assert.equal(creditsKill('Actor.carl', 'Actor.boss', false), true)
+  assert.equal(creditsKill('Actor.carl', 'Actor.boss', true), false)
+  assert.equal(creditsKill(undefined, 'Actor.boss', false), false)
+  assert.equal(creditsKill('', 'Actor.boss', false), false)
+  assert.equal(creditsKill('Actor.carl', 'Actor.carl', false), false)
+})
+
+test("a crawler remembers who put it on its last slot, so its death later counts for them", () => {
+  assert.deepEqual(lastBlow('Actor.carl', true), { 'flags.crawlspace.lastBlow': 'Actor.carl' })
+  assert.deepEqual(lastBlow('Actor.carl', false), {})
+  assert.deepEqual(lastBlow(undefined, true), {})
+})
+
+test('the dagger count shows after the skulls', () => {
+  assert.deepEqual(crawlerMarks({ hunters: 2, crawlers: 1 }).map((mark) => [mark.key, mark.icon, mark.count]), [
+    ['crawlers', 'skull', 1],
+    ['hunters', 'dagger', 2],
+  ])
 })
 
 test('a crawler shows one mark per kind earned, with its count, most important first', () => {

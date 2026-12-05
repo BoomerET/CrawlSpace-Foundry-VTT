@@ -818,10 +818,11 @@
         "borough": "Borough bosses",
         "neighborhood": "Neighborhood bosses",
         "leaderboard": "Leaderboard crawlers",
-        "crawlers": "Crawlers"
+        "crawlers": "Crawlers",
+        "hunters": "Hunters and tourists"
       },
-      "Setting": "Skulls and stars in crawler frames",
-      "SettingHint": "Show the skulls (crawlers and leaderboard crawlers killed) and stars (bosses killed, coloured by tier) beside each crawler's name in the crawler frames. Count them in the Kills window on the crawler sheet."
+      "Setting": "Skulls, stars and daggers in crawler frames",
+      "SettingHint": "Show the skulls (crawlers and leaderboard crawlers killed), stars (bosses killed, coloured by tier) and red daggers (hunters and tourists killed) beside each crawler's name in the crawler frames. Kills count themselves when a crawler, or its pet or minion, deals the killing blow; damage applied with no attacker counts for nobody. Change the counts in the Kills window on the crawler sheet."
     },
     "BossBar": {
       "Boss": "Boss health",

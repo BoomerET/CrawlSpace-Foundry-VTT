@@ -2,6 +2,8 @@ import { endMinion, isRaised } from '../actors/minions'
 import { addStartingKit } from '../actors/starting-kit'
 import { announceImmunity } from '../effects/immunity'
 import { creditKillingBlow, spellKillBonus } from '../effects/killing-blows'
+import { countKill, killerCrawlerOf } from '../effects/kill-marks'
+import { KILL_KINDS, lastBlow, stepKill } from '../rules/crawler-marks'
 import { expireActorEvent } from '../time'
 import { endConditionsOn } from '../effects/end-triggers'
 import { HEALTH_MAX } from '../config'
@@ -156,7 +158,9 @@ export class CrawlActor extends Actor {
   /** Run a health change and post its card, whose Undo puts back everything it changed (documents/undo.ts). */
   async #recorded(options: DamageOptions, run: () => Promise<{ message: string; snapshot: Record<string, any> } | undefined>) {
     if (options.chat === false) return run()
-    const actors = await involvedActors(this, [options.attacker, options.killingBlowSpell])
+    // The killer's crawler too (a pet's or minion's master): a kill adds to its count, and Undo takes it back.
+    const killer = await killerCrawlerOf(options.attacker)
+    const actors = await involvedActors(this, [options.attacker, options.killingBlowSpell, killer?.uuid])
     const { result, undo } = await recordUndo(actors, run)
     if (!result) return result
     return this.#postHealthCard(result.message, result.snapshot, options, undo)
@@ -178,7 +182,7 @@ export class CrawlActor extends Actor {
       // A Dying crawler loses a countdown round instead of taking damage.
       if (system.isDying && incoming > 0) {
         const countdown = Math.max(0, (system.health.dyingCountdown ?? system.attributes.con.mod) - 1)
-        await this.update({ 'system.health.dyingCountdown': countdown })
+        await this.update({ 'system.health.dyingCountdown': countdown, ...lastBlow(options.attacker, true) })
         return { message: `${this.name} is Dying: countdown drops to ${countdown}.`, snapshot: before }
       }
       const healthValues = system.health.slots
@@ -195,7 +199,8 @@ export class CrawlActor extends Actor {
         magicDamageCap,
       })
       const health = Math.max(0, system.health.value - result.slotsLost * 10)
-      await this.update({ 'system.health.value': health, 'system.shield.slots': result.shieldStates })
+      // Down to the last slot: whoever did it is credited if the crawler dies (effects/kill-marks.ts).
+      await this.update({ 'system.health.value': health, 'system.shield.slots': result.shieldStates, ...lastBlow(options.attacker, health <= 10) })
       if (result.slotsLost > 0) await endConditionsOn(this, 'damaged')
       await this.#updateConditionShields(shields, result.conditionShields)
       const wasDying = this.statuses.has('dying')
@@ -226,6 +231,7 @@ export class CrawlActor extends Actor {
     if (result.slotsLost >= remaining) await this.#markDefeated()
     const killed = remaining > 0 && result.slotsLost >= remaining
     if (killed) await creditKillingBlow(options.killingBlowSpell)
+    if (killed) await countKill(this, options.attacker)
     const summary = this.#describe(result, types, incoming)
     await this.#afterDamage(result.slotsLost, false, options, killed)
     return { message: `${this.name} lost ${result.slotsLost} health slot${result.slotsLost === 1 ? '' : 's'}. ${summary}`, snapshot: before }
@@ -242,6 +248,12 @@ export class CrawlActor extends Actor {
     if (item?.type !== 'spell' || !item.system.killingBlowStacking) return
     const rank = item.system.rank.total
     await item.update({ 'system.killingBlowStacks': Math.min(rank, spellKillBonus(item, rank) + 1), 'system.killingBlowFloor': String(this.system.details.floor), 'system.killingBlowAt': Date.now(), 'flags.crawlspace.killingBlowTime': game.time.worldTime })
+  }
+
+  /** One more boss, crawler or hunter killed (effects/kill-marks.ts): the count by this crawler's name. */
+  async recordKill(key: string) {
+    if (this.type !== 'crawler' || !KILL_KINDS.some((kind) => kind.key === key)) return
+    await this.update({ [`system.kills.${key}`]: stepKill(this.system.kills?.[key], 1) })
   }
 
   /** Mana and health regeneration effects, for in-game seconds that passed (combat rounds or the clock). */
@@ -273,7 +285,7 @@ export class CrawlActor extends Actor {
       const before = { health: system.health.value, shield: [...system.shield.slots] }
       const health = Math.min(HEALTH_MAX, system.health.value + count * 10)
       const healed = Math.floor((health - system.health.value) / 10)
-      await this.update({ 'system.health.value': health, 'system.health.dyingCountdown': null })
+      await this.update({ 'system.health.value': health, 'system.health.dyingCountdown': null, ...(health > 10 ? { 'flags.crawlspace.-=lastBlow': null } : {}) })
       await this.#syncDying(before.health, health)
       if (healed > 0) await expireActorEvent('healed', [this])
       if (healed > 0) await fireEvent(this, 'healed')

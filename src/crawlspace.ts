@@ -29,6 +29,7 @@ import { registerAchievementRewards } from './actors/achievement-rewards'
 import { registerCooldownIcons } from './effects/cooldowns'
 import { registerConditionDrops } from './effects/use-conditions'
 import { registerTriggers } from './effects/triggers'
+import { registerKillMarks } from './effects/kill-marks'
 import { createTokenHUD } from './effects/stacks'
 import { createCrawlToken } from './canvas/token-badges'
 import { advanceTime, settleTime, registerTime } from './time'
@@ -299,6 +300,7 @@ Hooks.once('init', () => {
   registerCooldownIcons()
   registerConditionDrops()
   registerTriggers()
+  registerKillMarks()
   registerGridCalibration()
   registerSceneConfigTweaks()
   registerItemCreateGroups()

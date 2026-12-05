@@ -222,7 +222,7 @@ export class CrawlerData extends CrawlActorData {
         regrets: html(),
       }),
       importantKills: new fields.ArrayField(new fields.StringField({ blank: true })),
-      /** The marks by the crawler's name: crawlers, leaderboard crawlers and bosses killed (rules/crawler-marks.ts). */
+      /** The marks by the crawler's name: crawlers, leaderboard crawlers, bosses, and hunters and tourists killed (rules/crawler-marks.ts). */
       kills: new fields.SchemaField(Object.fromEntries(KILL_KINDS.map((kind) => [kind.key, integer(0, { min: 0 })]))),
       clubs: new fields.ArrayField(new fields.StringField({ blank: true })),
       hotlist: new fields.SchemaField({ items: new fields.ArrayField(new fields.StringField({ blank: true })) }),

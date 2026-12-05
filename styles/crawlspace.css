@@ -3072,6 +3072,7 @@
   .mark-platinum { color: #9eeef3; text-shadow: 0 0 3px rgb(143 224 230 / 55%); }
   .mark-legendary { color: #d08cff; text-shadow: 0 0 4px rgb(194 124 240 / 70%); }
   .mark-celestial { color: #fff6c2; text-shadow: 0 0 4px #fff2a8, 0 0 8px rgb(255 214 120 / 80%); }
+  .mark-red { color: #e8323a; text-shadow: 0 0 3px rgb(200 20 30 / 60%); }
   :is(#crawl-frames, .crawl-party-screen) .frame-mark b { color: #fff; text-shadow: none; }
   .crawlspace .crawler-kills-button { width: 100%; }
   /* Race or class selection (apps/build-picker.ts). */

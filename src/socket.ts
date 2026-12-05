@@ -10,7 +10,7 @@ import { formMissingRequest } from './actors/forms'
  */
 const CHANNEL = 'system.crawlspace'
 
-const ACTOR_METHODS = new Set(['applyDamage', 'applyHealing', 'restoreHealth', 'addDebuff', 'awardKillingBlow', 'endMinion'])
+const ACTOR_METHODS = new Set(['applyDamage', 'applyHealing', 'restoreHealth', 'addDebuff', 'awardKillingBlow', 'endMinion', 'recordKill'])
 const COMBAT_METHODS = new Set(['markDone', 'respondToDeclaration', 'recordDeclarationDamage'])
 
 type Request =
