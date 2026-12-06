@@ -78,6 +78,7 @@
     <label data-tooltip="{{localize 'CRAWLSPACE.Ammo.TypeHint'}}">{{localize "CRAWLSPACE.Ammo.Type"}}<input type="text" name="system.ammoType" value="{{systemSource.ammoType}}" list="ammo-{{item.id}}" placeholder="{{#if systemSource.special}}{{localize 'CRAWLSPACE.Ammo.Any'}}{{/if}}"></label>
     <datalist id="ammo-{{item.id}}">{{#each ammoSuggestions}}<option value="{{this}}"></option>{{/each}}</datalist>
     <label class="check" data-tooltip="{{localize 'CRAWLSPACE.Ammo.SpecialHint'}}"><input type="checkbox" name="system.special" {{checked systemSource.special}}> {{localize "CRAWLSPACE.Ammo.Special"}}</label>
+    <label class="check" data-tooltip="{{localize 'CRAWLSPACE.Ammo.InfiniteHint'}}"><input type="checkbox" name="system.infinite" {{checked systemSource.infinite}}> {{localize "CRAWLSPACE.Ammo.Infinite"}}</label>
   {{/if}}
 
   {{#if (eq type "lootBox")}}

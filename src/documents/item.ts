@@ -8,6 +8,7 @@ import { recordUse } from '../actors/item-value'
 import { buildEffect, effectDuration, stableId } from '../import/convert'
 import { BUILD_EFFECT_FIELDS } from '../data/items'
 import { isHandItem } from '../rules/hands'
+import { isInfiniteAmmo } from '../rules/ammunition'
 import { itemCooldown, withCooldowns } from '../effects/cooldowns'
 import { penaltyModifiers, rollAttack, rollCheck, rollDamage, speakerFor, type Modifier } from '../dice/rolls'
 import { playItemAnimation } from '../tokens/animations'
@@ -87,6 +88,8 @@ export class CrawlItem extends Item {
 
   /** Spend one unit of a consumable or linked ammunition; false (and a warning) when none are left. */
   async spendOne(): Promise<boolean> {
+    // Infinite ammunition is never used up.
+    if (isInfiniteAmmo(this as any)) return true
     const quantity = Number(this.system.quantity) || 0
     if (quantity <= 0) {
       ui.notifications.warn(game.i18n.format('CRAWLSPACE.Warn.NoneLeft', { name: this.name }))

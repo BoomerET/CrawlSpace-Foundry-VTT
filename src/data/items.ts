@@ -376,6 +376,8 @@ export class AmmunitionData extends foundry.abstract.TypeDataModel {
       /** "Arrow", "Bolt", "Bullet"…; blank special ammunition fits any weapon that takes ammunition. */
       ammoType: text(),
       special: new fields.BooleanField(),
+      /** An infinite source: firing it never spends one (rules/ammunition.ts isInfiniteAmmo). */
+      infinite: new fields.BooleanField(),
       /** Special ammunition's extra damage and its types. */
       damage: damageSchema(),
       /** Its damage types replace the weapon's instead of joining them. */

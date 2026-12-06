@@ -581,7 +581,9 @@
       "Kind": "Kind",
       "None": "No {type}",
       "NoneHint": "This weapon takes {type}. Add some to the inventory to load it.",
-      "Choose": "Choose the ammunition to load"
+      "Choose": "Choose the ammunition to load",
+      "Infinite": "Infinite",
+      "InfiniteHint": "An endless supply: firing it never uses one up, and it is never removed from the inventory."
     },
     "SpellAuto": {
       "PuddleJumper": {

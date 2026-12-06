@@ -51,8 +51,11 @@ export function loadedAmmo(weapon: AmmoItem | null | undefined, items: AmmoItem[
   const fits = compatibleAmmo(weapon, items)
   if (!fits.length) return null
   const chosen = [picked, weapon?.system?.loadedAmmo].map((id) => (id ? fits.find((item) => item.id === id) : null)).find(Boolean)
-  return chosen ?? fits.find((item) => (Number(item.system?.quantity) || 0) > 0) ?? fits[0]
+  return chosen ?? fits.find((item) => isInfiniteAmmo(item) || (Number(item.system?.quantity) || 0) > 0) ?? fits[0]
 }
+
+/** Ammunition ticked Infinite: firing it never spends one, and it never runs out. */
+export const isInfiniteAmmo = (item: AmmoItem | null | undefined) => item?.type === 'ammunition' && !!item.system?.infinite
 
 /** Join damage formulas: "1d8" and "+1d6" → "1d8 + 1d6". */
 const join = (...parts: unknown[]) =>

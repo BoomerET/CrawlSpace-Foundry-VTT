@@ -18,7 +18,7 @@ import { applyFollowerAbility, assignPetStats, commandFollower, currentPetRole, 
 import { ATTITUDES } from '../rules/pets'
 import { pendingStatPoints } from '../rules/upkeep'
 import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, resolveAttack, rowAmmunition, UNARMED_ID, unarmedRow } from '../actors/attacks'
-import { compatibleAmmo } from '../rules/ammunition'
+import { compatibleAmmo, isInfiniteAmmo } from '../rules/ammunition'
 import { castInherent, inherentSpellRows } from '../actors/inherent'
 import { CrawlRowConfig, type RowKind } from '../apps/row-config'
 import { fillActorDamage } from '../import/fill-damage'
@@ -752,6 +752,7 @@ export class CrawlerSheet extends CrawlActorSheet {
       img: item.img,
       quantity: Number(item.system.quantity) || 0,
       special: item.type === 'ammunition' && !!item.system.special,
+      infinite: isInfiniteAmmo(item),
       loaded: item.id === loaded?.id,
     })
     const choices = compatibleAmmo(weapon, [...actor.items])

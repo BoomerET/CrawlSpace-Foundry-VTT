@@ -35,7 +35,7 @@
             <div class="ammo-picker">
               <button type="button" class="ammo-loaded {{#unless attack.ammo.loaded}}empty{{/unless}}" data-action="toggleAmmo" data-tooltip="{{localize 'CRAWLSPACE.Ammo.Choose'}}" {{#unless @root.editable}}disabled{{/unless}}>
                 {{#with attack.ammo.loaded}}
-                <img src="{{img}}" alt=""><span class="ammo-name">{{name}}</span>{{#if special}}<i class="fa-solid fa-star ammo-special" data-tooltip="{{localize 'CRAWLSPACE.Ammo.Special'}}"></i>{{/if}}<span class="ammo-count {{#unless quantity}}none{{/unless}}"><i class="fa-solid fa-bars-staggered"></i> {{quantity}}</span>
+                <img src="{{img}}" alt=""><span class="ammo-name">{{name}}</span>{{#if special}}<i class="fa-solid fa-star ammo-special" data-tooltip="{{localize 'CRAWLSPACE.Ammo.Special'}}"></i>{{/if}}{{#if infinite}}<span class="ammo-count infinite" data-tooltip="{{localize 'CRAWLSPACE.Ammo.Infinite'}}"><i class="fa-solid fa-bars-staggered"></i> ∞</span>{{else}}<span class="ammo-count {{#unless quantity}}none{{/unless}}"><i class="fa-solid fa-bars-staggered"></i> {{quantity}}</span>{{/if}}
                 {{else}}
                 <i class="fa-solid fa-triangle-exclamation"></i><span class="ammo-name">{{localize "CRAWLSPACE.Ammo.None" type=attack.ammo.takes}}</span>
                 {{/with}}
@@ -44,7 +44,7 @@
               <ul class="ammo-menu">
                 {{#each attack.ammo.choices}}
                 <li><button type="button" class="{{#if loaded}}loaded{{/if}}" data-action="loadAmmo" data-ammo-id="{{id}}">
-                  <i class="fa-regular {{#if loaded}}fa-square-check{{else}}fa-square{{/if}}"></i><img src="{{img}}" alt=""><span class="ammo-name">{{name}}</span>{{#if special}}<span class="pf-tag">{{localize "CRAWLSPACE.Ammo.Special"}}</span>{{/if}}<span class="ammo-count">×{{quantity}}</span>
+                  <i class="fa-regular {{#if loaded}}fa-square-check{{else}}fa-square{{/if}}"></i><img src="{{img}}" alt=""><span class="ammo-name">{{name}}</span>{{#if special}}<span class="pf-tag">{{localize "CRAWLSPACE.Ammo.Special"}}</span>{{/if}}<span class="ammo-count">{{#if infinite}}∞{{else}}×{{quantity}}{{/if}}</span>
                 </button></li>
                 {{else}}
                 <li class="hint">{{localize "CRAWLSPACE.Ammo.NoneHint" type=attack.ammo.takes}}</li>

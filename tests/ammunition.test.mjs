@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ammoFits, ammoKey, compatibleAmmo, loadedAmmo, withAmmoDamage } from '../src/rules/ammunition.ts'
+import { ammoFits, ammoKey, compatibleAmmo, isInfiniteAmmo, loadedAmmo, withAmmoDamage } from '../src/rules/ammunition.ts'
 import { ITEM_TYPE_GROUPS, itemTypeGroup } from '../src/apps/item-create.ts'
 
 const bow = { id: 'bow', name: 'Longbow', type: 'weapon', system: { ammunition: 'Arrows', loadedAmmo: '' } }
@@ -69,4 +69,12 @@ test('the Create Item dialog groups: physical items, character building, other',
   assert.equal(itemTypeGroup('trap'), 'other')
   assert.equal(itemTypeGroup('gearSet'), 'other')
   assert.deepEqual(ITEM_TYPE_GROUPS.map((group) => group.id), ['physical', 'character', 'other'])
+})
+
+test('infinite ammunition is never empty, so it is loaded even at quantity 0', () => {
+  const quiver = { id: 'a0', name: 'Endless Quiver', type: 'ammunition', system: { ammoType: 'Arrow', quantity: 0, infinite: true } }
+  assert.ok(isInfiniteAmmo(quiver))
+  assert.ok(!isInfiniteAmmo(arrows))
+  assert.ok(!isInfiniteAmmo({ ...oldStyle, system: { infinite: true } }))
+  assert.equal(loadedAmmo(bow, [arrows, quiver])?.id, 'a0')
 })
