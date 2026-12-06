@@ -7,9 +7,69 @@ import { rankCap } from '../effects/rank-cap'
 import { rollD20, naturalD20, penaltyModifiers } from '../dice/rolls'
 import { advanceTime } from '../time'
 import { holdCalm, restartCalm } from '../actors/calm'
+import { askGrindingOwner, cancelGrindingAsks } from '../socket'
 
 const t = (key: string, data?: any) => data ? game.i18n.format(`CRAWLSPACE.Grinding.${key}`, data) : game.i18n.localize(`CRAWLSPACE.Grinding.${key}`)
 const esc = (value: unknown) => foundry.utils.escapeHTML(String(value))
+
+/** What a crawler's chooser needs to assign its hours: plain data, so it can travel to the owning player's client. */
+export type GrindingAsk = {
+  actorName: string
+  required: number
+  banked: number
+  skills: { id: string; name: string; progress: number; rank: number; capacity: number }[]
+}
+export type GrindingAnswer = Record<string, number> | null
+
+/** The active player who owns this crawler (the one playing it as their character first), or none: then the GM chooses. */
+function grindingOwner(actor: any) {
+  const owners = game.users.filter((user: any) => user.active && !user.isGM && actor.testUserPermission(user, 'OWNER'))
+  return owners.find((user: any) => user.character?.id === actor.id) ?? owners[0] ?? null
+}
+
+/** The hours add up to what's required, each within its skill's limit. */
+export function allocationValid(ask: GrindingAsk, answer: GrindingAnswer) {
+  if (!answer || typeof answer !== 'object') return false
+  return ask.skills.every((skill) => Number.isSafeInteger(answer[skill.id]) && answer[skill.id] >= 0 && answer[skill.id] <= skill.capacity)
+    && ask.skills.reduce((sum, skill) => sum + answer[skill.id], 0) === ask.required
+}
+
+/** Close this client's allocation windows: those for the given asks, or all of them (the session was cancelled). */
+export function closeAllocationWindows(ids?: string[]) {
+  for (const app of foundry.applications.instances.values()) {
+    if (!app.options?.classes?.includes('grinding-allocate')) continue
+    if (!ids || ids.some((id) => app.id === `crawlspace-grinding-${id}`)) app.close()
+  }
+}
+
+/** The allocation window, on whichever client chooses: asks again until the hours add up, null if closed. */
+export async function promptAllocation(ask: GrindingAsk, id?: string): Promise<GrindingAnswer> {
+  while (true) {
+    const answer = await foundry.applications.api.DialogV2.prompt({
+      ...(id ? { id: `crawlspace-grinding-${id}` } : {}),
+      window: { title: `${t('Title')} - ${ask.actorName}` }, position: { width: 560 }, classes: ['crawlspace', 'grinding-dialog', 'grinding-allocate'], rejectClose: false,
+      content: `<p>${t('Allocate', { hours: ask.required, banked: ask.banked })}</p>${ask.skills.map((skill) => `<div class="form-group"><label>${esc(skill.name)} (${t('Progress', { hours: skill.progress, rank: skill.rank })})</label><input name="${esc(skill.id)}" type="number" min="0" max="${skill.capacity}" value="0"></div>`).join('')}`,
+      ok: { callback: (_event: Event, button: any) => Object.fromEntries(ask.skills.map((skill) => [skill.id, Number(button.form.elements[skill.id].value)])) },
+    })
+    if (!answer) return null
+    if (allocationValid(ask, answer)) return answer
+    ui.notifications.warn(t('AllocateError', { hours: ask.required }))
+  }
+}
+
+/** Run every chooser at once; the first refusal closes the rest and cancels the session. */
+async function askAll(tasks: (() => Promise<GrindingAnswer>)[]) {
+  let cancelled = false
+  const results = await Promise.all(tasks.map((task) => task().then((answer) => {
+    if (!answer && !cancelled) {
+      cancelled = true
+      cancelGrindingAsks()
+      closeAllocationWindows()
+    }
+    return answer
+  })))
+  return cancelled ? null : results
+}
 
 export async function openGrinding(actors: any[], hours = 1, policy: { advance?: boolean } = {}) {
   if (!game.user.isGM) return
@@ -49,20 +109,38 @@ export async function openGrinding(actors: any[], hours = 1, policy: { advance?:
     state = creditGrindingAid(state, options.aid)
     const skills = actor.items.filter((item: any) => ['skill', 'spell'].includes(item.type) && item.name.trim())
     const capacity = (item: any) => Math.max(0, Math.max(1, item.system.rank.base) - (state.skillHours[item.id] ?? 0))
-    const required = Math.min(state.unassignedHours, skills.reduce((sum: number, item: any) => sum + capacity(item), 0))
-    let allocations: Record<string, number> | null = null
-    while (!allocations) {
-      const answer = await foundry.applications.api.DialogV2.prompt({
-        window: { title: `${t('Title')} - ${actor.name}` }, position: { width: 560 }, classes: ['crawlspace', 'grinding-dialog'], rejectClose: false,
-        content: `<p>${t('Allocate', { hours: required, banked: state.levelHours })}</p>${skills.map((item: any) => `<div class="form-group"><label>${esc(item.name)} (${t('Progress', { hours: state.skillHours[item.id] ?? 0, rank: item.system.rank.base })})</label><input name="${item.id}" type="number" min="0" max="${capacity(item)}" value="0"></div>`).join('')}`,
-        ok: { callback: (_event: Event, button: any) => Object.fromEntries(skills.map((item: any) => [item.id, Number(button.form.elements[item.id].value)])) },
-      })
-      if (!answer) return
-      if (skills.some((item: any) => !Number.isSafeInteger(answer[item.id]) || answer[item.id] < 0 || answer[item.id] > capacity(item)) || Object.values(answer as Record<string, number>).reduce((a, b) => a + b, 0) !== required) {
-        ui.notifications.warn(t('AllocateError', { hours: required })); continue
-      }
-      allocations = answer
-    }
+    entry.skills = skills
+    entry.ask = {
+      actorName: actor.name,
+      required: Math.min(state.unassignedHours, skills.reduce((sum: number, item: any) => sum + capacity(item), 0)),
+      banked: state.levelHours,
+      skills: skills.map((item: any) => ({ id: item.id, name: item.name, progress: state.skillHours[item.id] ?? 0, rank: item.system.rank.base, capacity: capacity(item) })),
+    } satisfies GrindingAsk
+    entry.state = state
+  }
+  // Each crawler's owning player picks its skills on their own client, all at once; a crawler with no active
+  // player owner is the GM's to choose, as before. One refusal cancels the whole session.
+  const owners = prepared.map((entry) => grindingOwner(entry.actor))
+  const waiting = prepared.flatMap((entry, index) => owners[index] ? [`${entry.actor.name} (${owners[index]!.name})`] : [])
+  if (waiting.length) ui.notifications.info(t('Waiting', { names: waiting.join(', ') }))
+  const answers = await askAll(prepared.map((entry, index) => async () => {
+    const owner = owners[index]
+    if (!owner) return promptAllocation(entry.ask)
+    const answer = await askGrindingOwner(owner.id, entry.ask)
+    // The player left before choosing: the GM chooses for them.
+    if (answer === 'gone') return promptAllocation(entry.ask)
+    if (answer === 'cancelled') return null
+    if (answer) ui.notifications.info(t('Chose', { user: owner.name, name: entry.actor.name }))
+    else ui.notifications.warn(t('Declined', { user: owner.name, name: entry.actor.name }))
+    return answer
+  }))
+  if (!answers) return
+  for (const [index, entry] of prepared.entries()) {
+    const { actor, skills } = entry
+    const state = entry.state
+    // A player's answer is checked again here, as the GM's own would be.
+    if (!allocationValid(entry.ask, answers[index])) throw new Error(t('AllocateError', { hours: entry.ask.required }))
+    const allocations = answers[index]!
     for (const item of skills) {
       const rank = item.system.rank.base
       state.skillHours[item.id] = (state.skillHours[item.id] ?? 0) + allocations![item.id]

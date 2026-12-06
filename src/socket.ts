@@ -4,6 +4,7 @@ import { giveCondition, mayGive } from './effects/use-conditions'
 import { triggerRequest } from './effects/triggers'
 import { applyUndo } from './documents/undo'
 import { formMissingRequest } from './actors/forms'
+import { closeAllocationWindows, promptAllocation, type GrindingAnswer, type GrindingAsk } from './apps/grinding'
 /**
  * GM relay. Players can't update actors or combats they don't own, so those requests travel over the system
  * socket and the active GM's client performs them. Only whitelisted methods can be called this way.
@@ -25,6 +26,10 @@ type Request =
   | { type: 'formMissing'; actorUuid: string; key: string; mobUuid: string; userId: string }
   | { type: 'trigger'; actorUuid: string; events: string[]; timing: string; afterPhase: boolean; otherUuid: string; sources: string[]; messageId: string }
   | { type: 'meditationTime'; uuids: string[]; userId: string }
+  | { type: 'grindingAsk'; id: string; userId: string; gmId: string; ask: GrindingAsk }
+  | { type: 'grindingAnswer'; id: string; userId: string; gmId: string; answer: GrindingAnswer }
+  | { type: 'grindingCancel'; userIds: string[]; ids?: string[] }
+  | { type: 'grindingResend'; userId: string }
 
 async function perform(request: Request) {
   if (request.type === 'buildCrawler') {
@@ -92,7 +97,10 @@ async function perform(request: Request) {
 let queue = Promise.resolve()
 
 export function registerSocket() {
-  game.socket.on(CHANNEL, (request: Request) => {
+  // Any grinding window this player was asked to fill before they (re)loaded.
+  if (!game.user.isGM) game.socket.emit(CHANNEL, { type: 'grindingResend', userId: game.user.id } satisfies Request)
+  game.socket.on(CHANNEL, (request: Request, senderId?: string) => {
+    if (request.type.startsWith('grinding')) return grindingMessage(request, senderId)
     if (request.type === 'builderError') {
       if (request.userId === game.user.id) ui.notifications.error(request.error)
       return
@@ -180,3 +188,62 @@ export async function upkeepAction(uuids: string[], kind: string, hours = 1) {
   }
   relay(request)
 }
+
+/**
+ * Grinding (apps/grinding.ts): the GM asks each crawler's owning player to assign its hours. The ask goes to that
+ * player's client, their answer comes back to the GM who asked, and the GM's client checks it and rolls.
+ */
+const grindingAsks = new Map<string, { userId: string; ask: GrindingAsk; resolve: (answer: GrindingAnswer | 'gone' | 'cancelled') => void }>()
+
+function sendGrindingAsk(id: string, userId: string, ask: GrindingAsk) {
+  game.socket.emit(CHANNEL, { type: 'grindingAsk', id, userId, gmId: game.user.id, ask } satisfies Request)
+}
+
+function grindingMessage(request: Request, senderId?: string) {
+  if (request.type === 'grindingAsk') {
+    // Already open here (the ask was sent again for this player's other login).
+    if (request.userId !== game.user.id || foundry.applications.instances.has(`crawlspace-grinding-${request.id}`)) return
+    promptAllocation(request.ask, request.id).then((answer) => game.socket.emit(CHANNEL, { type: 'grindingAnswer', id: request.id, userId: game.user.id, gmId: request.gmId, answer } satisfies Request))
+  } else if (request.type === 'grindingAnswer') {
+    const pending = grindingAsks.get(request.id)
+    // Only the player who was asked may answer.
+    if (request.gmId !== game.user.id || !pending || pending.userId !== (senderId ?? request.userId)) return
+    grindingAsks.delete(request.id)
+    pending.resolve(request.answer)
+    // The same player logged in twice: their other window closes.
+    game.socket.emit(CHANNEL, { type: 'grindingCancel', userIds: [pending.userId], ids: [request.id] } satisfies Request)
+  } else if (request.type === 'grindingCancel') {
+    if (request.userIds.includes(game.user.id)) closeAllocationWindows(request.ids)
+  } else if (request.type === 'grindingResend') {
+    // A player reloaded while choosing: their window opens again.
+    if (request.userId !== (senderId ?? request.userId)) return
+    for (const [id, pending] of grindingAsks) if (pending.userId === request.userId) sendGrindingAsk(id, pending.userId, pending.ask)
+  }
+}
+
+/** Ask a player to assign a crawler's grinding hours: their answer, null if they declined, 'gone' if they left first,
+ * 'cancelled' if the session ended without them. */
+export function askGrindingOwner(userId: string, ask: GrindingAsk) {
+  const id = foundry.utils.randomID()
+  return new Promise<GrindingAnswer | 'gone' | 'cancelled'>((resolve) => {
+    grindingAsks.set(id, { userId, ask, resolve })
+    sendGrindingAsk(id, userId, ask)
+  })
+}
+
+/** The session was cancelled: drop the open asks and close those players' windows. */
+export function cancelGrindingAsks() {
+  const userIds = [...new Set([...grindingAsks.values()].map((pending) => pending.userId))]
+  for (const pending of grindingAsks.values()) pending.resolve('cancelled')
+  grindingAsks.clear()
+  if (userIds.length) game.socket.emit(CHANNEL, { type: 'grindingCancel', userIds } satisfies Request)
+}
+
+// A player who logs off before answering leaves the choice to the GM.
+Hooks.on('userConnected', (user: any, connected: boolean) => {
+  if (connected) return
+  for (const [id, pending] of grindingAsks) if (pending.userId === user.id) {
+    grindingAsks.delete(id)
+    pending.resolve('gone')
+  }
+})

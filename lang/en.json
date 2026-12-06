@@ -1936,7 +1936,10 @@
       "LevelResult": "Gained {gained} levels; now Level {level}. Stat points are banked.",
       "Summary": "{hours} actual hours; {productive} productive hours today; {level} hours banked toward the next level.",
       "None": "None",
-      "Changed": "Grinding progress changed while this session was open. Reopen upkeep before confirming."
+      "Changed": "Grinding progress changed while this session was open. Reopen upkeep before confirming.",
+      "Waiting": "Waiting for players to assign grinding hours: {names}.",
+      "Chose": "{user} assigned grinding hours for {name}.",
+      "Declined": "{user} closed the grinding window for {name}. Grinding was cancelled."
     },
     "Awards": {
       "Title": "Crawler Awards",
