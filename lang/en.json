@@ -1225,6 +1225,10 @@
         "Name": "Players see item gold values",
         "Hint": "Item gold values are homebrew. Off (the default): only the GM sees them, apart from Determine Value's rank 15 toast. On: every player sees an item's value on its sheet."
       },
+      "ItemEconomyHouseRule": {
+        "Name": "House rule: Item Economy",
+        "Hint": "Prices items from what they are: gear by tier (Bronze 50, Silver 500, Gold 3,500, Platinum 15,000, Legendary 60,000, ×0.5 to ×1.5 for power), consumables by effect (healing 5 gold a Health Bar slot), mundane weapons by damage die, scrolls 25 × Rank² and tomes 250 × Rank². Celestial and Unique items, loot boxes and items tagged cursed, bound or nfs are not for sale. Loot from boxes arrives priced, the GM gets a Suggest button beside an item's value, and Determine Value reads an item's tier from its price. Turning it on offers to price the items the world already has; a value someone set is never changed. NPCs can be merchants (the Merchant control on their sheet): specialty shops sell at list and buy their own kind of goods at half, general stores sell anything at triple and buy at a third, each with a daily purse of 500 × Floor² gold. Crawlers negotiate once a day with Negotiation (opposed by the merchant's INT): 10% a success level, up to 30%, never under 70% of list. Merchants can also sell safe room services, lessons (100 × the new Rank, one per skill per floor), repairs (10% of list per damage step) and appraisals (5% of list). The Item Economy house rule is from the unofficial fan supplement \"Dungeon Crawler Carl RPG: Item Economy\" by flamepulse (Discord: flamepulse)."
+      },
       "DetermineValuePerks": {
         "Name": "Determine Value perks at ranks 1 and 5 (homebrew)",
         "Hint": "Rank 1 sorts the inventory by value (without showing it); rank 5 opens an item's History tab (former owners and uses). Ranks 10 (the loot box an item came from) and 15 (a new item's value in a toast) work either way. Items keep their History whether this is on or off."
@@ -1444,11 +1448,13 @@
       "Save": "Save",
       "Rarity": {
         "none": "—",
+        "mundane": "Mundane",
         "common": "Common",
         "uncommon": "Uncommon",
         "rare": "Rare",
         "epic": "Epic",
         "legendary": "Legendary",
+        "celestial": "Celestial",
         "unique": "Unique"
       },
       "RarityLabel": "Rarity",
@@ -3244,6 +3250,145 @@
       "ToastTitle": "{name}'s new loot:",
       "ToastLine": "{name} ({value} gold)",
       "ToastLineMany": "{name} ×{quantity} ({value} gold each)"
+    },
+    "Shop": {
+      "Title": "{name}'s shop",
+      "Open": "Open shop",
+      "OpenForPlayers": "Open shop for players",
+      "OpenCard": "{name} is open for business.",
+      "RuleOff": "Shops need the House rule: Item Economy (Homebrew settings).",
+      "RuleOffHint": "The House rule: Item Economy is off, so this merchant can't trade. Turn it on in the Homebrew settings.",
+      "Closed": "{name} isn't trading right now.",
+      "NotOpen": "This NPC isn't set up as a merchant yet: use the Merchant control on its sheet.",
+      "SoldOut": "{name} is sold out.",
+      "NotForSale": "{name} isn't for sale.",
+      "NotEnoughGold": "{name} has {gold} gold; that costs {price}.",
+      "Bought": "{actor} bought {item} ×{count} for {gold} gold.",
+      "Sold": "{actor} sold {item} ×{count} for {gold} gold.",
+      "PurseEmpty": "{merchant} only has {gold} gold left for buying today.",
+      "AlreadyNegotiated": "You've already negotiated with {merchant} today.",
+      "HaggleWon": "{actor} talked {merchant} round: prices {percent}% better for them today.",
+      "HaggleLost": "{actor} annoyed {merchant}: prices {percent}% worse for them today.",
+      "HaggleEven": "{actor} and {merchant} haggled to a standstill: prices unchanged.",
+      "BoughtService": "{actor} paid {gold} gold for {service}.",
+      "Service": {
+        "shower": "a shower",
+        "meal": "a hot meal",
+        "bed": "a bed"
+      },
+      "LessonDone": "{name} has already had a lesson on this floor.",
+      "Lesson": "{actor} took a lesson in {skill}: Rank {rank}, for {gold} gold.",
+      "Repaired": "{actor} had {item} repaired for {gold} gold.",
+      "Appraised": "{actor} had {item} appraised for {gold} gold.",
+      "Refuse": {
+        "NotGoods": "{merchant} doesn't buy that.",
+        "Bound": "{name} is bound to you: no merchant will take it.",
+        "NotForSale": "No merchant will buy {name}.",
+        "NotTheirTrade": "{merchant} doesn't deal in things like {name}.",
+        "NoValue": "{name} isn't worth anything to {merchant}."
+      },
+      "Reason": {
+        "NotGoods": "Not goods",
+        "Bound": "Bound",
+        "NotForSale": "Not for sale",
+        "NotTheirTrade": "Not their trade",
+        "NoValue": "Worthless"
+      },
+      "Kind": {
+        "specialty": "Specialty shop",
+        "general": "General store"
+      },
+      "Anything": "sells anything at 3× list, buys at a third",
+      "Nothing": "trades in nothing yet",
+      "Category": {
+        "weapons": "Weapons and ammo",
+        "armor": "Armor and clothing",
+        "potions": "Potions",
+        "magic": "Scrolls and tomes",
+        "crafting": "Crafting",
+        "supplies": "Supplies"
+      },
+      "NoBuyer": "You have no crawler to shop with.",
+      "NegotiateWith": "Negotiate with {merchant}",
+      "Config": {
+        "Control": "Merchant",
+        "Title": "Merchant: {name}",
+        "Save": "Save",
+        "Enabled": "This NPC is a merchant",
+        "Kind": "Kind",
+        "Categories": "Trades in",
+        "CategoriesHint": "A specialty shop sells and buys only these, at list price and half. A general store trades in anything.",
+        "Floor": "Purse floor",
+        "FloorHint": "Its purse is 500 × Floor² gold a day for buying from crawlers. 0 uses the crawler's floor.",
+        "Unlimited": "Stock never runs out",
+        "Services": "Services",
+        "StockHint": "Its items are its stock: drop items on its Shop window to stock it. Unpriced items get the Item Economy price."
+      },
+      "ServiceKind": {
+        "safeRoom": "Safe room",
+        "lessons": "Lessons",
+        "repair": "Repairs",
+        "appraisal": "Appraisal"
+      },
+      "Shopper": "Shopping as",
+      "Gold": "{gold} gold",
+      "HaggleBetter": "Negotiated: {percent}% better",
+      "HaggleWorse": "Negotiated: {percent}% worse",
+      "HaggleNone": "Negotiated: no change",
+      "Negotiate": "Negotiate",
+      "NegotiateHint": "Once a day: a Negotiation check (a CHA check without the skill), opposed by the merchant's INT. Each success level moves prices 10% your way, up to 30%; a Major or Critical Fail moves them against you. Nothing sells below 70% of list.",
+      "Purse": "Purse {gold}",
+      "PurseHint": "Gold the merchant has left today for buying from crawlers.",
+      "Tabs": "Shop",
+      "Tab": {
+        "buy": "Buy",
+        "sell": "Sell",
+        "services": "Services"
+      },
+      "Buy": "Buy",
+      "Sell": "Sell",
+      "Pay": "Pay",
+      "Unpriced": "No price",
+      "NoStock": "Nothing for sale.",
+      "DropHint": "Drop items here to stock the shop.",
+      "NothingToSell": "Nothing to sell.",
+      "LessonHint": "100 gold × the new Rank; one lesson per skill per floor.",
+      "LessonRow": "{name} to Rank {rank}",
+      "LessonTaken": "Taken this floor",
+      "Steps": "{steps} damage",
+      "NothingBroken": "Nothing needs repair.",
+      "NothingToAppraise": "Nothing left to appraise."
+    },
+    "Economy": {
+      "Suggest": "Suggest price",
+      "SuggestHint": "House rule: Item Economy. Sets the value from the item's rarity, effects, damage die, healing or spell Rank, and says how.",
+      "Suggested": "{name}: {price} gold ({basis}).",
+      "SuggestedNfs": "{name} is not for sale: its value is 0 and it is tagged nfs.",
+      "NoSuggestion": "No price for {name}: give it a rarity (its tier) first.",
+      "PriceAllTitle": "Price the world's items?",
+      "PriceAllContent": "{count} items in the world and on actors have no gold value. Price them now by the Item Economy rules? Items the rules can't price (no rarity) are left at 0.",
+      "PricedCount": "Item Economy: priced {count} items.",
+      "Kind": { "attack": "attack or healing ×1.5", "utility": "utility", "rare": "rare ×5" },
+      "Basis": {
+        "NotForSale": "not for sale",
+        "Table": "crafting table, 1,000 × tier {level}²",
+        "Ammo": "ammunition, per round",
+        "SpecialAmmo": "{tier} special ammunition, per round",
+        "Firearm": "firearm (Earth tech)",
+        "Mundane": "mundane weapon, d{die}",
+        "MundaneCrude": "crude weapon, d{die} ×0.5",
+        "Gear": "{tier} gear ×{power}",
+        "Permanent": "permanent effect, {tier} gear",
+        "Tome": "tome, 250 × Rank {rank}², {kind}",
+        "Scroll": "scroll, 25 × Rank {rank}², {kind}",
+        "Healing": "healing, 5 a slot × {slots}",
+        "Mana": "mana restore",
+        "Cure": "cure",
+        "Reusable": "reusable, {tier} ×0.4",
+        "Explosive": "explosive or one-shot, {tier} ×0.3",
+        "Consumable": "{tier} consumable ×0.3",
+        "Unknown": "no rule fits"
+      }
     },
     "GearSet": {
       "Pieces": "Pieces",

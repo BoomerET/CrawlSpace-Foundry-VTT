@@ -19,7 +19,8 @@
     "rarity": "common",
     "description": "<p>A drawer's worth of odds and ends you can't bring yourself to throw away. Most mundane crafting starts here.</p>",
     "liquid": false,
-    "categories": []
+    "categories": [],
+    "goldValue": 1
   },
   "effects": [],
   "flags": {

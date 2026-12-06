@@ -24,6 +24,8 @@ const { ItemSheetV2 } = foundry.applications.sheets
 import { CONDITION_TYPES, DAMAGE_MODES, damageEffectSettings, damageModeOf, effectMultiplier, multiplierPart } from '../rules/damage-effects'
 import { rankNumber, tierValue } from '../rules/rank-values'
 import { AMMO_TYPES } from '../rules/ammunition'
+import { suggestOnSheet } from '../actors/item-economy'
+import { itemEconomyOn } from '../settings/item-economy'
 
 const PHYSICAL = ['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot', 'material', 'craftingTable']
 
@@ -81,6 +83,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       removeReward: CrawlItemSheet.#onRemoveReward,
       openBox: CrawlItemSheet.#onOpenBox,
       removeSetMember: CrawlItemSheet.#onRemoveSetMember,
+      suggestPrice: CrawlItemSheet.#onSuggestPrice,
     },
   }
 
@@ -227,6 +230,8 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       // Gold value: the GM edits it; others see it only when shown to them (or at Determine Value 15).
       valueShown: PHYSICAL.includes(item.type) && seesValue(item),
       goldValue: unitValue(system),
+      // House rule: Item Economy: the GM's Suggest button beside the value.
+      suggestPrice: itemEconomyOn() && game.user.isGM && PHYSICAL.includes(item.type),
       origin: PHYSICAL.includes(item.type) && valuePerk(item, 'origin') ? originLine(item) : '',
       gearSets: PHYSICAL.includes(item.type) ? setsFor(item) : [],
       setMembers: item.type === 'gearSet' ? (system.members ?? []).map((member: any, index: number) => ({ ...member, index })) : [],
@@ -869,6 +874,10 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       ...(key === 'skillDetriments' ? { currentRank: dropped.system?.rank?.value ?? null } : {}),
     })
     await this.item.update({ [`system.${key}`]: list })
+  }
+
+  static #onSuggestPrice(this: CrawlItemSheet) {
+    return suggestOnSheet(this.item)
   }
 
   static async #onCopyId(this: CrawlItemSheet, _event: PointerEvent, target: HTMLElement) {

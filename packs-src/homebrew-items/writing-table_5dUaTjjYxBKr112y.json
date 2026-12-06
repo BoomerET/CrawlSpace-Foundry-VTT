@@ -19,7 +19,8 @@
     "category": "writing",
     "tier": 1,
     "upgrades": [],
-    "autoLevel": true
+    "autoLevel": true,
+    "goldValue": 1000
   },
   "effects": [],
   "flags": {

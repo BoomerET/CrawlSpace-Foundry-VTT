@@ -16,6 +16,7 @@ import {
   type HistoryEntry,
   type ValuePerk,
 } from '../rules/item-value'
+import { itemEconomyOn } from '../settings/item-economy'
 
 export const PHYSICAL_TYPES = ['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot', 'material', 'craftingTable']
 export const HISTORY_FLAG = 'history'
@@ -59,8 +60,11 @@ export function valuePerk(target: any, perk: ValuePerk) {
   return hasValuePerk(valueRank(actor), perk, homebrewPerks())
 }
 
-/** Whether this user sees the item's gold number: the GM, everyone when the world shows values, or rank 15. */
-export const seesValue = (item: any) => game.user.isGM || valuesShown() || valuePerk(item, 'toast')
+/**
+ * Whether this user sees the item's gold number: the GM, everyone when the world shows values, rank 15, or an item a
+ * merchant appraised (House rule: Item Economy, apps/shop.ts).
+ */
+export const seesValue = (item: any) => game.user.isGM || valuesShown() || valuePerk(item, 'toast') || !!item?.getFlag?.('crawlspace', 'appraised')
 
 export const historyOf = (item: any): HistoryEntry[] => {
   const list = item?.getFlag?.('crawlspace', HISTORY_FLAG) ?? item?.flags?.crawlspace?.[HISTORY_FLAG]
@@ -112,7 +116,7 @@ export function historyContext(item: any) {
 export function originLine(item: any) {
   const recorded: BoxOrigin | undefined = item.getFlag?.('crawlspace', ORIGIN_FLAG)
   if (recorded?.type || recorded?.tier) return t('CameFrom', { box: boxLabel({ tier: recorded.tier || '?', type: recorded.type || '?' }) })
-  return t('LikelyFrom', { box: boxLabel(likelyBox(item)) })
+  return t('LikelyFrom', { box: boxLabel(likelyBox(item, itemEconomyOn())) })
 }
 
 /** New items show their value to a rank 15 appraiser, gathered into one toast per moment. */

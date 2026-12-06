@@ -5,7 +5,7 @@
   {{/if}}
   {{#if valueShown}}
   {{#if isGM}}
-  <label class="pf-gold" data-tooltip="{{localize 'CRAWLSPACE.Value.GmHint'}}"><span><i class="fa-solid fa-coins"></i> {{localize "CRAWLSPACE.Value.Label"}}</span><input type="number" name="system.goldValue" value="{{systemSource.goldValue}}" min="0"></label>
+  <label class="pf-gold" data-tooltip="{{localize 'CRAWLSPACE.Value.GmHint'}}"><span><i class="fa-solid fa-coins"></i> {{localize "CRAWLSPACE.Value.Label"}}</span><input type="number" name="system.goldValue" value="{{systemSource.goldValue}}" min="0"></label>{{#if suggestPrice}}<button type="button" class="pf-suggest-price" data-action="suggestPrice" data-tooltip="{{localize 'CRAWLSPACE.Economy.SuggestHint'}}"><i class="fa-solid fa-scale-balanced"></i> {{localize "CRAWLSPACE.Economy.Suggest"}}</button>{{/if}}
   {{else}}
   <p class="pf-gold"><i class="fa-solid fa-coins"></i> {{localize "CRAWLSPACE.Value.Worth" value=goldValue}}</p>
   {{/if}}

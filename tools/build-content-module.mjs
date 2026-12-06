@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url'
 import { buildEffect, convertRow, stableId } from '../src/import/convert.ts'
 import { isRangedAttackText } from '../src/rules/damage-effects.ts'
 import { overrideRuleEffects } from '../src/import/homebrew-format.ts'
+import { priceDocuments } from '../src/rules/item-economy.ts'
 import { ROOT, COLLECTION_FOR, ITEM_TYPE_LABELS, assertPacksClosed, compile, foldersFor, keyify, loadCrawlSpaceEnv, readContent, stamp, writeSource } from './lib.mjs'
 
 const MODULE_ID = 'crawlspace-content'
@@ -162,6 +163,18 @@ if (process.env.CONTENT_OVERRIDES) {
     }
   }
   console.log(`overrides: ${applied} documents from ${path.basename(process.env.CONTENT_OVERRIDES)}`)
+}
+
+// House rule: Item Economy. Item gold values: a price list named by ITEM_PRICES ({ "items": { "<name>": { price, tier, nfs } } },
+// in the private game modules repository, since it names book items), then the rules (src/rules/item-economy.ts) for
+// items it doesn't list. Players only see values when the world shows them.
+if (process.env.ITEM_PRICES) {
+  const { items: list = {} } = JSON.parse(fs.readFileSync(process.env.ITEM_PRICES, 'utf8'))
+  const attackSpells = byPack.spells.filter((spell) => spell.system?.isAttack || spell.system?.damage?.formula || spell.system?.healing?.formula).map((spell) => spell.name)
+  const skillDamage = Object.fromEntries(byPack.skills.filter((skill) => skill.system?.damage?.formula).map((skill) => [skill.name, skill.system.damage.formula]))
+  const { listed, ruled, missing } = priceDocuments(Object.values(byPack).flat(), list, attackSpells, skillDamage)
+  for (const name of missing) console.warn(`ITEM_PRICES: no item named ${name}`)
+  console.log(`item prices: ${listed} from ${path.basename(process.env.ITEM_PRICES)}, ${ruled} by the rules`)
 }
 
 // A database achievement names its loot box by source key (lootBoxId, "game-2616"): link it as a reward, so a crawler

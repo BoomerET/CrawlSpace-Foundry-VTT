@@ -10,6 +10,7 @@
  * Pure module: no Foundry globals.
  */
 import type { LootTier, LootType } from '../crawlspace-shared/shared/lootData.ts'
+import { PRICE_BAND_CEILINGS } from './item-economy.ts'
 
 export const DETERMINE_VALUE = 'Determine Value'
 export const VALUE_PERKS = { sort: 1, history: 5, origin: 10, toast: 15 } as const
@@ -106,13 +107,19 @@ export const TIER_CEILINGS: [LootTier, number][] = [
   ['Legendary', 100000],
 ]
 
-const RARITY_TIERS: Record<string, LootTier> = { common: 'Bronze', uncommon: 'Silver', rare: 'Gold', epic: 'Platinum', legendary: 'Legendary', unique: 'Celestial' }
+const RARITY_TIERS: Record<string, LootTier> = { mundane: 'Bronze', common: 'Bronze', uncommon: 'Silver', rare: 'Gold', epic: 'Platinum', legendary: 'Legendary', celestial: 'Celestial', unique: 'Celestial' }
 
-/** The tier an item's value (or, without one, its rarity) suggests. */
-export function likelyTier(item: { system?: any }): LootTier {
+/**
+ * The tier an item's value (or, without one, its rarity) suggests. Under the Item Economy house rule (`priced`) items
+ * are priced by tier, so a rarity is taken as it is and a value reads by the price bands (rules/item-economy.ts).
+ */
+export function likelyTier(item: { system?: any }, priced = false): LootTier {
   const value = unitValue(item.system)
-  if (value > 0) return (TIER_CEILINGS.find(([, ceiling]) => value <= ceiling) ?? TIER_CEILINGS[TIER_CEILINGS.length - 1])[0]
-  return RARITY_TIERS[String(item.system?.rarity ?? '').toLowerCase()] ?? 'Bronze'
+  const rarity = RARITY_TIERS[String(item.system?.rarity ?? '').toLowerCase()]
+  if (priced && rarity) return rarity
+  const ceilings = priced ? PRICE_BAND_CEILINGS : TIER_CEILINGS
+  if (value > 0) return (ceilings.find(([, ceiling]) => value <= ceiling) ?? ceilings[ceilings.length - 1])[0] as LootTier
+  return rarity ?? 'Bronze'
 }
 
 /** Words that point at a box type, beyond the generator's themes. */
@@ -144,7 +151,7 @@ const TYPE_DEFAULTS: Record<string, LootType> = {
  * The kind of loot box an item would have come from: the type whose themes and words best match its name, tags and
  * kind, or the type's usual box. Only a guess; a recorded origin beats it.
  */
-export function likelyBox(item: { name: string; type: string; system?: any }): BoxOrigin {
+export function likelyBox(item: { name: string; type: string; system?: any }, priced = false): BoxOrigin {
   const words = [item.name, ...(Array.isArray(item.system?.tags) ? item.system.tags : []), item.system?.consumableType, item.system?.weaponType, item.system?.slot]
     .filter(Boolean)
     .join(' ')
@@ -160,7 +167,7 @@ export function likelyBox(item: { name: string; type: string; system?: any }): B
       bestScore = score
     }
   }
-  return { tier: likelyTier(item), type: best ?? TYPE_DEFAULTS[item.type] ?? 'Adventurer' }
+  return { tier: likelyTier(item, priced), type: best ?? TYPE_DEFAULTS[item.type] ?? 'Adventurer' }
 }
 
 /** "Gold Weapon Box": how an origin reads. */

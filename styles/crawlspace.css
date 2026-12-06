@@ -4846,6 +4846,7 @@
   .crawlspace .inventory-top .value-sort.active { border-color: var(--color-warm-2, #ffd24a); color: var(--color-warm-2, #ffd24a); }
   .crawlspace .pf-summary .pf-gold { display: flex; align-items: center; gap: 6px; margin: 4px 0; color: #e5c158; }
   .crawlspace .pf-summary label.pf-gold > span { flex: none; }
+  .crawlspace .pf-summary .pf-suggest-price { width: 100%; margin: 0 0 4px; font-size: var(--font-size-12, 12px); }
   .crawlspace .pf-summary .pf-origin { margin: 6px 0; font-style: italic; }
   .crawlspace .pf-summary .pf-gear-set { margin: 6px 0; padding-top: 4px; border-top: 1px solid var(--crawl-border); }
   .crawlspace .pf-summary .pf-gear-set ul { margin: 4px 0 0; padding-left: 16px; font-size: 12px; opacity: 0.75; }
@@ -5050,3 +5051,30 @@
 .crawl-crafting .craft-table-chip:has(.craft-table-upgrades) { flex-wrap: wrap; }
 .crawl-crafting .craft-table-upgrades { flex-basis: 100%; padding-left: 20px; font-size: 11px; opacity: 0.8; }
 .crawl-crafting .craft-table-upgrades i { font-size: 10px; margin-right: 2px; }
+
+/* Item Economy shops (apps/shop.ts) */
+.crawl-shop .crawl-shop-body { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+.crawl-shop .crawl-shop-head { display: flex; align-items: center; gap: 8px; }
+.crawl-shop .crawl-shop-kind { flex: 1; margin: 0; }
+.crawl-shop .crawl-shop-buyer, .crawl-shop .crawl-shop-haggle { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.crawl-shop .crawl-shop-buyer label { display: flex; align-items: center; gap: 6px; flex: 1; }
+.crawl-shop .crawl-shop-gold, .crawl-shop .crawl-shop-purse { color: #e5c158; white-space: nowrap; }
+.crawl-shop .crawl-shop-purse { margin-left: auto; }
+.crawl-shop .crawl-shop-haggle .better { color: #7fd59e; }
+.crawl-shop .crawl-shop-haggle .worse { color: #ff7a5c; }
+.crawl-shop .crawl-shop-haggle button { flex: none; width: auto; }
+.crawl-shop .crawl-shop-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--crawl-border, #555); }
+.crawl-shop .crawl-shop-tabs button { flex: none; width: auto; border-bottom: none; border-radius: 4px 4px 0 0; }
+.crawl-shop .crawl-shop-tabs button.active { border-color: var(--color-warm-2, #ffd24a); color: var(--color-warm-2, #ffd24a); }
+.crawl-shop .crawl-shop-list { flex: 1; overflow-y: auto; }
+.crawl-shop .crawl-shop-list h3 { margin: 10px 0 4px; }
+.crawl-shop .crawl-shop-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--crawl-border, #444); }
+.crawl-shop .crawl-shop-row img { width: 28px; height: 28px; flex: none; border: none; }
+.crawl-shop .crawl-shop-row .name { flex: 1; min-width: 0; }
+.crawl-shop .crawl-shop-row .qty { flex: none; opacity: 0.8; }
+.crawl-shop .crawl-shop-row .price { flex: none; min-width: 56px; text-align: right; color: #e5c158; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.crawl-shop .crawl-shop-row .reason { flex: none; font-style: italic; opacity: 0.75; }
+.crawl-shop .crawl-shop-row.refused { opacity: 0.7; }
+.crawl-shop .crawl-shop-row input[name=quantity] { flex: none; width: 52px; }
+.crawl-shop .crawl-shop-row button { flex: none; width: auto; }
+.crawl-shop-card { margin: 0; }

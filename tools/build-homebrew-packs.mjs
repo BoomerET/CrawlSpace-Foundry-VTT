@@ -12,6 +12,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { convertRow } from '../src/import/convert.ts'
 import { CRAFT_CATEGORIES } from '../src/rules/crafting.ts'
+import { priceDocuments } from '../src/rules/item-economy.ts'
 import { applyToSourceDir as writeRankUpgradeText } from './rank-upgrade-text.mjs'
 import { ROOT, ITEM_TYPE_LABELS, assertPacksClosed, compile, foldersFor, keyify, loadCrawlSpaceEnv, readContent, slug, stamp, writeSource } from './lib.mjs'
 
@@ -40,6 +41,10 @@ if (!offline) {
     const pack = converted.pack === 'skills' ? 'homebrew-skills' : converted.pack === 'spells' ? 'homebrew-spells' : 'homebrew-items'
     byPack[pack].push(keyify(stamp(converted.data, version), 'items'))
   }
+  // Gold values by the Item Economy house rule's rules (src/rules/item-economy.ts); values set in the database stay.
+  const attackSpells = byPack['homebrew-spells'].filter((spell) => spell.system?.isAttack || spell.system?.damage?.formula || spell.system?.healing?.formula).map((spell) => spell.name)
+  const skillDamage = Object.fromEntries(byPack['homebrew-skills'].filter((skill) => skill.system?.damage?.formula).map((skill) => [skill.name, skill.system.damage.formula]))
+  console.log('homebrew-items prices:', priceDocuments(byPack['homebrew-items'], {}, attackSpells, skillDamage))
   for (const pack of PACKS) {
     const docs = byPack[pack]
     const folders = pack === 'homebrew-items' ? foldersFor(docs, 'Item', (doc) => ITEM_TYPE_LABELS[doc.type], pack) : []
@@ -209,6 +214,8 @@ function writeCraftingStarters(dir) {
       system: { ...physical, description: `<p>${TABLE_USES[category.id] ?? ''}</p>`, category: category.id, tier: 1, upgrades: [], autoLevel: true },
     })),
   ].map((doc) => keyify(stamp({ ...doc, effects: [], flags: { crawlspace: { craftingStarter: true } } }, version), 'items'))
+  // Item Economy prices: Misc. Junk sells for 1; tables by the rules (1,000 × tier²).
+  priceDocuments(docs, { 'Misc. Junk': { price: 1 } })
   const [folder] = foldersFor(docs, 'Item', () => 'Crafting', 'homebrew-items')
   const keep = new Set()
   for (const doc of [folder, ...docs]) {

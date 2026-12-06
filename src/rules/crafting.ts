@@ -44,7 +44,8 @@ export type Visibility = (typeof VISIBILITIES)[number]
 export const UNLOCK_TYPES = ['learned', 'item', 'skill', 'level', 'floor', 'table'] as const
 export type UnlockCondition = { type: string; name?: string; uuid?: string; value?: number }
 
-export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'unique'] as const
+/** Also the Item Economy house rule's price tiers (rules/item-economy.ts RARITY_TIER): mundane is below Bronze. */
+export const RARITIES = ['mundane', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'celestial', 'unique'] as const
 
 export type Ingredient = { name?: string; uuid?: string; img?: string; tag?: string; quantity: number }
 export type Tool = { name: string; uuid?: string; img?: string; kind: string }

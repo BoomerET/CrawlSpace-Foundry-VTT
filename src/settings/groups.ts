@@ -29,6 +29,7 @@ export const HOMEBREW_SETTINGS: readonly string[] = [
   'gearSets',
   'determineValuePerks',
   'showItemValues',
+  'itemEconomyHouseRule',
 ]
 
 /** The boxes for the settings on show (a player sees fewer than the GM), without empty ones. */

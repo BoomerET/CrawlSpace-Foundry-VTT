@@ -5,6 +5,7 @@ import { triggerRequest } from './effects/triggers'
 import { applyUndo } from './documents/undo'
 import { formMissingRequest } from './actors/forms'
 import { closeAllocationWindows, promptAllocation, type GrindingAnswer, type GrindingAsk } from './apps/grinding'
+import { performShop, shopBroadcast, type ShopRequest } from './apps/shop'
 /**
  * GM relay. Players can't update actors or combats they don't own, so those requests travel over the system
  * socket and the active GM's client performs them. Only whitelisted methods can be called this way.
@@ -30,6 +31,9 @@ type Request =
   | { type: 'grindingAnswer'; id: string; userId: string; gmId: string; answer: GrindingAnswer }
   | { type: 'grindingCancel'; userIds: string[]; ids?: string[] }
   | { type: 'grindingResend'; userId: string }
+  | ShopRequest
+  | { type: 'shopNotice'; userId: string; key: string; data: Record<string, unknown>; error: boolean }
+  | { type: 'shopOpen'; merchantUuid: string }
 
 async function perform(request: Request) {
   if (request.type === 'buildCrawler') {
@@ -52,6 +56,7 @@ async function perform(request: Request) {
     return
   }
   if (request.type === 'trigger') return triggerRequest(request)
+  if (request.type === 'shop') return performShop(request)
   if (request.type === 'meditationTime') return meditationTimeRequest(request.userId, request.uuids)
   if (request.type === 'formMissing') {
     await formMissingRequest(request)
@@ -101,6 +106,8 @@ export function registerSocket() {
   if (!game.user.isGM) game.socket.emit(CHANNEL, { type: 'grindingResend', userId: game.user.id } satisfies Request)
   game.socket.on(CHANNEL, (request: Request, senderId?: string) => {
     if (request.type.startsWith('grinding')) return grindingMessage(request, senderId)
+    // Item Economy shops: a notice for one player, or a shop the GM opened for everyone (apps/shop.ts).
+    if (request.type === 'shopNotice' || request.type === 'shopOpen') return void shopBroadcast(request)
     if (request.type === 'builderError') {
       if (request.userId === game.user.id) ui.notifications.error(request.error)
       return
@@ -115,6 +122,11 @@ function relay(request: Request) {
     return
   }
   game.socket.emit(CHANNEL, request)
+}
+
+/** An Item Economy shop request (apps/shop.ts), to the active GM. */
+export function shopRelay(request: ShopRequest) {
+  relay(request)
 }
 
 /** Call an actor method on the active GM's client, for work only a GM may do (ending a minion swaps tokens). */
