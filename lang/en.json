@@ -585,6 +585,13 @@
       "Infinite": "Infinite",
       "InfiniteHint": "An endless supply: firing it never uses one up, and it is never removed from the inventory."
     },
+    "Explosive": {
+      "AskHandle": "Roll an {skill} check first?",
+      "Handle": "Handle",
+      "HandleHint": "Handle this explosive safely: an unopposed {skill} (INT) check. On a failure the GM decides what happens.",
+      "Failed": "{actor} failed {skill} with {item}",
+      "GMDecides": "The GM decides what happens."
+    },
     "SpellAuto": {
       "PuddleJumper": {
         "PickSpot": "Puddle Jumper: click where you will appear. Right-click or Esc cancels.",

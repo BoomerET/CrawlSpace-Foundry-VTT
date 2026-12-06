@@ -9,6 +9,9 @@ import { buildEffect, effectDuration, stableId } from '../import/convert'
 import { BUILD_EFFECT_FIELDS } from '../data/items'
 import { isHandItem } from '../rules/hands'
 import { isInfiniteAmmo } from '../rules/ammunition'
+import { handlingSkillNames, isExplosive, THROWING_SKILL } from '../rules/explosives'
+import { floorCheckDc } from '../rules/floor-checks'
+import { SUCCESS_OUTCOMES } from '../rules/core'
 import { itemCooldown, withCooldowns } from '../effects/cooldowns'
 import { penaltyModifiers, rollAttack, rollCheck, rollDamage, speakerFor, type Modifier } from '../dice/rolls'
 import { playItemAnimation } from '../tokens/animations'
@@ -54,6 +57,8 @@ export class CrawlItem extends Item {
   /** The skill used to attack with a weapon: its named skill if the actor has it. */
   weaponSkill() {
     if (!['weapon', 'consumable'].includes(this.type) || !this.actor) return null
+    // A bomb is thrown: Throwing, whatever its details name (none needed to throw one).
+    if (isExplosive(this as any)) return this.actor.items.find((item: any) => item.type === 'skill' && item.name.toLowerCase() === THROWING_SKILL.toLowerCase()) ?? null
     const names = [this.system.skill, this.name, `${this.name} Training`].map((name) => String(name || '').trim().toLowerCase()).filter(Boolean)
     for (const name of names) {
       const skill = this.actor.items.find((item: any) => item.type === 'skill' && item.name.toLowerCase() === name)
@@ -66,6 +71,50 @@ export class CrawlItem extends Item {
       .filter((item: any) => item.type === 'skill' && item.name.length > 2 && weaponName.includes(words(item.name)))
       .sort((a: any, b: any) => b.name.length - a.name.length)
     return contained[0] ?? null
+  }
+
+  /** The crawler's skill for handling this bomb safely (rules/explosives.ts), or null when they have none. */
+  handlingSkill() {
+    if (!this.actor) return null
+    for (const name of handlingSkillNames(this as any)) {
+      const skill = this.actor.items.find((item: any) => item.type === 'skill' && item.name.toLowerCase() === name.toLowerCase())
+      if (skill) return skill
+    }
+    return null
+  }
+
+  /**
+   * Handle a bomb: an unopposed INT check with its handling skill (no skill needed: INT alone), against the floor's
+   * Difficulty. The book leaves a failure to the GM, so a failed check whispers the skill's own text to the GMs.
+   */
+  async handle(options: { fast?: boolean } = {}) {
+    const actor = this.actor
+    if (!actor || !isExplosive(this as any)) return null
+    const skill = this.handlingSkill()
+    const skillName = skill?.name ?? handlingSkillNames(this as any)[0]
+    const modifiers: Modifier[] = skill
+      ? skill.checkModifiers()
+      : [{ label: STATS.int.label, value: actor.system.statMod?.('int') ?? 0, stat: 'int' }, ...penaltyModifiers(actor)]
+    const result = await rollCheck(actor, {
+      label: `${this.name}: ${skillName}`,
+      kind: 'check',
+      modifiers,
+      sources: [skillName],
+      fast: options.fast,
+      difficulty: floorCheckDc(actor.system.details?.floor ?? actor.system.floor, 'skill'),
+    })
+    if (!result) return null
+    if (skill) await markForAdvancement([skill])
+    if (result.outcome && !SUCCESS_OUTCOMES.includes(result.outcome)) {
+      const text = skill ? await itemCardDetails(skill) : ''
+      const esc = foundry.utils.escapeHTML
+      await ChatMessage.create({
+        speaker: speakerFor(actor),
+        whisper: ChatMessage.getWhisperRecipients('GM'),
+        content: `<div class="crawlspace explosive-failed"><h3>${esc(game.i18n.format('CRAWLSPACE.Explosive.Failed', { actor: actor.name, item: this.name, skill: skillName }))}</h3>${text || `<p>${esc(game.i18n.localize('CRAWLSPACE.Explosive.GMDecides'))}</p>`}</div>`,
+      })
+    }
+    return result
   }
 
   /** Spend mana for a spell (a cast option's cost when given); refuses when there is not enough (spellCasting.ts). */

@@ -6,6 +6,7 @@ import { recordSpellCast } from '../settings/mana'
 import { orderRows } from '../rules/row-order'
 import { markAttackAdvancement } from '../documents/item'
 import { spellKillBonus } from '../effects/killing-blows'
+import { handlingSkillNames, isExplosive } from '../rules/explosives'
 /**
  * Crawler attacks: rows in `system.attacks`, plus automatic rows for equipped weapons, attack skills and
  * spells, and the unarmed strike. Every row resolves to the same AttackSource that rollAttack/rollDamage use.
@@ -180,6 +181,8 @@ export function resolveAttack(actor: any, row: AttackRow, sourceItem?: any): Att
   const ranged =
     row.ranged ||
     (source?.type === 'weapon' && ['ranged', 'thrown'].includes(source.system.weaponType)) ||
+    // A bomb is thrown.
+    isExplosive(source) ||
     // A skill's own attack (Bow, Tongue Lashing) says it is ranged in its text.
     (source?.type !== 'weapon' && skill?.type === 'skill' && isRangedAttackText(skill.system?.description))
   const statLabel = ranged ? 'Dexterity' : 'Strength'
@@ -349,12 +352,34 @@ export async function attackWithRow(actor: any, row: AttackRow, options: { fast?
   // A scroll casts its spell (which rolls this attack) and is used up.
   if (scrollSpell(source)) return source.use(options)
   // A hotlisted weapon is swapped in for the one in hand as part of the attack; cancelling the roll swaps back.
+  // A bomb asks each throw whether to roll its handling check first (documents/item.ts handle).
+  if (isExplosive(source)) {
+    const handleFirst = await askHandleFirst(source)
+    if (handleFirst === null) return null
+    if (handleFirst && !(await source.handle(options))) return null
+  }
   const undoSwap = await swapInWeapon(actor, source)
   const result = await attackWithSource(actor, row, source, options)
   if (!result && undoSwap) await undoSwap()
   // The last thrown explosive leaves the inventory.
   if (result) await source?.removeIfUsedUp?.()
   return result
+}
+
+/** "Roll an Explosives Handling check first?": true, false, or null when the window is closed (no throw). */
+async function askHandleFirst(bomb: any): Promise<boolean | null> {
+  const skill = bomb.handlingSkill?.()?.name ?? handlingSkillNames(bomb)[0]
+  const esc = foundry.utils.escapeHTML
+  const answer = await foundry.applications.api.DialogV2.wait({
+    window: { title: bomb.name, icon: 'fa-solid fa-bomb' },
+    content: `<p>${esc(game.i18n.format('CRAWLSPACE.Explosive.AskHandle', { skill }))}</p>`,
+    buttons: [
+      { action: 'yes', label: game.i18n.localize('Yes'), icon: 'fa-solid fa-hand-holding', default: true },
+      { action: 'no', label: game.i18n.localize('No'), icon: 'fa-solid fa-bomb' },
+    ],
+    rejectClose: false,
+  })
+  return answer === 'yes' ? true : answer === 'no' ? false : null
 }
 
 async function attackWithSource(actor: any, row: AttackRow, source: any, options: { fast?: boolean }) {

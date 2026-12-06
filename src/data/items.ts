@@ -359,6 +359,8 @@ export class ConsumableData extends foundry.abstract.TypeDataModel {
       spell: new fields.SchemaField({ name: text(), rank: integer(1, { min: 1 }), learn: new fields.BooleanField({ initial: false }) }),
       /** A table upgrade: using it adds this named upgrade to one of the crawler's crafting tables (blank category: any). */
       tableUpgrade: new fields.SchemaField({ name: text(), category: text() }),
+      /** A bomb's area, placed from its attack card while its Damage block's Area box is ticked (effects/areas.ts). */
+      areas: new fields.ObjectField(),
     }
   }
 }

@@ -30,6 +30,7 @@
               <button type="button" class="strike-attack" data-action="attackRoll" data-tooltip="{{attack.modifiers}}">{{localize "CRAWLSPACE.Attack.Attack"}} {{attack.toHit}}</button>
               <button type="button" data-action="attackDamage" data-tier="normal" data-tooltip="{{attack.types}}"><i class="fa-solid fa-burst"></i> {{#if attack.damage}}{{attack.damage}}{{else}}{{localize "CRAWLSPACE.Attack.Damage"}}{{/if}}</button>
               <button type="button" data-action="attackDamage" data-tier="critical"><i class="fa-solid fa-star"></i> {{localize "CRAWLSPACE.Attack.Critical"}}</button>
+              {{#if attack.handle}}<button type="button" class="strike-handle" data-action="handleExplosive" data-tooltip="{{attack.handle.hint}}"><i class="fa-solid fa-hand-holding"></i> {{localize "CRAWLSPACE.Explosive.Handle"}}</button>{{/if}}
             </div>
             {{#if attack.ammo}}
             <div class="ammo-picker">

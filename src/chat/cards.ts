@@ -1,5 +1,5 @@
 import { answerUpkeepRequest } from '../apps/upkeep'
-import { placeArea } from '../effects/areas'
+import { areaItemFor, placeArea } from '../effects/areas'
 import { undoAward } from '../apps/awards'
 import { chooseForm } from '../actors/forms'
 import { rollDamage } from '../dice/rolls'
@@ -50,7 +50,7 @@ async function onAction(message: any, button: HTMLElement) {
       return promptRepair(actor, message)
     }
     case 'place-area': {
-      const item = await fromUuid(button.dataset.itemUuid ?? '')
+      const item = await areaItemFor(button, ChatMessage.getSpeakerActor(message.speaker))
       if (item) await placeArea(item, message.speaker?.scene === canvas.scene?.id ? (message.speaker?.token ?? '') : '')
       return
     }

@@ -156,7 +156,8 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       typeLabel: game.i18n.localize(`TYPES.Item.${item.type}`),
       isRanked: item.type === 'skill' || item.type === 'spell',
       // A skill or spell shows its Area block only while its Damage/Healing block's Area box is ticked.
-      area: hasAreas(item) && (!['skill', 'spell'].includes(item.type) || item._source.system.damage?.area) ? areaEditorContext(item) : null,
+      // A bomb's likewise; special ammunition always has one.
+      area: hasAreas(item) && (item.type === 'ammunition' || item._source.system.damage?.area) ? areaEditorContext(item) : null,
       // The Damage/Healing block heals with its Healing box ticked; the old Healing block stays only for an item that
       // still uses it (an attack that also heals its caster).
       healsBlock: ['skill', 'spell'].includes(item.type) && !!item._source.system.damage?.healing,

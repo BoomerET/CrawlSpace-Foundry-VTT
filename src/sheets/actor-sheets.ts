@@ -19,6 +19,7 @@ import { ATTITUDES } from '../rules/pets'
 import { pendingStatPoints } from '../rules/upkeep'
 import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, resolveAttack, rowAmmunition, UNARMED_ID, unarmedRow } from '../actors/attacks'
 import { compatibleAmmo, isInfiniteAmmo } from '../rules/ammunition'
+import { handlingSkillNames, isExplosive } from '../rules/explosives'
 import { castInherent, inherentSpellRows } from '../actors/inherent'
 import { CrawlRowConfig, type RowKind } from '../apps/row-config'
 import { fillActorDamage } from '../import/fill-damage'
@@ -542,6 +543,7 @@ export class CrawlerSheet extends CrawlActorSheet {
       toggleAmmo: CrawlerSheet.#onToggleAmmo,
       loadAmmo: CrawlerSheet.#onLoadAmmo,
       attackDamage: CrawlerSheet.#onAttackDamage,
+      handleExplosive: CrawlerSheet.#onHandleExplosive,
       addAttack: CrawlerSheet.#onAddAttack,
       editAttack: CrawlerSheet.#onEditAttack,
       deleteAttack: CrawlerSheet.#onDeleteAttack,
@@ -734,9 +736,18 @@ export class CrawlerSheet extends CrawlActorSheet {
           expandKey: key,
           notes: await this.enrich(row.notes ?? ''),
           ammo: this.#ammoContext(row),
+          handle: this.#handleContext(row),
         }
       }),
     )
+  }
+
+  /** A bomb's Handle button: its handling skill check (documents/item.ts handle). */
+  #handleContext(row: any) {
+    const bomb = row.sourceId ? this.actor.items.get(row.sourceId) : null
+    if (!isExplosive(bomb)) return null
+    const skill = bomb.handlingSkill()?.name ?? handlingSkillNames(bomb)[0]
+    return { hint: game.i18n.format('CRAWLSPACE.Explosive.HandleHint', { skill }) }
   }
 
   /** A weapon that takes ammunition: what is loaded, and the ammunition it can load instead (like PF2e's). */
@@ -915,6 +926,11 @@ export class CrawlerSheet extends CrawlActorSheet {
   static async #onAttackRoll(this: CrawlerSheet, event: PointerEvent, target: HTMLElement) {
     const row = this.#attackFrom(target)
     if (row) return attackWithRow(this.actor, row, { fast: event.shiftKey })
+  }
+
+  static async #onHandleExplosive(this: CrawlerSheet, event: PointerEvent, target: HTMLElement) {
+    const row = this.#attackFrom(target)
+    return row?.sourceId ? this.actor.items.get(row.sourceId)?.handle({ fast: event.shiftKey }) : null
   }
 
   static async #onAttackDamage(this: CrawlerSheet, _event: PointerEvent, target: HTMLElement) {

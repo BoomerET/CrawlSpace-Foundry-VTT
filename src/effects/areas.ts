@@ -26,6 +26,7 @@ import { effectDuration } from '../import/convert'
 import { endTriggers } from './end-triggers'
 import { conditionData, useConditions } from './use-conditions'
 import { withAreaAura } from '../rules/area-auras'
+import { isExplosive } from '../rules/explosives'
 
 const STATS = ['STR', 'INT', 'CON', 'DEX', 'CHA'] as const
 
@@ -40,16 +41,22 @@ function statTotals(actor: any) {
   )
 }
 
-/** Special ammunition has an area of its own (an explosive round): one, with no Rank tiers. */
-const isAreaAmmo = (item: any) => item?.type === 'ammunition' && !!item.system?.special
+/**
+ * Special ammunition (an explosive round) and bombs have an area of their own: one, with no Rank tiers. A bomb has
+ * it while its Damage block's Area box is ticked, a 10 ft circle until edited.
+ */
+const isAreaAmmo = (item: any) => (item?.type === 'ammunition' && !!item.system?.special) || isExplosive(item)
 
-/** Items that can have an area: skills, spells and special ammunition. */
+/** Items that can have an area: skills, spells, special ammunition and bombs. */
 export const hasAreas = (item: any) => ['skill', 'spell'].includes(item?.type) || isAreaAmmo(item)
+
+const NEW_AREA: AbilityTemplateArea = { type: 'circle', distance: 10, width: 5, angle: 60 }
 
 /** The item's own template fields, falling back to the published ones for its name (skills and spells). */
 export function areaFields(item: any): AbilityTemplateFields {
   if (!hasAreas(item)) return {}
   const own = (item.system?.areas ?? {}) as AbilityTemplateFields
+  if (isExplosive(item) && own.template === undefined) return { ...own, template: { areas: [{ ...NEW_AREA }] } as any }
   if (isAreaAmmo(item)) return { ...own }
   return withPublishedAbilityTemplates({ name: item.name, ...own }, item.type)
 }
@@ -57,6 +64,7 @@ export function areaFields(item: any): AbilityTemplateFields {
 /** The area this item has at its current Rank, or null. */
 export function itemArea(item: any): AbilityTemplate | null {
   if (!hasAreas(item)) return null
+  if (isExplosive(item) && !item.system?.damage?.area) return null
   const rank = Math.floor(Number(item.system?.rank?.total) || 0)
   return withAreaAura(item.name, rankAbilityTemplate(areaFields(item), rank, statTotals(item.actor)))
 }
@@ -172,7 +180,22 @@ export function areaButton(item: any) {
   const aura = area.areas.find((entry) => entry.aura)?.aura
   const label = game.i18n.localize(aura ? `CRAWLSPACE.Area.Place${aura.kind === 'dread' ? 'Dread' : 'Aura'}` : 'CRAWLSPACE.Area.Place')
   const esc = foundry.utils.escapeHTML
-  return `<div class="card-area"><button type="button" data-crawl-action="place-area" data-item-uuid="${esc(item.uuid)}"><i class="fa-solid fa-draw-circle"></i> ${esc(label)}</button></div>`
+  // A thrown bomb carries its area on the button: the last one is gone from the inventory by the time it is clicked.
+  const kept = isExplosive(item) ? ` data-item-source="${esc(JSON.stringify({ name: item.name, img: item.img, type: item.type, system: { consumableType: item.system.consumableType, damage: item.system.damage, areas: item.system.areas } }))}"` : ''
+  return `<div class="card-area"><button type="button" data-crawl-action="place-area" data-item-uuid="${esc(item.uuid)}"${kept}><i class="fa-solid fa-draw-circle"></i> ${esc(label)}</button></div>`
+}
+
+/** The item a card's "place area" button is for: the item itself, else (a used-up bomb) a copy from the button. */
+export async function areaItemFor(button: HTMLElement, actor: any) {
+  const item = await fromUuid(button.dataset.itemUuid ?? '')
+  if (item) return item
+  const source = button.dataset.itemSource
+  if (!source) return null
+  try {
+    return new (CONFIG.Item.documentClass as any)(JSON.parse(source), { parent: actor ?? null })
+  } catch {
+    return null
+  }
 }
 
 /* -------------------------------------------- */
@@ -422,8 +445,6 @@ export function areaEditorContext(item: any) {
     })),
   }
 }
-
-const NEW_AREA: AbilityTemplateArea = { type: 'circle', distance: 10, width: 5, angle: 60 }
 
 /** Read the editor back into template fields and save them on the item. */
 async function saveAreas(item: any, root: HTMLElement, change?: (fields: AbilityTemplateFields) => void) {
