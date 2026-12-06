@@ -132,10 +132,12 @@ class CrawlerFrames extends HandlebarsApplicationMixin(ApplicationV2) {
   _onRender(context: any, options: any) {
     super._onRender(context, options)
     const element = this.element as HTMLElement
-    const saved = game.settings.get('crawlspace', 'crawlerFramesPosition') as { left: number; top: number } | null
-    const position = saved && Number.isFinite(saved.top) ? saved : defaultPosition()
-    Object.assign(element.style, { left: `${position.left}px`, top: `${position.top}px` })
-    this.#bindDrag(element)
+    // A re-render mid-drag (any party update) keeps the spot the panel is being dragged to.
+    if (!this.#dragging) {
+      const saved = game.settings.get('crawlspace', 'crawlerFramesPosition') as { left: number; top: number } | null
+      const position = saved && Number.isFinite(saved.top) ? saved : defaultPosition()
+      Object.assign(element.style, { left: `${position.left}px`, top: `${position.top}px` })
+    }
     for (const button of element.querySelectorAll<HTMLElement>('[data-effect-id]')) {
       button.addEventListener('click', (event) => this.#onBadge(event, button))
       button.addEventListener('contextmenu', (event) => this.#onBadge(event, button))
@@ -143,29 +145,46 @@ class CrawlerFrames extends HandlebarsApplicationMixin(ApplicationV2) {
     if (game.user.isGM) for (const track of element.querySelectorAll<HTMLElement>('[data-health-track]')) this.#bindHealth(track)
   }
 
-  /** Drag the panel by its header; the spot is saved for this user. Double-click puts it back. */
-  #bindDrag(element: HTMLElement) {
-    const handle = element.querySelector<HTMLElement>('.crawl-frames-head')
-    if (!handle) return
-    handle.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || (event.target as HTMLElement).closest('[data-action]')) return
-      event.preventDefault()
-      const start = { x: event.clientX, y: event.clientY, left: element.offsetLeft, top: element.offsetTop }
-      handle.setPointerCapture(event.pointerId)
-      const move = (moved: PointerEvent) => {
-        const left = Math.clamp(start.left + moved.clientX - start.x, 0, window.innerWidth - 40)
-        const top = Math.clamp(start.top + moved.clientY - start.y, 0, window.innerHeight - 30)
-        Object.assign(element.style, { left: `${left}px`, top: `${top}px` })
-      }
-      const up = () => {
-        handle.removeEventListener('pointermove', move)
-        handle.removeEventListener('pointerup', up)
-        game.settings.set('crawlspace', 'crawlerFramesPosition', { left: element.offsetLeft, top: element.offsetTop })
-      }
-      handle.addEventListener('pointermove', move)
-      handle.addEventListener('pointerup', up)
+  /** Set while the panel is being dragged. */
+  #dragging = false
+
+  _onFirstRender(context: any, options: any) {
+    super._onFirstRender(context, options)
+    const element = this.element as HTMLElement
+    element.addEventListener('pointerdown', (event) => this.#startDrag(event))
+    element.addEventListener('dblclick', (event) => {
+      if (!(event.target as HTMLElement).closest('.crawl-frames-head') || (event.target as HTMLElement).closest('[data-action]')) return
+      game.settings.set('crawlspace', 'crawlerFramesPosition', null).then(() => this.render())
     })
-    handle.addEventListener('dblclick', () => game.settings.set('crawlspace', 'crawlerFramesPosition', null).then(() => this.render()))
+  }
+
+  /**
+   * Drag the panel by its header; the spot is saved for this user. Double-click puts it back. Bound once on the
+   * panel and followed on the window (like the Action HUD), so a re-render that replaces the header mid-drag
+   * doesn't drop the drag or snap the panel back.
+   */
+  #startDrag(event: PointerEvent) {
+    const target = event.target as HTMLElement
+    if (event.button !== 0 || !target.closest('.crawl-frames-head') || target.closest('[data-action]')) return
+    event.preventDefault()
+    const element = this.element as HTMLElement
+    const start = { x: event.clientX, y: event.clientY, left: element.offsetLeft, top: element.offsetTop }
+    this.#dragging = true
+    const move = (moved: PointerEvent) => {
+      const left = Math.floor(Math.clamp(start.left + moved.clientX - start.x, 0, window.innerWidth - 40))
+      const top = Math.floor(Math.clamp(start.top + moved.clientY - start.y, 0, window.innerHeight - 30))
+      Object.assign(element.style, { left: `${left}px`, top: `${top}px` })
+    }
+    const stop = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', stop)
+      window.removeEventListener('pointercancel', stop)
+      this.#dragging = false
+      game.settings.set('crawlspace', 'crawlerFramesPosition', { left: element.offsetLeft, top: element.offsetTop })
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', stop)
+    window.addEventListener('pointercancel', stop)
   }
 
   #bindHealth(track: HTMLElement) {
