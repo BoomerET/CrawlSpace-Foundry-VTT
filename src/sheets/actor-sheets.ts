@@ -27,6 +27,7 @@ import { TokenMakerApp } from '../apps/token-maker'
 import { HeadshotMakerApp } from '../apps/headshot-maker'
 import { KillsApp } from '../apps/kills'
 import { CraftingApp } from '../apps/crafting'
+import { applyTableUpgrade, upgradeableTables } from '../actors/crafting'
 import { chooseSampleVehicle, ramWith } from '../actors/vehicles'
 import { moveInOrder } from '../rules/row-order'
 import { effectMultiplier } from '../rules/damage-effects'
@@ -1238,6 +1239,8 @@ export class CrawlerSheet extends CrawlActorSheet {
     // A race or class brings its abilities; a background fills its stage.
     if (!owned && (item.type === 'race' || item.type === 'class')) return applyBuildItem(this.actor, item)
     if (!owned && item.type === 'background') return applyBackground(this.actor, item)
+    // A table upgrade dropped on a crawler with a table it fits goes on that table instead of into the inventory.
+    if (!owned && upgradeableTables(this.actor, item).length) return applyTableUpgrade(this.actor, item)
     const actionTable = target?.closest?.('[data-action-drop]') as HTMLElement | null
     if (actionTable && (owned || item.type === 'action')) return addActionRow(this.actor, item, actionTable.dataset.actionDrop as 'action' | 'interrupt')
     // Pack actions only go on the actions tables.

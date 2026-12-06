@@ -70,6 +70,8 @@
     <datalist id="spell-names-{{item.id}}">{{#each spellSuggestions}}<option value="{{this}}"></option>{{/each}}</datalist>
     <label>{{localize "CRAWLSPACE.Scroll.Rank"}}<input type="number" name="system.spell.rank" value="{{systemSource.spell.rank}}" min="1"></label>
     <label class="check" data-tooltip="{{localize 'CRAWLSPACE.Scroll.LearnHint'}}"><input type="checkbox" name="system.spell.learn" {{checked systemSource.spell.learn}}> {{localize "CRAWLSPACE.Scroll.Learn"}}</label>
+    <label data-tooltip="{{localize 'CRAWLSPACE.TableUpgrade.NameHint'}}">{{localize "CRAWLSPACE.TableUpgrade.Name"}}<input type="text" name="system.tableUpgrade.name" value="{{systemSource.tableUpgrade.name}}" placeholder="{{localize 'CRAWLSPACE.TableUpgrade.NamePlaceholder'}}"></label>
+    <label>{{localize "CRAWLSPACE.TableUpgrade.Category"}}<select name="system.tableUpgrade.category">{{selectOptions craftCategoryChoices selected=systemSource.tableUpgrade.category blank=(localize "CRAWLSPACE.TableUpgrade.AnyTable")}}</select></label>
   {{/if}}
 
   {{#if (eq type "ammunition")}}

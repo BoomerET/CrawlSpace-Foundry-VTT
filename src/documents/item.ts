@@ -19,6 +19,7 @@ import { applyCastChange, type CastChoice } from '../rules/cast-options'
 import { opposedStat } from '../rules/opposed'
 import { castOptionAt, choiceLabel, chooseCastOption, spellCastChoices } from '../actors/cast-options'
 import { afterSpellCast } from '../actors/spell-automation'
+import { applyTableUpgrade, tableUpgradeOf } from '../actors/crafting'
 
 /** Targeted tokens, or the user themself when nothing is targeted. */
 const healTargets = (actor: any): string[] => {
@@ -155,6 +156,8 @@ export class CrawlItem extends Item {
         if (scrollSpell(this)) return castScroll(this, options)
         // A tome teaches its spell and is used up.
         if (tomeSpell(this)) return learnFromTome(this)
+        // A table upgrade goes on one of the crawler's crafting tables and is used up.
+        if (tableUpgradeOf(this)) return applyTableUpgrade(actor, this)
         if (this.system.consumableType === 'explosives') return attackWithRow(actor, rowForItem(this), options)
         return this.#useConsumable().then((result) => {
           if (result) playItemAnimation(actor, this)

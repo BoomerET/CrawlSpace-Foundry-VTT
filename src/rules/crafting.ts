@@ -150,6 +150,24 @@ export function formatMinutes(minutes: number) {
 
 export type OwnedTable = { category: string; tier: number; upgrades: string[] }
 
+/**
+ * The tables a table-upgrade item can go on: those of its category (any, when it names none) that don't have the
+ * upgrade yet (case ignored).
+ */
+export function upgradeTargets<T extends { category: string; upgrades: string[] }>(tables: T[], upgrade: { name: string; category?: string }): T[] {
+  const name = low(upgrade.name)
+  const category = low(upgrade.category)
+  if (!name) return []
+  return tables.filter((table) => (!category || low(table.category) === category) && !(table.upgrades ?? []).some((u) => low(u) === name))
+}
+
+/** A table's upgrades with one more, never twice (case ignored). */
+export function withUpgrade(upgrades: string[], name: string): string[] {
+  const list = (upgrades ?? []).map(str).filter(Boolean)
+  const added = str(name)
+  return !added || list.some((u) => low(u) === low(added)) ? list : [...list, added]
+}
+
 /** The table bonus is the lowest tier among the tables a recipe needs (each the best one owned that qualifies). */
 export function tableBonus(needs: TableNeed[], owned: OwnedTable[]) {
   const missing: TableNeed[] = []

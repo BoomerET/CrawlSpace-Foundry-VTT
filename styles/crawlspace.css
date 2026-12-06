@@ -5045,3 +5045,8 @@
 @keyframes crawl-messenger-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 #scene-controls .crawl-messenger-toggle button { position: relative; }
 #scene-controls .crawl-messenger-toggle .count { position: absolute; top: -4px; right: -4px; min-width: 15px; height: 15px; line-height: 15px; font-size: 9px; padding: 0 3px; font-family: var(--font-body, sans-serif); font-weight: 700; }
+
+/* Fix 3: crafting table upgrades shown under each table in the crafting window. */
+.crawl-crafting .craft-table-chip:has(.craft-table-upgrades) { flex-wrap: wrap; }
+.crawl-crafting .craft-table-upgrades { flex-basis: 100%; padding-left: 20px; font-size: 11px; opacity: 0.8; }
+.crawl-crafting .craft-table-upgrades i { font-size: 10px; margin-right: 2px; }

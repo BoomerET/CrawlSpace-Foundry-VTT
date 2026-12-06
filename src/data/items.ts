@@ -357,6 +357,8 @@ export class ConsumableData extends foundry.abstract.TypeDataModel {
        * With learn on it is a tome: using it teaches the spell at this Rank instead, and uses one up.
        */
       spell: new fields.SchemaField({ name: text(), rank: integer(1, { min: 1 }), learn: new fields.BooleanField({ initial: false }) }),
+      /** A table upgrade: using it adds this named upgrade to one of the crawler's crafting tables (blank category: any). */
+      tableUpgrade: new fields.SchemaField({ name: text(), category: text() }),
     }
   }
 }

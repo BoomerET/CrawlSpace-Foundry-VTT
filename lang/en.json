@@ -1289,6 +1289,20 @@
       "SkillsHint": "Skills the check uses, comma separated. If the crawler has exactly one of them it is rolled; otherwise they pick.",
       "Formula": "Roll formula"
     },
+    "TableUpgrade": {
+      "Name": "Table upgrade",
+      "NameHint": "Using this item adds this upgrade to one of the crawler's crafting tables, then uses it up. Recipes can require upgrades.",
+      "NamePlaceholder": "Ventilation",
+      "Category": "For tables",
+      "AnyTable": "Any table",
+      "Choose": "Install {upgrade}",
+      "Which": "Which table?",
+      "Install": "Install",
+      "Installed": "{actor} installs {upgrade} on their {table} ({item}).",
+      "NoTable": "No crafting table here can take {upgrade} (none, or they all have it).",
+      "NoTableOf": "No {category} table here can take {upgrade} (none, or they all have it).",
+      "NoneLeft": "No {name} left."
+    },
     "Craft": {
       "Title": "Crafting",
       "Open": "Crafting",

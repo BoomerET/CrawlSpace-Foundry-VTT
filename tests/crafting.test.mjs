@@ -15,6 +15,8 @@ import {
   salvageReturns,
   tableBonus,
   unlockMet,
+  upgradeTargets,
+  withUpgrade,
   CRAFT_CATEGORIES,
   ITEM_SIZES,
 } from '../src/rules/crafting.ts'
@@ -217,4 +219,22 @@ test('a bench matches a recipe when it holds every ingredient (enough of each) a
   assert.equal(benchMatches([], []), false)
   // Matched by name when the ingredient has no source.
   assert.equal(benchMatches([{ name: 'Mint', quantity: 1 }], [mint]), true)
+})
+
+test('table upgrades: targets fit the category and skip tables that already have it', () => {
+  const tables = [
+    { id: 'a', category: 'alchemy', upgrades: ['Ventilation'] },
+    { id: 'b', category: 'alchemy', upgrades: [] },
+    { id: 'c', category: 'smithing', upgrades: [] },
+  ]
+  assert.deepEqual(upgradeTargets(tables, { name: 'ventilation', category: 'Alchemy' }).map((t) => t.id), ['b'])
+  assert.deepEqual(upgradeTargets(tables, { name: 'Ventilation' }).map((t) => t.id), ['b', 'c'])
+  assert.deepEqual(upgradeTargets(tables, { name: 'Bellows', category: '' }).map((t) => t.id), ['a', 'b', 'c'])
+  assert.deepEqual(upgradeTargets(tables, { name: '  ' }), [])
+})
+
+test('table upgrades: adding one never duplicates it', () => {
+  assert.deepEqual(withUpgrade(['Ventilation'], 'ventilation'), ['Ventilation'])
+  assert.deepEqual(withUpgrade(['Ventilation'], ' Bellows '), ['Ventilation', 'Bellows'])
+  assert.deepEqual(withUpgrade([], ''), [])
 })

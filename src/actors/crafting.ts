@@ -15,6 +15,8 @@ import {
   recipeState,
   salvageReturns,
   tableBonus,
+  upgradeTargets,
+  withUpgrade,
   CRAFT_CATEGORIES,
   RARITIES,
   type CraftCategory,
@@ -454,6 +456,64 @@ function onItemCreate(item: any, _options: any, userId: string) {
   const actor = item.parent
   if (userId !== game.user.id || item.type !== 'craftingTable' || actor?.type !== 'crawler' || actor.getFlag('crawlspace', 'tableFloor')) return
   actor.setFlag('crawlspace', 'tableFloor', Math.floor(Number(actor.system.details?.floor) || 1))
+}
+
+/** A consumable that adds a named upgrade to a crafting table (its category, blank for any), or null. */
+export function tableUpgradeOf(item: any): { name: string; category: string } | null {
+  const name = String(item?.system?.tableUpgrade?.name ?? '').trim()
+  return item?.type === 'consumable' && name ? { name, category: String(item.system.tableUpgrade.category ?? '').trim() } : null
+}
+
+/** The crawler's own tables a table-upgrade item can go on. */
+export function upgradeableTables(actor: any, item: any): any[] {
+  const upgrade = tableUpgradeOf(item)
+  if (!upgrade) return []
+  const tables = actor.items.filter((entry: any) => entry.type === 'craftingTable')
+  return upgradeTargets(tables.map((table: any) => ({ table, category: table.system.category, upgrades: table.system.upgrades ?? [] })), upgrade).map((entry: any) => entry.table)
+}
+
+/**
+ * Use a table-upgrade item on one of the crawler's tables: asks which when more than one fits, adds the upgrade, posts
+ * a chat line and uses one up. False when nothing fits, the item has none left or the choice was cancelled.
+ */
+export async function applyTableUpgrade(actor: any, item: any): Promise<boolean> {
+  const upgrade = tableUpgradeOf(item)
+  if (!upgrade) return false
+  const embedded = !!item.parent
+  if (embedded && (Number(item.system.quantity) || 0) < 1) {
+    ui.notifications.warn(game.i18n.format('CRAWLSPACE.TableUpgrade.NoneLeft', { name: item.name }))
+    return false
+  }
+  const tables = upgradeableTables(actor, item)
+  const kind = upgrade.category ? categoryOf(upgrade.category).label : ''
+  if (!tables.length) {
+    ui.notifications.warn(game.i18n.format(kind ? 'CRAWLSPACE.TableUpgrade.NoTableOf' : 'CRAWLSPACE.TableUpgrade.NoTable', { upgrade: upgrade.name, category: kind }))
+    return false
+  }
+  let table = tables[0]
+  if (tables.length > 1) {
+    const label = (entry: any) => `${entry.name} · ${categoryOf(entry.system.category).label} · ${t('TierShort', { tier: Math.floor(Number(entry.system.tier) || 1) })}`
+    const picked = await foundry.applications.api.DialogV2.prompt({
+      window: { title: game.i18n.format('CRAWLSPACE.TableUpgrade.Choose', { upgrade: upgrade.name }), icon: 'fa-solid fa-screwdriver-wrench' },
+      content: `<label>${game.i18n.localize('CRAWLSPACE.TableUpgrade.Which')}<select name="table">${tables.map((entry) => `<option value="${entry.id}">${esc(label(entry))}</option>`).join('')}</select></label>`,
+      ok: { label: game.i18n.localize('CRAWLSPACE.TableUpgrade.Install'), callback: (_event: any, button: any) => (button.form.elements.namedItem('table') as HTMLSelectElement).value },
+      rejectClose: false,
+    })
+    table = tables.find((entry) => entry.id === picked)
+    if (!table) return false
+  }
+  await table.update({ 'system.upgrades': withUpgrade(table.system.upgrades ?? [], upgrade.name) })
+  await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content: `<p>${game.i18n.format('CRAWLSPACE.TableUpgrade.Installed', { actor: esc(actor.name), upgrade: esc(upgrade.name), table: esc(table.name), item: esc(item.name) })}</p>`,
+  })
+  // Uses one up (a world or compendium item dropped on the crawler has nothing to use up).
+  if (embedded) {
+    const left = (Number(item.system.quantity) || 0) - 1
+    if (left > 0) await item.update({ 'system.quantity': left })
+    else await item.delete()
+  }
+  return true
 }
 
 export function registerCrafting() {

@@ -19,7 +19,7 @@
       <section class="craft-rail-box">
         <h4><i class="fa-solid fa-table-cells-large"></i> {{localize "CRAWLSPACE.Craft.YourTables"}}</h4>
         {{#each tables}}
-        <div class="craft-table-chip{{#if found}} found{{/if}}" {{#if found}}data-tooltip="{{localize 'CRAWLSPACE.Craft.FoundTableHint' where=where}}"{{/if}}><i class="{{#if found}}fa-solid fa-dungeon{{else}}{{icon}}{{/if}}"></i> {{label}} <span class="craft-tier">{{localize "CRAWLSPACE.Craft.TierShort" tier=tier}}</span></div>
+        <div class="craft-table-chip{{#if found}} found{{/if}}" {{#if found}}data-tooltip="{{localize 'CRAWLSPACE.Craft.FoundTableHint' where=where}}"{{/if}}><i class="{{#if found}}fa-solid fa-dungeon{{else}}{{icon}}{{/if}}"></i> {{label}} <span class="craft-tier">{{localize "CRAWLSPACE.Craft.TierShort" tier=tier}}</span>{{#if upgrades.length}}<span class="craft-table-upgrades" data-tooltip="{{localize 'CRAWLSPACE.Craft.Upgrades'}}"><i class="fa-solid fa-screwdriver-wrench"></i> {{crawlJoin upgrades ', '}}</span>{{/if}}</div>
         {{else}}<p class="hint">{{localize "CRAWLSPACE.Craft.NoTables"}}</p>{{/each}}
       </section>
       {{#if books.length}}
