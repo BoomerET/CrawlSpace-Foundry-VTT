@@ -13,6 +13,8 @@ import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow
 import { gearCooldown, gearCooldownState } from '../actors/gear-abilities'
 import { penaltyModifiers, rollAttack, rollDamage } from '../dice/rolls'
 import { combatantSide, promptDeclaration } from '../combat/combat'
+import { scrollSpell, scrollSpellItem } from '../actors/scrolls'
+import { findSpellData } from '../actors/inherent'
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api
 
@@ -60,6 +62,24 @@ function hotlistTip(item: any, cooldown: { text: string } | null) {
   ].join('')
 }
 
+/**
+ * What a slot's hover card describes: a scroll shows the spell it holds (at the scroll's Rank), as a spell's own
+ * button would. Until that spell has been looked up the card shows the scroll, and the bars redraw once it is found.
+ */
+function tipItem(actor: any, item: any) {
+  const spell = scrollSpell(item)
+  if (!spell) return item
+  const copy = scrollSpellItem(actor, item)
+  if (copy) return copy
+  void findSpellData(spell.name).then((data) => {
+    if (!data) return
+    for (const app of foundry.applications.instances.values() as Iterable<any>) {
+      if (app.rendered && (app instanceof ActorPopup || app instanceof ActionHud) && app.actor === actor) app.render()
+    }
+  })
+  return item
+}
+
 /** The bar's slots: 10 per row, more rows only when something grants extra slots. */
 export function hotbarContext(actor: any) {
   const slots = hotlistOf(actor).map((id, index) => {
@@ -75,7 +95,7 @@ export function hotbarContext(actor: any) {
       hasQuantity: quantity !== undefined && item.type !== 'skill' && item.type !== 'spell',
       quantity: Number(quantity) || 0,
       cooldown: cooldown && { ...cooldown, short: end != null ? shortTime(end - game.time.worldTime) : '' },
-      tooltip: hotlistTip(item, cooldown),
+      tooltip: hotlistTip(tipItem(actor, item), cooldown),
     }
   })
   return { slots, filled: slots.filter((slot) => slot.item).length, capacity: slots.length, editable: !!actor.isOwner }
