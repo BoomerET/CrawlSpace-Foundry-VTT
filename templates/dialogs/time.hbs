@@ -1,5 +1,22 @@
-{{!-- Shared timers, GM clock controls, and crawlers participating in one time skip. --}}
+{{!-- The GM's time skip for the party (first), then the clock and shared timers. --}}
 <div class="time-controls">
+  {{#if isGM}}
+  <fieldset>
+    <legend>{{localize "CRAWLSPACE.Time.Skip"}}</legend>
+    <p class="hint">{{localize "CRAWLSPACE.Time.SkipHint"}}</p>
+    <div class="form-group"><label>{{localize "CRAWLSPACE.Time.Activity"}}</label><select name="activity">
+      <option value="skip">{{localize "CRAWLSPACE.Time.Skip"}}</option>
+      <option value="short">{{localize "CRAWLSPACE.Time.Short"}}</option>
+      <option value="long">{{localize "CRAWLSPACE.Time.Long"}}</option>
+      <option value="full">{{localize "CRAWLSPACE.Time.Full"}}</option>
+      <option value="hourly">{{localize "CRAWLSPACE.Upkeep.hourly"}}</option>
+      <option value="grinding">{{localize "CRAWLSPACE.Time.Grinding"}}</option>
+      <option value="safeRoom">{{localize "CRAWLSPACE.Upkeep.safeRoom"}}</option>
+    </select></div>
+    <div class="form-group"><label>{{localize "CRAWLSPACE.Time.Hours"}}</label><input type="number" name="skipHours" min="0" max="30000" step="1" value="1"></div>
+    <button type="button" data-action="skip">{{localize "CRAWLSPACE.Time.Apply"}}</button>
+  </fieldset>
+  {{/if}}
   <p>{{localize "CRAWLSPACE.Time.Elapsed"}} <strong data-world-time>{{worldTime}}</strong> · {{#if running}}{{localize "CRAWLSPACE.Time.Running"}}{{else}}{{localize "CRAWLSPACE.Time.Stopped"}}{{/if}}</p>
   <p class="hint">{{localize "CRAWLSPACE.Time.ClockHint"}}</p>
   {{#if isGM}}<button type="button" data-action="clock">{{#if running}}{{localize "CRAWLSPACE.Time.Stop"}}{{else}}{{localize "CRAWLSPACE.Time.Start"}}{{/if}}</button>{{/if}}
@@ -19,22 +36,6 @@
     <label class="time-check"><input type="checkbox" name="floor"> {{localize "CRAWLSPACE.Time.Floor"}}</label>
     <label class="time-check"><input type="checkbox" name="visible" checked> {{localize "CRAWLSPACE.Time.Visible"}}</label>
     <button type="button" data-action="add">{{localize "CRAWLSPACE.Time.Add"}}</button>
-  </fieldset>
-  <fieldset>
-    <legend>{{localize "CRAWLSPACE.Time.Skip"}}</legend>
-    <p class="hint">{{localize "CRAWLSPACE.Time.SkipHint"}}</p>
-    <div class="form-group"><label>{{localize "CRAWLSPACE.Time.Activity"}}</label><select name="activity">
-      <option value="skip">{{localize "CRAWLSPACE.Time.Skip"}}</option>
-      <option value="short">{{localize "CRAWLSPACE.Time.Short"}}</option>
-      <option value="long">{{localize "CRAWLSPACE.Time.Long"}}</option>
-      <option value="full">{{localize "CRAWLSPACE.Time.Full"}}</option>
-      <option value="hourly">{{localize "CRAWLSPACE.Upkeep.hourly"}}</option>
-      <option value="grinding">{{localize "CRAWLSPACE.Time.Grinding"}}</option>
-      <option value="safeRoom">{{localize "CRAWLSPACE.Upkeep.safeRoom"}}</option>
-    </select></div>
-    <div class="form-group"><label>{{localize "CRAWLSPACE.Time.Hours"}}</label><input type="number" name="skipHours" min="0" max="30000" step="1" value="1"></div>
-    <div class="time-actors">{{#each actors}}<span class="time-actor"><label class="time-check"><input type="checkbox" name="actor" value="{{id}}"> {{name}}</label>{{#if hasSpace}}<label class="time-space" data-tooltip="{{localize 'CRAWLSPACE.Space.TimeToggle'}}"><input type="checkbox" name="inSpace" value="{{id}}" {{#if inSpace}}checked{{/if}}> <i class="fa-solid fa-house-user"></i></label>{{/if}}</span>{{/each}}</div>
-    <button type="button" data-action="skip">{{localize "CRAWLSPACE.Time.Apply"}}</button>
   </fieldset>
   {{/if}}
 </div>

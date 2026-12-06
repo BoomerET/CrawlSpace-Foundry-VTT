@@ -1,5 +1,6 @@
 import { openGrinding } from './grinding'
-import { currentSpace, restSecondsFor, setInSpace, spacesEnabled, spacesOf } from '../actors/personal-space'
+import { restSecondsFor } from '../actors/personal-space'
+import { partyCrawlers } from '../actors/party'
 import { SPECIAL_DURATIONS } from '../effects/end-triggers'
 /** GM time controls and shared countdowns (partyTimers.ts); all game timers use core world time. */
 import { advanceTime } from '../time'
@@ -186,13 +187,6 @@ export class CrawlTime extends HandlebarsApplicationMixin(ApplicationV2) {
       paused: game.paused,
       worldTime: formatTime(game.time.worldTime),
       timers: timers.filter((timer) => game.user.isGM || timer.visible).sort((a, b) => Number(b.floor) - Number(a.floor)).map((timer) => ({ ...timer, time: labeledTime(timerRemaining(timer)), running: timer.end !== null, ended: timerRemaining(timer) === 0 })),
-      // The Personal Space toggle: a crawler with a space can rest (or grind) in it (actors/personal-space.ts).
-      actors: game.actors.filter((actor: any) => actor.type === 'crawler').map((actor: any) => ({
-        id: actor.id,
-        name: actor.name,
-        hasSpace: spacesEnabled() && spacesOf(actor).length > 0,
-        inSpace: !!currentSpace(actor),
-      })),
     }
   }
 
@@ -247,14 +241,9 @@ export class CrawlTime extends HandlebarsApplicationMixin(ApplicationV2) {
       const kind = this.element.querySelector('[name=activity]').value
       const hours = Number(this.element.querySelector('[name=skipHours]').value)
       if (!Number.isSafeInteger(hours) || hours < 0 || hours > 30000) throw new Error(game.i18n.localize('CRAWLSPACE.Time.InvalidDuration'))
-      const actors = [...this.element.querySelectorAll('[name=actor]:checked')].map((input: any) => game.actors.get(input.value)).filter(Boolean)
-      if (kind !== 'skip' && !actors.length) throw new Error(game.i18n.localize('CRAWLSPACE.Time.SelectActors'))
-      const inSpace = new Set([...this.element.querySelectorAll('[name=inSpace]:checked')].map((input: any) => input.value))
-      for (const actor of actors) {
-        if (!spacesOf(actor).length) continue
-        const space = inSpace.has(actor.id) ? currentSpace(actor) ?? spacesOf(actor)[0] : null
-        if (space !== currentSpace(actor)) await setInSpace(actor, space)
-      }
+      // The skip is the party's: each crawler rests (or grinds) where it is, in or out of its Personal Space.
+      const actors = partyCrawlers()
+      if (kind !== 'skip' && !actors.length) throw new Error(game.i18n.localize('CRAWLSPACE.Time.NoParty'))
       const recovery = ['short', 'long', 'full', 'hourly'].includes(kind)
       // With automation off the GM chooses: the clock still moves, but the activity changes nothing.
       const automate = kind === 'skip' || await gmAllowsAutomation(kind, actors, hours)
