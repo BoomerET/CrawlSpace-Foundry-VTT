@@ -148,6 +148,8 @@ async function promptTitle(actor: any) {
   if (picked) await setPartyTitle(actor, picked)
 }
 
+type PartId = 'tabs' | 'overview' | 'quests' | 'space'
+
 class PartyScreen extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS: any = {
     id: APP_ID,
@@ -310,6 +312,15 @@ class PartyScreen extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _onFirstRender(context: any, options: any) {
     super._onFirstRender(context, options)
+    // Leaving a text field: draw what was held back (focus moving to another field keeps holding it).
+    ;(this.element as HTMLElement).addEventListener('focusout', () =>
+      setTimeout(() => {
+        if (!this.#pending.size || this.#typing()) return
+        const parts = [...this.#pending]
+        this.#pending.clear()
+        this.refreshPart(...parts)
+      }),
+    )
     // Right-click anywhere on a crawler's card: the leader (or GM) gives it a title.
     new foundry.applications.ux.ContextMenu.implementation(
       this.element,
@@ -346,9 +357,32 @@ class PartyScreen extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  /** Re-render only what changed, so the GM's open editors in the other tab are left alone. */
-  refreshPart(...parts: ('tabs' | 'overview' | 'quests' | 'space')[]) {
+  /** Parts held back while someone types in the window (redrawn when they leave the field). */
+  #pending = new Set<PartId>()
+
+  /** A text field in the window has focus: a redraw now would throw away what's being typed. */
+  #typing() {
+    // activeElement, not :focus, which stops matching while the browser window is in the background.
+    const focused = document.activeElement as HTMLElement | null
+    if (!focused || !this.element?.contains(focused)) return false
+    if (focused.isContentEditable || focused.tagName === 'TEXTAREA') return true
+    return focused.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'range', 'color'].includes((focused as HTMLInputElement).type)
+  }
+
+  /**
+   * Re-render only what changed, so the GM's open editors in the other tab are left alone. While a text field has
+   * focus the redraw waits until it loses it, after the field's own change has been saved.
+   */
+  refreshPart(...parts: PartId[]) {
     if (!this.rendered) return
+    if (this.#typing()) {
+      for (const part of parts) this.#pending.add(part)
+      return
+    }
+    if (this.#pending.size) {
+      parts = [...new Set([...parts, ...this.#pending])]
+      this.#pending.clear()
+    }
     // The space tab can come or go with the party's spaces: then redraw it all.
     const hasSpace = !!this.element.querySelector('.party-space')
     if (hasSpace !== conjoinedSpacesOf(partyCrawlers()).length > 0) return this.render()
