@@ -14,6 +14,7 @@ import {
   buildLookup,
   emptySummary,
   findMatch,
+  humanBeforeFloorThree,
   looseKey,
   nameKey,
   overlayImported,
@@ -80,6 +81,11 @@ export async function resolveCrawlerImport(data: any, json: Record<string, any>)
     ['class', data.system?.details?.className],
   ] as const) {
     if (!String(name ?? '').trim()) continue
+    // Crawlers pick a race on floor 3: a human below that is just "Human" on the sheet, with no race item.
+    if (type === 'race' && humanBeforeFloorThree(name, data.system?.details?.floor)) {
+      data.system.details.race = 'Human'
+      continue
+    }
     const section = type === 'race' ? 'racial' : 'class'
     const match = findMatch(lookup, type, name)
     const document: any = match ? await fromUuid(match.entry.uuid) : null

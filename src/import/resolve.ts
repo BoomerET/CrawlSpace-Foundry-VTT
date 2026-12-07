@@ -53,6 +53,9 @@ export function looseKey(name: unknown) {
 
 const RENAME_KEYS = new Map(Object.entries(RENAMES).map(([from, to]) => [looseKey(from), to]))
 
+/** A human crawler on floor 1 or 2 hasn't picked a race yet: the race field stays plain text. */
+export const humanBeforeFloorThree = (race: unknown, floor: unknown) => looseKey(race) === 'human' && (Math.floor(Number(floor)) || 1) <= 2
+
 /* ------------------------------------------------------------------ */
 /*  Where entries come from                                            */
 /* ------------------------------------------------------------------ */

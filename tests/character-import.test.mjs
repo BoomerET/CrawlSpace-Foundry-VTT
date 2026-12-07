@@ -130,3 +130,12 @@ test('backgrounds come from skill notes, known ones by name and unknown ones by 
   assert.equal(backgroundsFromNotes([{ name: 'A', notes: '(from the Bridge Troll background)' }], [])[0].name, 'Bridge Troll')
   assert.deepEqual(backgroundsFromNotes([{ name: 'A', notes: 'Base Damage: 1d8' }], []), [])
 })
+
+test('a human below floor 3 keeps "Human" as text; from floor 3 the race is looked up like anything else', async () => {
+  const { humanBeforeFloorThree } = await import('../src/import/resolve.ts')
+  assert.equal(humanBeforeFloorThree('Human', 1), true)
+  assert.equal(humanBeforeFloorThree(' humans ', '2'), true)
+  assert.equal(humanBeforeFloorThree('Human', ''), true)
+  assert.equal(humanBeforeFloorThree('Human', 3), false)
+  assert.equal(humanBeforeFloorThree('Gutter Gnome', 1), false)
+})
