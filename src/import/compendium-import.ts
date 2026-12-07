@@ -111,8 +111,8 @@ export async function resolveCrawlerImport(data: any, json: Record<string, any>)
     const info: (ImportInfo & { raceClass?: string; section?: string }) | undefined = item._import
     if (!info) continue
     // A race's or class's benefit: the race's own ability for it, with the app's picks if the compendium's needs one.
-    const build = info.raceClass && builds[info.section ?? '']
-    const own = build?.abilities.find((ability: any) => looseKey(ability.name) === looseKey(item.name))
+    const build = info.raceClass ? builds[info.section ?? ''] : null
+    const own = build?.abilities?.find((ability: any) => looseKey(ability.name) === looseKey(item.name))
     if (own) {
       const ability = { ...own, _id: item._id }
       if (!ability.effects.length && item.effects?.length) ability.effects = item.effects
@@ -179,7 +179,10 @@ export async function resolveCrawlerImport(data: any, json: Record<string, any>)
   }
   // Every crawler has the starting kit (Unarmed Combat at Rank 3, Heal on the hotlist): a backup without them gets them.
   for (const entry of STARTING_KIT) {
-    if (items.some((item) => item.type === entry.type && looseKey(item.name) === looseKey(entry.name))) continue
+    const owned = items.find((item) => item.type === entry.type && looseKey(item.name) === looseKey(entry.name))
+    // One the app left with a blank Rank starts at the kit's.
+    if (owned && !(Number(owned.system?.rank?.value) > 0) && owned.system?.rank?.override == null) foundry.utils.setProperty(owned, 'system.rank.value', entry.rank)
+    if (owned) continue
     const match = findMatch(lookup, entry.type, entry.name)
     const kit: any = (match && (await sourceData(match.entry))) ?? bareKitItem(entry)
     kit._id = foundry.utils.randomID()

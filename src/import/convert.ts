@@ -1021,7 +1021,9 @@ export function characterToActor(input: Record<string, any>, options: { importIn
     const img = imagePath(spell.icon) || iconFor('spell', str(spell.name)) || ICONS.spell
     add({ name: str(spell.name) || 'Spell', type: 'spell', img, system, effects: [...effectsFor(spell.name, img, list(spell.effects)), ...useEffectConditions(spell, img)] }, spell.id, { kind: 'spell', customImage: !!imagePath(spell.icon) })
   }
+  // The app keeps empty rows (a blank ability, inventory line or buff) on every sheet; they aren't things.
   for (const entry of list(data.inventory)) {
+    if (!str(entry?.name).trim()) continue
     const item = inventoryToItem(entry)
     // A weapon names the kind of ammunition it takes; the app linked the ammunition item itself.
     const ammo = list(data.inventory).find((other) => other?.id && other.id === entry.properties?.weapon?.ammunitionId)
@@ -1037,6 +1039,7 @@ export function characterToActor(input: Record<string, any>, options: { importIn
   ]
   for (const [key, category] of abilityGroups)
     for (const ability of list(data[key])) {
+      if (!str(ability?.value || ability?.name).trim()) continue
       // A race's or class's benefit came in as "Name — what it does" (raceClassImport.ts).
       const raceClass = raceClassAbilityKind(ability.id)
       const [title, ...rest] = str(ability.value || ability.name).split(/\s+[—–]\s+/)
@@ -1064,6 +1067,7 @@ export function characterToActor(input: Record<string, any>, options: { importIn
   // Conditions: internal/external buffs and custom debuffs keep their active state; standard debuffs become statuses.
   const effects: any[] = []
   for (const buff of [...list(data.internalBuffs), ...list(data.externalBuffs), ...list(data.customDebuffs)]) {
+    if (!str(buff?.name).trim()) continue
     const effect = buffToEffect(buff)
     effects.push({ _id: stableId(`${name}-buff-${effects.length}-${effect.name}`), ...effect, disabled: !buff.active })
   }
@@ -1127,7 +1131,8 @@ export function characterToActor(input: Record<string, any>, options: { importIn
         gender: str(character.gender),
         size: str(character.size),
         race: str(character.race),
-        className: str(character.className),
+        // The app shows "-" for no class.
+        className: /^[\s-]*$/.test(str(character.className)) ? '' : str(character.className),
         deity: str(data.deity),
         sponsors: list(data.sponsors).map(str),
         aiFavor: int(character.aiFavor),

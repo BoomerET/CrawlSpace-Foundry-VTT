@@ -139,3 +139,18 @@ test('a human below floor 3 keeps "Human" as text; from floor 3 the race is look
   assert.equal(humanBeforeFloorThree('Human', 3), false)
   assert.equal(humanBeforeFloorThree('Gutter Gnome', 1), false)
 })
+
+test('the app’s empty rows are not imported, and a class of "-" is no class', () => {
+  const blank = { id: 'x', value: '', properties: { effects: [] } }
+  const actor = characterToActor({
+    character: { name: 'Blank Rows', className: '-' },
+    racialAbilities: [blank, blank],
+    classAbilities: [blank],
+    otherAbilities: [{ id: 'y', name: '' }],
+    inventory: [{ id: 'i', name: '', properties: { itemType: 'other' } }, { id: 'j', name: 'Rope', quantity: '1', properties: {} }],
+    internalBuffs: [{ id: 'b', name: '', active: false, properties: { effects: [] } }],
+  })
+  assert.deepEqual(actor.items.map((item) => item.name), ['Rope'])
+  assert.deepEqual(actor.effects, [])
+  assert.equal(actor.system.details.className, '')
+})
