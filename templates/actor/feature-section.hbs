@@ -4,7 +4,7 @@
     <h3>{{section.label}}</h3>
     {{#if editable}}
     <span class="feature-head-controls">
-      {{#if section.browse}}<button type="button" class="feature-browse" data-action="openBuildPack" data-kind="{{section.browse.kind}}" data-tooltip="{{localize 'CRAWLSPACE.Build.Browse'}}"><i class="fa-solid fa-magnifying-glass"></i> {{localize "CRAWLSPACE.Feature.Browse"}}</button>{{/if}}
+      {{#if section.browse}}<button type="button" class="feature-browse" data-browse="build" data-browse-filter="type:{{section.browse.kind}}" data-tooltip="{{localize 'CRAWLSPACE.Build.Browse'}}"><i class="fa-solid fa-magnifying-glass"></i> {{localize "CRAWLSPACE.Feature.Browse"}}</button>{{/if}}
       {{#if section.browser}}<button type="button" class="feature-browse" data-browse="{{section.browser.tab}}" data-browse-filter="{{section.browser.filter}}" data-tooltip="{{localize 'CRAWLSPACE.Browser.Open'}}"><i class="fa-solid fa-magnifying-glass"></i> {{localize "CRAWLSPACE.Feature.Browse"}}</button>{{/if}}
       <button type="button" class="feature-browse" data-action="createItem" data-type="{{section.create.type}}" {{#if section.create.category}}data-category="{{section.create.category}}"{{/if}} data-tooltip="{{localize 'CRAWLSPACE.Item.Create'}}"><i class="fa-solid fa-plus"></i></button>
     </span>

@@ -34,8 +34,7 @@ import { chooseSampleVehicle, ramWith } from '../actors/vehicles'
 import { moveInOrder } from '../rules/row-order'
 import { effectMultiplier } from '../rules/damage-effects'
 import { stripRankUpgradeText } from '../rules/rank-upgrade-text'
-import { applyBackground, applyBuildItem, openBuildPacks, pickBackground } from '../apps/build-drop'
-import { BuildPicker } from '../apps/build-picker'
+import { applyBackground, applyBuildItem, openBuildPacks } from '../apps/build-drop'
 import { chooseForm, endForm, forgetForm, formsContext, learnFromTargets, pickForLibrary } from '../actors/forms'
 import { ActionsConfig, actionRowsOf, addActionRow, addToHotlist, cooldownState, HotlistConfig, postAction, runAction } from '../apps/actions-config'
 import { actionGroups, actionView, activateHotbar, attackView, hotbarContext, HotlistWindow, mobAttackDamage, postMobAbility, useMobAttack } from '../apps/action-hud'
@@ -1153,10 +1152,8 @@ export class CrawlerSheet extends CrawlActorSheet {
     }
   }
 
+  /** The Deity field's lore compendium. Race, class and backgrounds open the Compendium Browser (data-browse). */
   static #onOpenBuildPack(this: CrawlerSheet, _event: PointerEvent, target: HTMLElement) {
-    if (target.dataset.kind === 'background') return pickBackground(this.actor, target.dataset.stage ?? 'childhood')
-    // Race and class: the selection window, with a preview of each.
-    if (target.dataset.kind === 'race' || target.dataset.kind === 'class') return BuildPicker.open(this.actor, target.dataset.kind)
     return openBuildPacks(target.dataset.kind as any, target.dataset.stage)
   }
 
