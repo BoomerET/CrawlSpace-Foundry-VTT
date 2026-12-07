@@ -1,0 +1,59 @@
+{{!-- The Compendium Browser (apps/compendium-browser.ts): tabs, the filter panel, and the list the app fills in as it scrolls. --}}
+<div class="browser-body">
+  <nav class="browser-tabs" aria-label="{{localize 'CRAWLSPACE.Browser.Title'}}">
+    {{#each tabs}}<button type="button" class="{{#if active}}active{{/if}}" data-action="tab" data-tab="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}"><i class="{{icon}}"></i> {{label}}</button>{{/each}}
+  </nav>
+  {{#if adding}}
+  <div class="browser-adding"><i class="fa-solid fa-plus"></i> {{localize "CRAWLSPACE.Browser.AddingTo" name=addTo}}<a data-action="dropTarget" data-tooltip="{{localize 'CRAWLSPACE.Browser.StopAdding'}}"><i class="fa-solid fa-xmark"></i></a></div>
+  {{/if}}
+  <div class="browser-main">
+    <aside class="browser-filters">
+      <div class="browser-block">
+        <input type="search" data-browser-search value="{{state.search}}" placeholder="{{localize 'CRAWLSPACE.Browser.Search'}}" aria-label="{{localize 'CRAWLSPACE.Browser.Search'}}">
+        <label class="browser-sort">{{localize "CRAWLSPACE.Browser.OrderBy"}}
+          <select data-browser-sort>{{#each sorts}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+          <a data-action="toggleDirection" data-tooltip="{{localize 'CRAWLSPACE.Browser.Direction'}}"><i class="fa-solid {{#if state.desc}}fa-arrow-down-wide-short{{else}}fa-arrow-up-short-wide{{/if}}"></i></a>
+        </label>
+        <button type="button" data-action="clearAll">{{localize "CRAWLSPACE.Browser.ClearAll"}}</button>
+      </div>
+      {{#if tags.length}}
+      <fieldset class="browser-block browser-tags">
+        <legend>{{localize "CRAWLSPACE.Browser.Tags"}}</legend>
+        <input type="text" data-browser-tag list="crawl-browser-tags" placeholder="{{localize 'CRAWLSPACE.Browser.TagPick'}}">
+        <datalist id="crawl-browser-tags">{{#each tags}}<option value="{{this}}"></option>{{/each}}</datalist>
+        {{#if selectedTags.length}}<div class="browser-chips">{{#each selectedTags}}<a class="browser-chip" data-action="removeTag" data-tag="{{this}}">{{this}} <i class="fa-solid fa-xmark"></i></a>{{/each}}</div>{{/if}}
+        <div class="browser-tag-mode">
+          <label><input type="radio" name="tagMode" value="all" {{#if (crawlEq state.tagMode "all")}}checked{{/if}}> {{localize "CRAWLSPACE.Browser.AllOf"}}</label>
+          <label><input type="radio" name="tagMode" value="any" {{#if (crawlEq state.tagMode "any")}}checked{{/if}}> {{localize "CRAWLSPACE.Browser.AnyOf"}}</label>
+        </div>
+      </fieldset>
+      {{/if}}
+      {{#each groups}}
+      <details class="browser-block browser-group {{#if active}}active{{/if}}" data-fold="{{key}}" {{#if open}}open{{/if}}>
+        <summary>{{label}}{{#if active}}<a class="browser-clear" data-action="clearGroup" data-group="{{key}}">{{localize "CRAWLSPACE.Browser.Clear"}}</a>{{/if}}</summary>
+        {{#each options}}<label><input type="checkbox" data-group="{{../key}}" value="{{value}}" {{#if checked}}checked{{/if}}> <span>{{label}}</span> <small>{{count}}</small></label>{{/each}}
+      </details>
+      {{/each}}
+      {{#each ranges}}
+      <details class="browser-block browser-group" data-fold="range.{{key}}" {{#if open}}open{{/if}}>
+        <summary>{{label}}{{#if (or min max)}}<a class="browser-clear" data-action="clearGroup" data-group="{{key}}" data-range="1">{{localize "CRAWLSPACE.Browser.Clear"}}</a>{{/if}}</summary>
+        <div class="browser-range">
+          <input type="number" data-range="{{key}}" data-bound="min" value="{{min}}" placeholder="{{low}}" aria-label="{{label}} {{localize 'CRAWLSPACE.Browser.Min'}}">
+          <span>–</span>
+          <input type="number" data-range="{{key}}" data-bound="max" value="{{max}}" placeholder="{{high}}" aria-label="{{label}} {{localize 'CRAWLSPACE.Browser.Max'}}">
+        </div>
+      </details>
+      {{/each}}
+      {{#if packs.length}}
+      <details class="browser-block browser-group" data-fold="packs" {{#if packsOpen}}open{{/if}}>
+        <summary>{{localize "CRAWLSPACE.Browser.Sources"}}</summary>
+        {{#each packs}}<label><input type="checkbox" data-group="__packs" value="{{value}}" {{#if checked}}checked{{/if}}> <span>{{label}}</span> <small>{{count}}</small></label>{{/each}}
+      </details>
+      {{/if}}
+    </aside>
+    <section class="browser-results">
+      <div class="browser-count" data-browser-count></div>
+      <ol class="browser-list" data-browser-list></ol>
+    </section>
+  </div>
+</div>

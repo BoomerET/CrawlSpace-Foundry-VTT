@@ -4,7 +4,7 @@
   <section class="config-group" data-drop-kind="{{group.kind}}">
     <header class="config-group-head">
       <span>{{group.label}}</span>
-      <a data-action="openActionPack" data-kind="{{group.kind}}" data-tooltip="{{localize 'CRAWLSPACE.Actions.Browse'}}"><i class="fa-solid fa-magnifying-glass"></i></a>
+      <a class="crawl-browse" data-browse="abilities" data-browse-filter="type:action;kind:{{group.kind}}" data-tooltip="{{localize 'CRAWLSPACE.Actions.Browse'}}"><i class="fa-solid fa-magnifying-glass"></i></a>
     </header>
     <ol class="config-slots">
       {{#each group.rows as |row|}}

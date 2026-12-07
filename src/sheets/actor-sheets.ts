@@ -14,7 +14,8 @@ import { openUpkeep } from '../apps/upkeep'
 import { gmActorAction, upkeepAction } from '../socket'
 import { createFollower, followerKind, followersOf, linkFollower, unlinkFollower } from '../actors/companions'
 import { isOpposed } from '../rules/opposed'
-import { applyFollowerAbility, assignPetStats, commandFollower, currentPetRole, hasRegeneration, isFollowerAbility, PET_PACK, petRoles, regeneratePet, setPetRole, tameFollower } from '../actors/pets'
+import { consumableKind } from '../rules/compendium-browser'
+import { applyFollowerAbility, assignPetStats, commandFollower, currentPetRole, hasRegeneration, isFollowerAbility, petRoles, regeneratePet, setPetRole, tameFollower } from '../actors/pets'
 import { ATTITUDES } from '../rules/pets'
 import { pendingStatPoints } from '../rules/upkeep'
 import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, resolveAttack, rowAmmunition, UNARMED_ID, unarmedRow } from '../actors/attacks'
@@ -36,7 +37,7 @@ import { stripRankUpgradeText } from '../rules/rank-upgrade-text'
 import { applyBackground, applyBuildItem, openBuildPacks, pickBackground } from '../apps/build-drop'
 import { BuildPicker } from '../apps/build-picker'
 import { chooseForm, endForm, forgetForm, formsContext, learnFromTargets, pickForLibrary } from '../actors/forms'
-import { ActionsConfig, actionRowsOf, addActionRow, addToHotlist, cooldownState, HotlistConfig, openActionPack, postAction, runAction } from '../apps/actions-config'
+import { ActionsConfig, actionRowsOf, addActionRow, addToHotlist, cooldownState, HotlistConfig, postAction, runAction } from '../apps/actions-config'
 import { actionGroups, actionView, activateHotbar, attackView, hotbarContext, HotlistWindow, mobAttackDamage, postMobAbility, useMobAttack } from '../apps/action-hud'
 
 const { HandlebarsApplicationMixin } = foundry.applications.api
@@ -65,14 +66,8 @@ function inventorySubtype(item: any) {
       return item.system.slot
     case 'ammunition':
       return 'ammunition'
-    case 'consumable': {
-      const kind = String(item.system.consumableType ?? '').toLowerCase()
-      if (kind.includes('potion')) return 'potion'
-      if (kind.includes('scroll')) return 'scroll'
-      if (kind.includes('ammo') || kind.includes('ammunition')) return 'ammunition'
-      if (kind.includes('explos') || kind.includes('bomb') || kind.includes('grenade')) return 'explosives'
-      return 'other'
-    }
+    case 'consumable':
+      return consumableKind(item.system.consumableType)
     case 'material':
     case 'craftingTable':
       return item.type
@@ -109,7 +104,6 @@ class CrawlActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       itemToChat: CrawlActorSheet.#onItemToChat,
       toggleExpand: CrawlActorSheet.#onToggleExpand,
       setFilter: CrawlActorSheet.#onSetFilter,
-      openPack: CrawlActorSheet.#onOpenPack,
       editTraits: CrawlActorSheet.#onEditTraits,
     },
   }
@@ -371,14 +365,6 @@ class CrawlActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     row.classList.toggle('expanded', this.expanded.has(key))
   }
 
-  /** Open the first compendium in the list that exists (CrawlSpace's "Add from Database"). */
-  static async #onOpenPack(this: CrawlActorSheet, _event: PointerEvent, target: HTMLElement) {
-    const ids = (target.dataset.packs ?? '').split(',').map((id) => id.trim())
-    const pack = ids.map((id) => game.packs.get(id)).find(Boolean)
-    if (!pack) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NoPack'))
-    return pack.render(true)
-  }
-
   static async #onRollStat(this: CrawlActorSheet, event: PointerEvent, target: HTMLElement) {
     const key = target.dataset.stat as keyof typeof STATS
     const actor = this.actor
@@ -516,9 +502,15 @@ const TAB_ICONS: Record<string, string> = {
 
 const TRAIT_SECTIONS = ['immunities', 'vulnerabilities', 'resistances'] as const
 
-const SKILL_PACKS = 'crawlspace-content.skills,crawlspace.homebrew-skills'
-const SPELL_PACKS = 'crawlspace-content.spells,crawlspace.homebrew-spells'
-const ITEM_PACKS = 'crawlspace-content.items,crawlspace.homebrew-items'
+/** Where each inventory section's search button opens the Compendium Browser (apps/compendium-browser.ts). */
+const INVENTORY_BROWSE: Record<string, { tab: string; filter?: string }> = {
+  weapon: { tab: 'weapons' },
+  equipment: { tab: 'armor' },
+  consumable: { tab: 'consumables' },
+  tattoo: { tab: 'items', filter: 'type:tattoo' },
+  crafting: { tab: 'items', filter: 'type:material,craftingTable' },
+  other: { tab: 'items', filter: 'type:loot' },
+}
 
 export class CrawlerSheet extends CrawlActorSheet {
   static DEFAULT_OPTIONS: any = {
@@ -555,7 +547,6 @@ export class CrawlerSheet extends CrawlActorSheet {
       actionToChat: CrawlerSheet.#onActionToChat,
       configureHotlist: CrawlerSheet.#onConfigureHotlist,
       configureActions: CrawlerSheet.#onConfigureActions,
-      browseActions: CrawlerSheet.#onBrowseActions,
       openBuildPack: CrawlerSheet.#onOpenBuildPack,
       openOwnedBuild: CrawlerSheet.#onOpenOwnedBuild,
       formAction: CrawlerSheet.#onFormAction,
@@ -662,14 +653,12 @@ export class CrawlerSheet extends CrawlActorSheet {
         context.filterStats = STAT_CODES
         context.filterChecks = CHECK_FILTERS
         context.skills = await Promise.all(items.filter((i: any) => i.type === 'skill').map((i: any) => this.itemRow(i)))
-        context.packs = SKILL_PACKS
         break
       case 'spells':
         context.filterStats = STAT_CODES
         context.filterChecks = CHECK_FILTERS
         context.spells = await Promise.all(items.filter((i: any) => i.type === 'spell' && i.system.usage !== 'inherent').map((i: any) => this.itemRow(i)))
         context.inherent = await this.#inherentContext()
-        context.packs = SPELL_PACKS
         break
       case 'inventory': {
         const filter = this.filters.get('inventory') ?? {}
@@ -687,6 +676,7 @@ export class CrawlerSheet extends CrawlActorSheet {
             ...category,
             label: game.i18n.localize(`CRAWLSPACE.Filter.${category.id}`),
             createType: category.types[0],
+            browse: INVENTORY_BROWSE[category.id],
             items: await Promise.all(
               order(items.filter((i: any) => category.types.includes(i.type))).map(async (i: any) => ({ ...(await this.itemRow(i)), category: category.id, subtype: inventorySubtype(i) })),
             ),
@@ -700,7 +690,6 @@ export class CrawlerSheet extends CrawlActorSheet {
           count: boxes.reduce((sum: number, box: any) => sum + Math.max(0, Number(box.system.quantity) || 0), 0),
           names: boxes.map((box: any) => `${box.name}${Number(box.system.quantity) > 1 ? ` ×${box.system.quantity}` : ''}`).join(', '),
         }
-        context.packs = ITEM_PACKS
         break
       }
       // Achievements are listed on the Biography tab, the rest on Abilities.
@@ -841,8 +830,8 @@ export class CrawlerSheet extends CrawlActorSheet {
       { key: 'race', label: t('Feature.Race'), rows: race, browse: { kind: 'race' }, create: { type: 'ability', category: 'racial' } },
       { key: 'class', label: t('Feature.Class'), rows: cls, browse: { kind: 'class' }, create: { type: 'ability', category: 'class' } },
       { key: 'background', label: t('Feature.Backgrounds'), rows: await Promise.all(backgrounds.map((item: any) => row(item))), browse: { kind: 'background' }, create: { type: 'background' } },
-      { key: 'other', label: t('Feature.Other'), rows: await Promise.all(abilities.filter((ability: any) => !claimed.has(ability.id)).map((ability: any) => row(ability))), create: { type: 'ability', category: 'other' } },
-      { key: 'achievement', label: t('Feature.Achievements'), rows: await Promise.all(items.filter((item: any) => item.type === 'achievement').map((item: any) => row(item))), packs: 'crawlspace-content.achievements', create: { type: 'achievement' } },
+      { key: 'other', label: t('Feature.Other'), rows: await Promise.all(abilities.filter((ability: any) => !claimed.has(ability.id)).map((ability: any) => row(ability))), browser: { tab: 'abilities', filter: 'type:ability' }, create: { type: 'ability', category: 'other' } },
+      { key: 'achievement', label: t('Feature.Achievements'), rows: await Promise.all(items.filter((item: any) => item.type === 'achievement').map((item: any) => row(item))), browser: { tab: 'achievements' }, create: { type: 'achievement' } },
     ]
   }
 
@@ -1008,10 +997,6 @@ export class CrawlerSheet extends CrawlActorSheet {
 
   static #onConfigureActions(this: CrawlerSheet) {
     return ActionsConfig.open(this.actor)
-  }
-
-  static #onBrowseActions(this: CrawlerSheet, _event: PointerEvent, target: HTMLElement) {
-    return openActionPack(target.dataset.kind ?? 'action')
   }
 
   static async #onAddAction(this: CrawlerSheet, _event: PointerEvent, target: HTMLElement) {
@@ -1306,7 +1291,6 @@ export class MobSheet extends CrawlActorSheet {
       tameFollower: MobSheet.#onTameFollower,
       assignPetStats: MobSheet.#onAssignPetStats,
       addFollowerSkill: MobSheet.#onAddFollowerSkill,
-      openPetAbilities: MobSheet.#onOpenPetAbilities,
       regeneratePet: MobSheet.#onRegeneratePet,
     },
   }
@@ -1543,12 +1527,6 @@ export class MobSheet extends CrawlActorSheet {
   }
 
   /** The game content's Pets, Mounts & Minions compendium (homebrew items if it isn't installed). */
-  static async #onOpenPetAbilities(this: MobSheet) {
-    const pack = game.packs.get(PET_PACK) ?? game.packs.get('crawlspace.homebrew-items')
-    if (!pack) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NoPack'))
-    return pack.render(true)
-  }
-
   /** A new skill for a pet, mount or minion: most use an unarmed attack (Bite, Slice), at Rank = floor. */
   static async #onAddFollowerSkill(this: MobSheet) {
     const [item] = await this.actor.createEmbeddedDocuments('Item', [

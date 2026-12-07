@@ -1,7 +1,7 @@
 {{#*inline "crawlRankList"}}{{#with list as |list|}}
   <fieldset class="build-list" data-drop-list="{{list.key}}">
     <legend>{{list.label}}
-      {{#if @root.editable}}<a data-action="addBuildRow" data-list="{{list.key}}" data-tooltip="{{localize 'CRAWLSPACE.Build.AddCustom'}}"><i class="fa-solid fa-plus"></i></a>{{/if}}
+      {{#if @root.editable}}<a data-action="addBuildRow" data-list="{{list.key}}" data-tooltip="{{localize 'CRAWLSPACE.Build.AddCustom'}}"><i class="fa-solid fa-plus"></i></a> {{crawlBrowse tab=list.browseTab}}{{/if}}
     </legend>
     <p class="hint">{{list.hint}}</p>
     {{#each list.entries as |entry|}}
@@ -91,7 +91,7 @@
           {{/if}}
           {{/if}}
         </div>
-        {{#if entry.dropHint}}<p class="hint">{{entry.dropHint}}</p>{{/if}}
+        {{#if entry.dropHint}}<p class="hint">{{entry.dropHint}}{{#if (and @root.editable entry.browseTab)}} {{crawlBrowse tab=entry.browseTab}}{{/if}}</p>{{/if}}
         {{/if}}
         {{#if entry.mechanicHint}}<p class="hint build-mechanic"><i class="fa-solid fa-gears"></i> {{entry.mechanicHint}}</p>{{/if}}
       </div>

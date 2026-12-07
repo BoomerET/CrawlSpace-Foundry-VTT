@@ -22,7 +22,7 @@
       </select>
       {{#if achievement.premade}}<button type="button" class="icon" data-action="clearPremade" data-tooltip="{{localize 'CRAWLSPACE.Awards.ClearPremade'}}"><i class="fa-solid fa-xmark"></i></button>{{/if}}
     </div>
-    <p class="hint">{{localize "CRAWLSPACE.Awards.DropAchievement"}}</p>
+    <p class="hint">{{localize "CRAWLSPACE.Awards.DropAchievement"}} {{crawlBrowse tab="achievements"}}</p>
     <div class="form-group"><label>{{localize "CRAWLSPACE.Awards.name"}}</label><input type="text" name="achievement.name" value="{{achievement.name}}"></div>
     <div class="form-group stacked"><label>{{localize "CRAWLSPACE.Awards.description"}}</label><textarea name="achievement.description" rows="3">{{achievement.description}}</textarea></div>
     <div class="form-group"><label>{{localize "CRAWLSPACE.Awards.reward"}}</label><input type="text" name="achievement.reward" value="{{achievement.reward}}" {{disabled achievement.link}}></div>
@@ -120,7 +120,7 @@
       </li>
       {{/each}}
     </ol>
-    <p class="loot-drop hint"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.Loot.DropItems"}}</p>
+    <p class="loot-drop hint"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.Loot.DropItems"}} {{crawlBrowse tab="weapons"}}</p>
     <label class="loot-gold">
       <input type="checkbox" name="confirmGold" {{checked preview.confirmGold}} {{disabled (not preview.goldAllowed)}}>
       {{localize "CRAWLSPACE.Loot.GoldToAward"}}

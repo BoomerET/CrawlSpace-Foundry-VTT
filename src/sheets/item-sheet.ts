@@ -27,6 +27,9 @@ import { AMMO_TYPES } from '../rules/ammunition'
 import { suggestOnSheet } from '../actors/item-economy'
 import { itemEconomyOn } from '../settings/item-economy'
 
+/** The Compendium Browser tab a benefit's link search opens, by the first kind it links (apps/compendium-browser.ts). */
+const LINK_BROWSE_TABS: Record<string, string> = { skill: 'skills', spell: 'spells', item: 'weapons', effect: 'effects', actor: 'bestiary' }
+
 const PHYSICAL = ['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot', 'material', 'craftingTable']
 
 /** An item's History tab: the GM, or an owner with Determine Value 5 (actors/item-value.ts). */
@@ -701,6 +704,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       hint: localize(`Hint.${key}`),
       empty: localize(type === 'spell' ? 'DropSpell' : 'DropSkill'),
       nameLabel: game.i18n.localize(`TYPES.Item.${type}`),
+      browseTab: type === 'spell' ? 'spells' : 'skills',
       trainingChoices: training(type === 'spell'),
       entries: (source[key] ?? []).map((entry: any, index: number) => ({ ...entry, index, link: link(entry, type) })),
     })
@@ -737,6 +741,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
             ? game.i18n.format(spec?.multiple ? 'CRAWLSPACE.Build.DropMany' : 'CRAWLSPACE.Build.DropOne', { kinds: kindNames.join(', ') })
             : '',
           mechanicHint: spec?.mechanic ? localize(`Mechanic.${spec.mechanic}`) : '',
+          browseTab: LINK_BROWSE_TABS[kinds[0] as string] ?? '',
         }
       })
     const typeChoices = (templates: typeof benefitTemplates, tiers: readonly { value: string; label: string }[]) =>

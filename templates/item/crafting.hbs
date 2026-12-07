@@ -34,7 +34,7 @@
       <div class="recipe-columns">
         <fieldset>
           <legend><i class="fa-solid fa-cubes"></i> {{localize "CRAWLSPACE.Craft.Ingredients"}}</legend>
-          <div class="recipe-drop" data-recipe-drop="ingredients">
+          <div class="recipe-drop" data-recipe-drop="ingredients">{{#if @root.editable}}<span class="recipe-browse">{{crawlBrowse tab="items" filter="type:material"}}</span>{{/if}}
             {{#each recipe.ingredients as |ingredient|}}
             <div class="recipe-row">
               {{#if ingredient.tag}}
@@ -54,7 +54,7 @@
 
         <fieldset>
           <legend><i class="fa-solid fa-graduation-cap"></i> {{localize "CRAWLSPACE.Craft.Requires"}}</legend>
-          <div class="recipe-drop" data-recipe-drop="requires">
+          <div class="recipe-drop" data-recipe-drop="requires">{{#if @root.editable}}<span class="recipe-browse">{{crawlBrowse tab="skills"}}</span>{{/if}}
             {{#each recipe.skills as |skill|}}
             <div class="recipe-row"><i class="fa-solid fa-star"></i><span class="recipe-row-name">{{skill.name}}</span><label class="mini">{{localize "CRAWLSPACE.Item.Rank"}}<input type="number" min="0" class="qty" data-field="skills.{{@index}}.rank" value="{{skill.rank}}"></label><a data-recipe-op="remove" data-list="skills" data-row="{{@index}}"><i class="fa-solid fa-xmark"></i></a></div>
             {{/each}}
@@ -85,7 +85,7 @@
         {{#if recipe.hidden}}
         <div class="recipe-unlock">
           <label>{{localize "CRAWLSPACE.Craft.UnlocksWhen"}}<select data-field="unlock.mode">{{selectOptions @root.craft.unlockModes selected=recipe.unlock.mode localize=true}}</select></label>
-          <div class="recipe-drop" data-recipe-drop="unlock">
+          <div class="recipe-drop" data-recipe-drop="unlock">{{#if @root.editable}}<span class="recipe-browse">{{crawlBrowse tab="skills"}}</span>{{/if}}
             {{#each recipe.unlock.conditions as |condition|}}
             <div class="recipe-row">
               <select data-field="unlock.conditions.{{@index}}.type">{{selectOptions @root.craft.unlockTypes selected=condition.type localize=true}}</select>
@@ -106,7 +106,7 @@
     <fieldset class="recipe-teaches">
       <legend><i class="fa-solid fa-book"></i> {{localize "CRAWLSPACE.Craft.Teaches"}}</legend>
       <p class="hint">{{localize "CRAWLSPACE.Craft.TeachesHint"}}</p>
-      <div class="recipe-drop" data-recipe-drop="teaches">
+      <div class="recipe-drop" data-recipe-drop="teaches">{{#if @root.editable}}<span class="recipe-browse">{{crawlBrowse tab="consumables"}}</span>{{/if}}
         {{#each craft.teaches}}
         <div class="recipe-row{{#if missing}} missing{{/if}}"><img src="{{img}}" alt=""><span class="recipe-row-name">{{name}}</span><a data-recipe-op="removeTeach" data-key="{{key}}"><i class="fa-solid fa-xmark"></i></a></div>
         {{else}}<p class="recipe-drop-hint">{{localize "CRAWLSPACE.Craft.DropTeaches"}}</p>{{/each}}

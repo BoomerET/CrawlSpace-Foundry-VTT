@@ -72,7 +72,7 @@
     <div class="table-head plain-head">
       <span class="head-name">{{group.label}}</span>
       <span class="head-controls">{{#if @root.editable}}<a data-action="configureActions" data-tooltip="{{localize 'CRAWLSPACE.Actions.ConfigureHint'}}"><i class="fa-solid fa-gear"></i> {{localize "CRAWLSPACE.Hotlist.Configure"}}</a>
-        <a data-action="browseActions" data-kind="{{group.kind}}" data-tooltip="{{localize 'CRAWLSPACE.Actions.Browse'}}"><i class="fa-solid fa-magnifying-glass"></i></a>
+        <a class="crawl-browse" data-browse="abilities" data-browse-filter="type:action;kind:{{group.kind}}" data-tooltip="{{localize 'CRAWLSPACE.Actions.Browse'}}"><i class="fa-solid fa-magnifying-glass"></i></a>
         <a data-action="addAction" data-kind="{{group.kind}}" data-tooltip="{{localize 'CRAWLSPACE.Actions.Add'}}"><i class="fa-solid fa-plus"></i> {{localize "CRAWLSPACE.Actions.Add"}}</a>{{/if}}</span>
     </div>
     <ol class="table-rows">

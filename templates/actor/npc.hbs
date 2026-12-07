@@ -2,7 +2,7 @@
   <section class="crawl-table">
     <div class="table-head plain-head pf-bar">
       <span class="head-name">{{localize "CRAWLSPACE.Npc.StatBlock"}}</span>
-      <span class="head-controls">{{#if (and statBlock editable)}}<a data-action="clearStatBlock" data-tooltip="{{localize 'CRAWLSPACE.Npc.ClearStatBlock'}}"><i class="fa-solid fa-link-slash"></i></a>{{/if}}</span>
+      <span class="head-controls">{{#if editable}}{{crawlBrowse tab="bestiary" filter="type:mob"}}{{/if}}{{#if (and statBlock editable)}}<a data-action="clearStatBlock" data-tooltip="{{localize 'CRAWLSPACE.Npc.ClearStatBlock'}}"><i class="fa-solid fa-link-slash"></i></a>{{/if}}</span>
     </div>
     {{#if statBlock}}
     <div class="npc-statblock">

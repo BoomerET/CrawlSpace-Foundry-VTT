@@ -3,7 +3,7 @@
   <section class="crawl-table follower-skills">
     <div class="table-head plain-head pf-bar">
       <span class="head-name" data-tooltip="{{localize 'CRAWLSPACE.Pet.SkillsHint'}}">{{localize "CRAWLSPACE.Pet.Skills"}}</span>
-      <span class="head-controls">{{#if editable}}<a data-action="addFollowerSkill"><i class="fa-solid fa-plus"></i> {{localize "CRAWLSPACE.Pet.AddSkill"}}</a> <a data-action="openPack" data-packs="crawlspace-content.skills,crawlspace.homebrew-skills" data-tooltip="{{localize 'CRAWLSPACE.Pet.SkillsFromDatabase'}}"><i class="fa-solid fa-database"></i></a> <a data-action="openPack" data-packs="crawlspace-content.spells,crawlspace.homebrew-spells" data-tooltip="{{localize 'CRAWLSPACE.Pet.SpellsFromDatabase'}}"><i class="fa-solid fa-wand-sparkles"></i></a>{{/if}}</span>
+      <span class="head-controls">{{#if editable}}<a data-action="addFollowerSkill"><i class="fa-solid fa-plus"></i> {{localize "CRAWLSPACE.Pet.AddSkill"}}</a> <a class="crawl-browse" data-browse="skills" data-tooltip="{{localize 'CRAWLSPACE.Pet.SkillsFromDatabase'}}"><i class="fa-solid fa-magnifying-glass"></i></a> <a class="crawl-browse" data-browse="spells" data-tooltip="{{localize 'CRAWLSPACE.Pet.SpellsFromDatabase'}}"><i class="fa-solid fa-wand-sparkles"></i></a>{{/if}}</span>
     </div>
     <ol class="table-rows">
       {{#each followerSkills as |item|}}
@@ -83,7 +83,7 @@
   <section class="crawl-table">
     <div class="table-head plain-head pf-bar">
       <span class="head-name" data-tooltip="{{localize 'CRAWLSPACE.Pet.AbilitiesHint'}}">{{localize "CRAWLSPACE.Pet.Abilities"}}</span>
-      <span class="head-controls">{{#if editable}}<a data-action="createItem" data-type="ability" data-category="petSpecial"><i class="fa-solid fa-plus"></i></a> <a data-action="openPetAbilities" data-tooltip="{{localize 'CRAWLSPACE.Pet.AbilitiesFromDatabase'}}"><i class="fa-solid fa-database"></i></a>{{/if}}</span>
+      <span class="head-controls">{{#if editable}}<a data-action="createItem" data-type="ability" data-category="petSpecial"><i class="fa-solid fa-plus"></i></a> <a class="crawl-browse" data-browse="abilities" data-browse-filter="type:ability;category:petRole,petSpecial,petMature,mountUpgrade" data-tooltip="{{localize 'CRAWLSPACE.Pet.AbilitiesFromDatabase'}}"><i class="fa-solid fa-magnifying-glass"></i></a>{{/if}}</span>
     </div>
     <ol class="table-rows">
       {{#each abilityItems as |item|}}{{> "systems/crawlspace/templates/actor/item-row.hbs" item=item mode="plain"}}{{else}}<li class="empty">{{localize "CRAWLSPACE.Pet.NoAbilities"}}</li>{{/each}}
@@ -121,7 +121,7 @@
   <section class="crawl-table">
     <div class="table-head plain-head pf-bar">
       <span class="head-name">{{localize "CRAWLSPACE.Mob.Items"}}</span>
-      <span class="head-controls">{{#if editable}}<a data-action="createItem" data-type="loot"><i class="fa-solid fa-plus"></i></a>{{/if}}</span>
+      <span class="head-controls">{{#if editable}}<a data-action="createItem" data-type="loot"><i class="fa-solid fa-plus"></i></a> {{crawlBrowse tab="weapons"}}{{/if}}</span>
     </div>
     <ol class="table-rows">
       {{#each items as |item|}}{{> "systems/crawlspace/templates/actor/item-row.hbs" item=item mode="plain"}}{{else}}<li class="empty">—</li>{{/each}}

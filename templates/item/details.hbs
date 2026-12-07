@@ -66,7 +66,7 @@
     <label class="check"><input type="checkbox" name="system.healing.slots" {{checked systemSource.healing.slots}}> {{localize "CRAWLSPACE.Item.HealSlots"}}</label>
     <label>{{localize "CRAWLSPACE.Item.Healing"}}<input type="text" name="system.healing.formula" value="{{systemSource.healing.formula}}"></label>
     <label>{{localize "CRAWLSPACE.Item.ManaRestore"}}<input type="text" name="system.manaRestore" value="{{systemSource.manaRestore}}"></label>
-    <label class="scroll-spell" data-tooltip="{{localize 'CRAWLSPACE.Scroll.SpellHint'}}">{{localize "CRAWLSPACE.Scroll.Spell"}}<input type="text" name="system.spell.name" value="{{systemSource.spell.name}}" list="spell-names-{{item.id}}" placeholder="{{localize 'CRAWLSPACE.Scroll.SpellPlaceholder'}}" data-spell-drop></label>
+    <label class="scroll-spell" data-tooltip="{{localize 'CRAWLSPACE.Scroll.SpellHint'}}">{{localize "CRAWLSPACE.Scroll.Spell"}}<input type="text" name="system.spell.name" value="{{systemSource.spell.name}}" list="spell-names-{{item.id}}" placeholder="{{localize 'CRAWLSPACE.Scroll.SpellPlaceholder'}}" data-spell-drop>{{#if editable}}<a class="crawl-browse" data-browse="spells" data-browse-target="input[data-spell-drop]" data-tooltip="{{localize 'CRAWLSPACE.Browser.Open'}}"><i class="fa-solid fa-magnifying-glass"></i></a>{{/if}}</label>
     <datalist id="spell-names-{{item.id}}">{{#each spellSuggestions}}<option value="{{this}}"></option>{{/each}}</datalist>
     <label>{{localize "CRAWLSPACE.Scroll.Rank"}}<input type="number" name="system.spell.rank" value="{{systemSource.spell.rank}}" min="1"></label>
     <label class="check" data-tooltip="{{localize 'CRAWLSPACE.Scroll.LearnHint'}}"><input type="checkbox" name="system.spell.learn" {{checked systemSource.spell.learn}}> {{localize "CRAWLSPACE.Scroll.Learn"}}</label>
@@ -102,7 +102,7 @@
         </ul>
         <label class="loot-box-gold">{{localize "CRAWLSPACE.Crawler.Gold"}}<input type="number" data-loot-gold value="{{lootContents.gold}}" min="0" step="1"></label>
         {{else}}<p class="hint">{{localize "CRAWLSPACE.Loot.RollsOnOpen"}}</p>{{/if}}
-        <p class="loot-drop hint"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.Loot.DropOnSheet"}}</p>
+        <p class="loot-drop hint"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.Loot.DropOnSheet"}} {{crawlBrowse tab="weapons"}}</p>
       {{else}}
       {{#if lootSummary.length}}<ul>{{#each lootSummary}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="hint">{{localize "CRAWLSPACE.Loot.RollsOnOpen"}}</p>{{/if}}
       {{/if}}
@@ -140,7 +140,7 @@
     <label class="wide" data-reward-drop>{{localize "CRAWLSPACE.Item.Reward"}}<input type="text" name="system.reward" value="{{systemSource.reward}}"></label>
     <label class="wide" data-reward-drop>{{localize "CRAWLSPACE.Item.Contents"}}<textarea name="system.contents">{{systemSource.contents}}</textarea></label>
     <div class="wide achievement-rewards" data-reward-drop>
-      <strong>{{localize "CRAWLSPACE.Achievement.Rewards"}}</strong>
+      <strong>{{localize "CRAWLSPACE.Achievement.Rewards"}}</strong>{{#if editable}} {{crawlBrowse tab="lootBoxes"}}{{/if}}
       {{#if achievementRewards.length}}
       <ul class="achievement-reward-list">
         {{#each achievementRewards}}
@@ -190,7 +190,7 @@
   {{/if}}
   {{#if (eq type "gearSet")}}
     <fieldset class="wide gear-set-members" data-set-members>
-      <legend>{{localize "CRAWLSPACE.GearSet.Pieces"}}</legend>
+      <legend>{{localize "CRAWLSPACE.GearSet.Pieces"}}{{#if editable}} {{crawlBrowse tab="armor"}}{{/if}}</legend>
       <ul>
         {{#each setMembers as |member|}}
         <li data-member-index="{{member.index}}">

@@ -5093,3 +5093,63 @@
 #crawl-homebrew-settings .window-content { overflow: hidden; }
 #crawl-homebrew-settings .crawl-homebrew-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; padding-right: 0.5rem; }
 #crawl-homebrew-settings .form-footer { flex: none; }
+
+/* ---------- Compendium Browser (apps/compendium-browser.ts) ---------- */
+@layer system {
+  .crawl-browser .window-content { padding: 6px; overflow: hidden; }
+  .crawl-browser .browser-body { display: flex; flex-direction: column; gap: 6px; height: 100%; min-height: 0; }
+  .crawl-browser .browser-tabs { display: flex; flex-wrap: wrap; gap: 3px; flex: none; padding: 4px; background: var(--panel-title-bg, #17384f); border: 1px solid var(--crawl-border); }
+  .application.crawlspace.crawl-browser .browser-tabs button { flex: 1 1 auto; width: auto; height: 26px; min-height: 26px; padding: 0 8px; font-size: 11px; white-space: nowrap; border-width: 1px; }
+  .application.crawlspace.crawl-browser .browser-tabs button.active { color: #08233a; background: var(--hud-cyan, #8cfff6); text-shadow: none; }
+  .crawl-browser .browser-adding { display: flex; align-items: center; gap: 6px; flex: none; padding: 3px 8px; font-size: 12px; border: 1px dashed var(--crawl-accent); background: var(--crawl-accent-soft); }
+  .crawl-browser .browser-adding a { margin-left: auto; }
+  .crawl-browser .browser-main { display: flex; gap: 8px; flex: 1 1 auto; min-height: 0; }
+  .crawl-browser .browser-filters { flex: 0 0 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+  .crawl-browser .browser-block { margin: 0; padding: 6px; border: 1px solid var(--crawl-border); background: var(--panel-bg); display: flex; flex-direction: column; gap: 4px; }
+  .crawl-browser .browser-block legend { padding: 0 4px; font-weight: 700; }
+  .crawl-browser .browser-sort { display: flex; flex-direction: row; align-items: center; gap: 6px; }
+  .crawl-browser .browser-sort select { flex: 1; }
+  .crawl-browser .browser-group summary { cursor: pointer; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .crawl-browser .browser-group.active summary { color: var(--crawl-accent); }
+  .crawl-browser .browser-group .browser-clear { margin-left: auto; font-weight: 400; font-size: 11px; text-decoration: underline; }
+  .crawl-browser .browser-group label, .crawl-browser .browser-tag-mode label { display: flex; flex-direction: row; align-items: center; gap: 6px; font-size: 12px; text-align: left; }
+  .crawl-browser .browser-filters input[type=checkbox], .crawl-browser .browser-filters input[type=radio] { flex: none; margin: 0; }
+  .crawl-browser .browser-group label span { flex: 1; }
+  .crawl-browser .browser-group label small { color: var(--crawl-muted); }
+  .crawl-browser .browser-range { display: flex; align-items: center; gap: 4px; }
+  .crawl-browser .browser-range input { flex: 1; min-width: 0; }
+  .crawl-browser .browser-chips { display: flex; flex-wrap: wrap; gap: 3px; }
+  .crawl-browser .browser-chip { font-size: 11px; padding: 1px 6px; border: 1px solid var(--crawl-border); border-radius: 10px; background: var(--crawl-accent-soft); }
+  .crawl-browser .browser-tag-mode { display: flex; gap: 10px; font-size: 12px; }
+  .crawl-browser .browser-results { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; container-type: inline-size; }
+  .crawl-browser .browser-count { flex: none; font-size: 11px; color: var(--crawl-muted); text-align: right; }
+  .crawl-browser .browser-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; border: 1px solid var(--crawl-border); }
+  .crawl-browser .browser-row { display: flex; align-items: center; gap: 6px; padding: 2px 6px; min-height: 38px; cursor: pointer; background: var(--row-bg); border-bottom: 1px solid rgb(0 0 0 / 15%); }
+  .crawl-browser .browser-row img { flex: none; }
+  .crawl-browser .browser-row .browser-name { flex: 1 1 auto; }
+  .crawl-browser .browser-row .browser-badge, .crawl-browser .browser-row .browser-add { flex: none; }
+  .crawl-browser .browser-row:nth-child(even) { background: transparent; }
+  .crawl-browser .browser-row:hover { background: var(--row-bg-hover); }
+  .crawl-browser .browser-row img { width: 32px; height: 32px; border: none; object-fit: contain; }
+  .crawl-browser .browser-name { display: flex; flex-direction: column; min-width: 0; }
+  .crawl-browser .browser-name .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crawl-browser .browser-name small { font-size: 10px; color: var(--crawl-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crawl-browser .browser-col { flex: 0 1 70px; min-width: 0; font-size: 11px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @container (width < 460px) { .crawl-browser .browser-col { display: none; } }
+  .crawl-browser .browser-price { flex: 0 0 56px; font-size: 11px; text-align: right; white-space: nowrap; color: #e5c158; }
+  .crawl-browser .browser-price:empty { flex-basis: 0; }
+  .crawl-browser .browser-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 1px 6px; border: 1px solid #d8b45a; background: #8a3b26; color: #fff; white-space: nowrap; }
+  .crawl-browser .browser-badge.badge-common, .crawl-browser .browser-badge.badge-bronze { background: #6b5132; }
+  .crawl-browser .browser-badge.badge-rare, .crawl-browser .browser-badge.badge-silver, .crawl-browser .browser-badge.badge-buff { background: #1d2d6b; }
+  .crawl-browser .browser-badge.badge-epic, .crawl-browser .browser-badge.badge-gold, .crawl-browser .browser-badge.badge-elite { background: #5a2373; }
+  .crawl-browser .browser-badge.badge-legendary, .crawl-browser .browser-badge.badge-platinum, .crawl-browser .browser-badge.badge-celestial { background: #9a6a12; }
+  .crawl-browser .browser-badge.badge-debuff { background: #8a1f1f; }
+  .crawl-browser .browser-add { font-size: 14px; padding: 2px 6px; border: 1px solid var(--crawl-border); border-radius: 3px; }
+  .crawl-browser .browser-add:hover { background: var(--crawl-accent-soft); }
+  .crawl-browser .browser-row.added { animation: crawl-browser-added 0.8s ease-out; }
+  .crawl-browser .browser-empty { padding: 12px; text-align: center; color: var(--crawl-muted); }
+  .crawl-browser .browser-sentinel { height: 1px; }
+  .crawlspace .crawl-browse { cursor: pointer; }
+  .compendium-sidebar .crawl-browser-open, .directory .crawl-browser-open { flex: 1 1 100%; }
+}
+@keyframes crawl-browser-added { from { background: rgb(80 200 120 / 55%); } to { background: transparent; } }

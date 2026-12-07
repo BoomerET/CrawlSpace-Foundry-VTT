@@ -31,6 +31,7 @@
     <button type="button" data-action="shopTab" data-tab="buy" {{#if (eq tab "buy")}}class="active" aria-pressed="true"{{/if}}>{{localize "CRAWLSPACE.Shop.Tab.buy"}}</button>
     <button type="button" data-action="shopTab" data-tab="sell" {{#if (eq tab "sell")}}class="active" aria-pressed="true"{{/if}}>{{localize "CRAWLSPACE.Shop.Tab.sell"}}</button>
     {{#if hasServices}}<button type="button" data-action="shopTab" data-tab="services" {{#if (eq tab "services")}}class="active" aria-pressed="true"{{/if}}>{{localize "CRAWLSPACE.Shop.Tab.services"}}</button>{{/if}}
+    {{#if isGM}}<span class="shop-browse">{{crawlBrowse tab="weapons"}}</span>{{/if}}
   </nav>
 
   <div class="crawl-shop-list">

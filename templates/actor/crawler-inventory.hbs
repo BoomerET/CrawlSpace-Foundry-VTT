@@ -19,7 +19,7 @@
           {{#if @root.editable}}
           <a data-action="configureHotlist" data-tooltip="{{localize 'CRAWLSPACE.Hotlist.ConfigureHint'}}"><i class="fa-solid fa-bolt"></i></a>
           <a data-action="createItem" data-type="{{section.createType}}" data-tooltip="{{localize 'CRAWLSPACE.Item.Create'}}"><i class="fa-solid fa-plus"></i></a>
-          <a data-action="openPack" data-packs="{{@root.packs}}" data-tooltip="{{localize 'CRAWLSPACE.Table.AddFromDatabase'}}"><i class="fa-solid fa-database"></i></a>
+          {{crawlBrowse tab=section.browse.tab filter=section.browse.filter}}
           {{/if}}
         </span>
       </div>

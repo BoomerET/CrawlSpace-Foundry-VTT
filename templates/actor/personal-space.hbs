@@ -46,7 +46,7 @@
   <section class="crawl-table">
     <div class="table-head plain-head pf-bar">
       <span class="head-name">{{localize "CRAWLSPACE.Space.Upgrades"}}</span>
-      <span class="head-controls"><a data-action="openPack" data-pack="homebrew-personal-space" data-tooltip="{{localize 'CRAWLSPACE.Space.OpenCatalog'}}"><i class="fa-solid fa-book-atlas"></i></a></span>
+      <span class="head-controls"><a class="crawl-browse" data-browse="items" data-browse-filter="type:spaceUpgrade" data-tooltip="{{localize 'CRAWLSPACE.Space.OpenCatalog'}}"><i class="fa-solid fa-book-atlas"></i></a></span>
     </div>
     <ol class="table-rows">
       {{#each upgrades}}
@@ -70,6 +70,7 @@
   <section class="crawl-table">
     <div class="table-head plain-head pf-bar">
       <span class="head-name">{{localize "CRAWLSPACE.Space.Tables"}} ({{tables.length}}/{{tableLimit}})</span>
+      {{#if editable}}<span class="head-controls">{{crawlBrowse tab="items" filter="type:craftingTable"}}</span>{{/if}}
     </div>
     {{#if tablesOver}}<p class="hint warning">{{localize "CRAWLSPACE.Space.TablesOver" limit=tableLimit}}</p>{{/if}}
     <ol class="table-rows">

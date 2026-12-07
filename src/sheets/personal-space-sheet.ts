@@ -31,7 +31,6 @@ export class PersonalSpaceSheet extends HandlebarsApplicationMixin(ActorSheetV2)
       useUpgrade: PersonalSpaceSheet.#onUseUpgrade,
       installLibrary: PersonalSpaceSheet.#onInstallLibrary,
       tableTier: PersonalSpaceSheet.#onTableTier,
-      openPack: PersonalSpaceSheet.#onOpenPack,
     },
   }
 
@@ -296,9 +295,5 @@ export class PersonalSpaceSheet extends HandlebarsApplicationMixin(ActorSheetV2)
     if (!item || !this.isEditable) return
     const tier = Math.min(10, Math.max(1, Math.floor(Number(item.system.tier) || 1) + Number(target.dataset.step)))
     await item.update({ 'system.tier': tier })
-  }
-
-  static #onOpenPack(_event: Event, target: HTMLElement) {
-    game.packs.get(`crawlspace.${target.dataset.pack}`)?.render(true)
   }
 }

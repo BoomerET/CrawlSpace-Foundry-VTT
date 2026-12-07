@@ -279,7 +279,6 @@ export class ActionsConfig extends ActorPopup {
     window: { resizable: true, icon: 'fa-solid fa-person-running' },
     actions: {
       removeAction: ActionsConfig.#onRemove,
-      openActionPack: ActionsConfig.#onOpenPack,
     },
   }
 
@@ -338,14 +337,4 @@ export class ActionsConfig extends ActorPopup {
     rows.splice(index, 1)
     await this.actor.update({ 'system.sheetActions': rows })
   }
-
-  static #onOpenPack(this: ActionsConfig, _event: Event, target: HTMLElement) {
-    return openActionPack(target.dataset.kind ?? 'action')
-  }
-}
-
-export function openActionPack(kind: string) {
-  const pack = game.packs.get(ACTION_PACKS[kind] ?? ACTION_PACKS.action)
-  if (!pack) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NoPack'))
-  return pack.render(true)
 }
