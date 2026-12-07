@@ -1039,7 +1039,8 @@ export function characterToActor(input: Record<string, any>, options: { importIn
   ]
   for (const [key, category] of abilityGroups)
     for (const ability of list(data[key])) {
-      if (!str(ability?.value || ability?.name).trim()) continue
+      // Nothing listed (blank, or only a dash or two) is an empty row, not an ability.
+      if (/^[\s\-–—.]*$/.test(str(ability?.value || ability?.name))) continue
       // A race's or class's benefit came in as "Name — what it does" (raceClassImport.ts).
       const raceClass = raceClassAbilityKind(ability.id)
       const [title, ...rest] = str(ability.value || ability.name).split(/\s+[—–]\s+/)

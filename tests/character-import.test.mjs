@@ -144,7 +144,7 @@ test('the app’s empty rows are not imported, and a class of "-" is no class', 
   const blank = { id: 'x', value: '', properties: { effects: [] } }
   const actor = characterToActor({
     character: { name: 'Blank Rows', className: '-' },
-    racialAbilities: [blank, blank],
+    racialAbilities: [blank, blank, { id: 'd', value: ' - ' }, { id: 'e', value: '—', properties: { description: '' } }],
     classAbilities: [blank],
     otherAbilities: [{ id: 'y', name: '' }],
     inventory: [{ id: 'i', name: '', properties: { itemType: 'other' } }, { id: 'j', name: 'Rope', quantity: '1', properties: {} }],
