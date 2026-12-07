@@ -5088,3 +5088,8 @@
   }
   .settings-sidebar .crawlspace-links a.button i { color: var(--hud-cyan, #8cfff6); }
 }
+
+/* Homebrew settings window (settings/homebrew-menu.ts): the list scrolls, the Save footer stays visible. */
+#crawl-homebrew-settings .window-content { overflow: hidden; }
+#crawl-homebrew-settings .crawl-homebrew-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; padding-right: 0.5rem; }
+#crawl-homebrew-settings .form-footer { flex: none; }

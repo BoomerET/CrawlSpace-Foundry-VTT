@@ -32,7 +32,7 @@ class HomebrewSettings extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static PARTS = {
-    body: { template: 'systems/crawlspace/templates/settings/homebrew.hbs', root: true, scrollable: [''] },
+    body: { template: 'systems/crawlspace/templates/settings/homebrew.hbs', scrollable: [''] },
     footer: { template: 'templates/generic/form-footer.hbs' },
   }
 
