@@ -8,6 +8,7 @@
 import { benefitOf, buildAbilities } from '../apps/build-drop'
 import { characterToActor, followersFromCharacter } from './convert'
 import { linkFollower } from '../actors/companions'
+import { STARTING_KIT, bareKitItem } from '../rules/starting-kit'
 import {
   backgroundsFromNotes,
   buildLookup,
@@ -170,6 +171,17 @@ export async function resolveCrawlerImport(data: any, json: Record<string, any>)
     if (data.system?.hotlist?.items) data.system.hotlist.items = [...new Set(data.system.hotlist.items.map(swap))]
     summary.skipped.push({ name: drop.name, type: typeLabel(drop.type), reason: game.i18n.localize('CRAWLSPACE.Import.Summary.Duplicate') })
   }
+  // Every crawler has the starting kit (Unarmed Combat at Rank 3, Heal on the hotlist): a backup without them gets them.
+  for (const entry of STARTING_KIT) {
+    if (items.some((item) => item.type === entry.type && looseKey(item.name) === looseKey(entry.name))) continue
+    const match = findMatch(lookup, entry.type, entry.name)
+    const kit: any = (match && (await sourceData(match.entry))) ?? bareKitItem(entry)
+    kit._id = foundry.utils.randomID()
+    foundry.utils.setProperty(kit, 'system.rank.value', entry.rank)
+    items.push(kit)
+    if (entry.hotlist && data.system?.hotlist && (data.system.hotlist.items ?? []).length < 10) data.system.hotlist.items = [...(data.system.hotlist.items ?? []), kit._id]
+    record(kit, match, game.i18n.localize('CRAWLSPACE.Import.Summary.StartingKit'))
+  }
   data.items = items
   return summary
 }
@@ -207,7 +219,7 @@ export async function postImportSummary(summaries: ImportSummary[]) {
         ${section('Fuzzy', summary.fuzzy, (row) => `${escape(row.from)} → <strong>${escape(row.name)}</strong> <em>(${escape(row.type)}, ${escape(row.source)})</em>`, true)}
         ${section('Created', summary.created, (row) => `${escape(row.name)} <em>(${escape(row.type)}${row.from ? `; ${escape(row.from)}` : ''})</em>`, true)}
         ${section('Skipped', summary.skipped, (row) => `${escape(row.name)} <em>(${escape(row.type)}): ${escape(row.reason)}</em>`, true)}
-        ${section('Matched', summary.matched, (row) => `${escape(row.name)} <em>(${escape(row.type)}, ${escape(row.source)})</em>`)}</div>`,
+        ${section('Matched', summary.matched, (row) => `${escape(row.name)} <em>(${escape(row.type)}, ${escape(row.source)}${row.from ? `; ${escape(row.from)}` : ''})</em>`)}</div>`,
     )
     .join('')
   if (!content) return null
