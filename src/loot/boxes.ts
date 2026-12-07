@@ -4,10 +4,9 @@
  * with matching unequipped items already carried.
  */
 import { lootTypes, tierRules, type LootTier, type LootType } from '../crawlspace-shared/shared/lootData'
-import { generateLoot, rollLootGold } from '../crawlspace-shared/shared/lootGenerator'
 import { finalizeLootItem, type InventoryItem } from '../crawlspace-shared/shared/inventoryItems'
 import { boxSummary, contextFor, foundryItemData } from './database'
-import { rewardContents } from './reward-tables'
+import { rollBox } from './loot-tables'
 import { markFromBox } from '../actors/item-value'
 
 export type BoxContents = { gold: number; items: InventoryItem[]; note?: string }
@@ -18,20 +17,17 @@ const sourceBox = new WeakMap<object, any>()
 const isSealedBox = (item: any) => item.type === 'lootBox' && item.system.sealed && (Number(item.system.quantity) || 0) > 0
 
 /**
- * The contents one unit of a box gives: its sealed contents, or a fresh roll for its tier and type. With the reward
- * tables on, a box the sheet covers rolls on its d100 table (loot/reward-tables.ts); others use the generator.
+ * The contents one unit of a box gives: its sealed contents, or a fresh roll for its tier and type on the selected
+ * loot ruleset (loot/loot-tables.ts).
  */
 async function unitContents(actor: any, box: any): Promise<BoxContents> {
   const sealed = box.system.loot
   if (sealed && Array.isArray(sealed.items)) return { gold: Math.max(0, Math.floor(Number(sealed.gold) || 0)), items: sealed.items }
   const tier = (Object.keys(tierRules).includes(box.system.tier) ? box.system.tier : 'Bronze') as LootTier
   const type = (lootTypes.find((known) => known.toLowerCase() === String(box.system.boxType).toLowerCase()) ?? 'Custom') as LootType
-  const rule = tierRules[tier]
   const { context } = await contextFor(actor)
-  const reward = await rewardContents(tier, type, context)
-  if (reward) return reward
-  const entries = generateLoot({ tier, type, mode: 'Random', items: rule.items, consumables: rule.consumables, potions: rule.potions, choices: [] }, context)
-  return { gold: rollLootGold(tier, context.floor, type), items: entries.map((entry) => entry.item) }
+  const rolled = await rollBox(tier, type, context)
+  return { gold: rolled.gold, items: rolled.items.map((entry) => entry.item), note: rolled.isDefault ? undefined : rolled.notes.join('; ') || undefined }
 }
 
 /** Open the given boxes (or every sealed box) on an actor, add the loot, and report it to chat. */

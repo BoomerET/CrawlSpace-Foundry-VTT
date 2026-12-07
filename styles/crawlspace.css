@@ -5152,5 +5152,90 @@
   .crawl-browser .browser-sentinel { height: 1px; }
   .crawlspace .crawl-browse { cursor: pointer; }
   .compendium-sidebar .crawl-browser-open, .directory .crawl-browser-open { flex: 1 1 100%; }
+  /* Loot Table Builder (apps/loot-table-builder.ts). */
+  .application.crawlspace.crawl-loot-tables .window-content { padding: 0; overflow: hidden; }
+  .application.crawlspace.crawl-loot-tables .ltb { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .application.crawlspace.crawl-loot-tables .ltb-top { display: flex; align-items: stretch; gap: 10px; padding: 10px 10px 6px; flex-wrap: wrap; }
+  .application.crawlspace.crawl-loot-tables .ltb-rulesets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; flex: 1 1 520px; }
+  .application.crawlspace.crawl-loot-tables .ltb-ruleset { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; height: auto; padding: 6px 10px; line-height: 1.2; text-align: left; border: 1px solid var(--crawl-border); border-radius: 6px; }
+  .application.crawlspace.crawl-loot-tables .ltb-ruleset strong { font-size: 14px; }
+  .application.crawlspace.crawl-loot-tables .ltb-ruleset small { font-size: 11px; opacity: 0.75; font-weight: normal; }
+  .application.crawlspace.crawl-loot-tables .ltb-ruleset.active { border-color: var(--crawl-accent); background: var(--crawl-accent-soft); box-shadow: inset 0 -3px 0 var(--crawl-accent); }
+  .application.crawlspace.crawl-loot-tables .ltb-tools { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+  .application.crawlspace.crawl-loot-tables .ltb-tools button { flex: 0 0 auto; white-space: nowrap; }
+  .application.crawlspace.crawl-loot-tables .ltb-banner { margin: 0 10px 6px; padding: 6px 10px; border-radius: 4px; border-left: 3px solid var(--crawl-good); background: rgb(47 143 78 / 12%); font-size: 12px; }
+  .application.crawlspace.crawl-loot-tables .ltb-banner.read-only { border-left-color: var(--crawl-shield); background: rgb(122 142 168 / 14%); }
+  .application.crawlspace.crawl-loot-tables .ltb-main { flex: 1 1 auto; min-height: 0; display: flex; gap: 10px; padding: 0 10px 10px; }
+  .application.crawlspace.crawl-loot-tables .ltb-grid-wrap { flex: 0 0 auto; overflow: auto; min-height: 0; padding-right: 2px; }
+  .application.crawlspace.crawl-loot-tables .ltb-grid { border-collapse: separate; border-spacing: 2px; margin: 0; width: auto; background: none; border: none; }
+  .application.crawlspace.crawl-loot-tables .ltb-grid thead th { position: sticky; top: 0; z-index: 1; background: var(--color-bg, #1b1d24); font-size: 11px; padding: 2px 4px; border-bottom: 3px solid var(--tier, transparent); text-align: center; }
+  .application.crawlspace.crawl-loot-tables .ltb-grid tbody th { font-size: 11px; text-align: right; padding: 0 6px 0 0; white-space: nowrap; font-weight: 600; }
+  .application.crawlspace.crawl-loot-tables .ltb-grid td { padding: 0; }
+  .application.crawlspace.crawl-loot-tables .tier-bronze { --tier: #b06a32; }
+  .application.crawlspace.crawl-loot-tables .tier-silver { --tier: #b9c2cc; }
+  .application.crawlspace.crawl-loot-tables .tier-gold { --tier: #e2b33a; }
+  .application.crawlspace.crawl-loot-tables .tier-platinum { --tier: #8fe0e6; }
+  .application.crawlspace.crawl-loot-tables .tier-legendary { --tier: #c27cf0; }
+  .application.crawlspace.crawl-loot-tables .tier-celestial { --tier: #fff2a8; }
+  .application.crawlspace.crawl-loot-tables .ltb-cell { width: 68px; height: 24px; min-height: 0; padding: 0 3px; font-size: 10px; line-height: 1; border-radius: 3px; border: 1px solid var(--crawl-border); border-bottom: 2px solid var(--tier); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
+  .application.crawlspace.crawl-loot-tables .ltb-cell.empty { opacity: 0.55; font-style: italic; }
+  .application.crawlspace.crawl-loot-tables .ltb-cell.fallback { border-style: dashed; border-bottom-style: solid; }
+  .application.crawlspace.crawl-loot-tables .ltb-cell.edited::after, .application.crawlspace.crawl-loot-tables .ltb-swatch.edited { content: ''; position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--crawl-accent); }
+  .application.crawlspace.crawl-loot-tables .ltb-cell.selected { background: var(--tier); color: #08233a; text-shadow: none; font-weight: 700; outline: 2px solid var(--crawl-accent); }
+  .application.crawlspace.crawl-loot-tables .ltb-legend { display: flex; align-items: center; gap: 4px; font-size: 11px; margin: 4px 0 0; }
+  .application.crawlspace.crawl-loot-tables .ltb-swatch { display: inline-block; position: relative; width: 10px; height: 10px; }
+  .application.crawlspace.crawl-loot-tables .ltb-swatch.edited { position: static; display: inline-block; width: 8px; height: 8px; }
+  .application.crawlspace.crawl-loot-tables .ltb-swatch.fallback { border: 1px dashed var(--crawl-muted); margin-left: 8px; }
+  .application.crawlspace.crawl-loot-tables .ltb-editor { flex: 1 1 auto; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .application.crawlspace.crawl-loot-tables .ltb-cell-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 4px; border-bottom: 3px solid var(--tier); }
+  .application.crawlspace.crawl-loot-tables .ltb-cell-head h2 { margin: 0; border: none; font-size: 18px; flex: 0 1 auto; }
+  .application.crawlspace.crawl-loot-tables .ltb-badge { font-size: 10px; text-transform: uppercase; font-weight: 700; padding: 1px 6px; border-radius: 8px; border: 1px solid var(--crawl-border); }
+  .application.crawlspace.crawl-loot-tables .ltb-badge.edited { background: var(--crawl-accent); color: #fff; border-color: var(--crawl-accent); }
+  .application.crawlspace.crawl-loot-tables .ltb-cell-tools { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+  .application.crawlspace.crawl-loot-tables .ltb-cell-tools select { width: 180px; }
+  .application.crawlspace.crawl-loot-tables .ltb-cell-tools button { flex: 0 0 auto; white-space: nowrap; }
+  .application.crawlspace.crawl-loot-tables .ltb-section { margin: 0; padding: 6px 8px 8px; border: 1px solid var(--crawl-border); border-radius: 6px; }
+  .application.crawlspace.crawl-loot-tables .ltb-section legend { font-weight: 700; padding: 0 4px; }
+  .application.crawlspace.crawl-loot-tables .ltb-section > .hint { margin: 0 0 6px; font-size: 11px; }
+  .application.crawlspace.crawl-loot-tables .ltb-rolls { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; }
+  .application.crawlspace.crawl-loot-tables .ltb-rolls label { display: flex; flex-direction: row; align-items: center; gap: 4px; white-space: nowrap; }
+  .application.crawlspace.crawl-loot-tables .ltb-rolls input { width: 56px; text-align: center; }
+  .application.crawlspace.crawl-loot-tables .ltb-entries { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+  .application.crawlspace.crawl-loot-tables .ltb-entry { display: flex; align-items: center; gap: 6px; padding: 3px 4px; border-radius: 4px; background: rgb(128 128 128 / 8%); }
+  .application.crawlspace.crawl-loot-tables .ltb-entry-icon { flex: 0 0 28px; height: 28px; display: grid; place-items: center; font-size: 15px; }
+  .application.crawlspace.crawl-loot-tables .ltb-entry-icon img { width: 28px; height: 28px; border: none; border-radius: 3px; object-fit: cover; }
+  .application.crawlspace.crawl-loot-tables .kind-gold .ltb-entry-icon { color: #e2b33a; }
+  .application.crawlspace.crawl-loot-tables .kind-generated .ltb-entry-icon { color: #c27cf0; }
+  .application.crawlspace.crawl-loot-tables .kind-nothing .ltb-entry-icon { color: var(--crawl-muted); }
+  .application.crawlspace.crawl-loot-tables .kind-table .ltb-entry-icon, .application.crawlspace.crawl-loot-tables .kind-rolltable .ltb-entry-icon { color: var(--crawl-mana); }
+  .application.crawlspace.crawl-loot-tables .ltb-entry-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+  .application.crawlspace.crawl-loot-tables .ltb-entry-main select { height: 24px; font-size: 12px; }
+  .application.crawlspace.crawl-loot-tables .ltb-entry-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .application.crawlspace.crawl-loot-tables .ltb-entry-main small { font-size: 10px; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.03em; }
+  .application.crawlspace.crawl-loot-tables .ltb-field { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: 3px; font-size: 11px; }
+  .application.crawlspace.crawl-loot-tables .ltb-field input { width: 64px; height: 24px; text-align: center; }
+  .application.crawlspace.crawl-loot-tables .ltb-field input[type='number'] { width: 54px; }
+  .application.crawlspace.crawl-loot-tables input.invalid { outline: 2px solid var(--crawl-bad); }
+  .application.crawlspace.crawl-loot-tables .ltb-chance { flex: 0 0 96px; position: relative; height: 18px; border-radius: 3px; background: rgb(128 128 128 / 18%); overflow: hidden; }
+  .application.crawlspace.crawl-loot-tables .ltb-bar { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--crawl-accent), #e2b33a); opacity: 0.75; }
+  .application.crawlspace.crawl-loot-tables .ltb-pct { position: relative; display: block; text-align: center; font-size: 11px; font-weight: 700; line-height: 18px; text-shadow: 0 0 3px #000; color: #fff; }
+  .application.crawlspace.crawl-loot-tables .ltb-entry-tools { flex: 0 0 auto; display: flex; gap: 1px; }
+  .application.crawlspace.crawl-loot-tables .ltb-entry-tools button { width: 22px; height: 22px; min-height: 0; padding: 0; font-size: 11px; }
+  .application.crawlspace.crawl-loot-tables .ltb-add { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .application.crawlspace.crawl-loot-tables .ltb-add button { flex: 0 0 auto; height: 26px; font-size: 12px; white-space: nowrap; }
+  .application.crawlspace.crawl-loot-tables .ltb-drop { flex: 1 1 200px; padding: 4px 8px; border: 1px dashed var(--crawl-border); border-radius: 4px; font-size: 12px; color: var(--crawl-muted); }
+  .application.crawlspace.crawl-loot-tables .ltb-empty { margin: 0 0 6px; padding: 10px; text-align: center; font-size: 12px; color: var(--crawl-muted); border: 1px dashed var(--crawl-border); border-radius: 4px; }
+  .application.crawlspace.crawl-loot-tables .ltb-test-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .application.crawlspace.crawl-loot-tables .ltb-test-bar label { display: flex; flex-direction: row; align-items: center; gap: 4px; white-space: nowrap; }
+  .application.crawlspace.crawl-loot-tables .ltb-test-bar input { width: 52px; }
+  .application.crawlspace.crawl-loot-tables .ltb-test-bar button { flex: 0 0 auto; white-space: nowrap; }
+  .application.crawlspace.crawl-loot-tables .ltb-test-bar .hint { font-size: 11px; }
+  .application.crawlspace.crawl-loot-tables .ltb-test-result { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+  .application.crawlspace.crawl-loot-tables .ltb-test-result li { display: flex; align-items: center; gap: 4px; padding: 2px 8px 2px 2px; border-radius: 12px; background: rgb(128 128 128 / 14%); font-size: 12px; }
+  .application.crawlspace.crawl-loot-tables .ltb-test-result img { width: 20px; height: 20px; border: none; border-radius: 50%; }
+  .application.crawlspace.crawl-loot-tables .ltb-test-result .fa-coins { color: #e2b33a; margin-left: 6px; }
+  .application.crawlspace.crawl-loot-tables .ltb-qty { opacity: 0.75; }
+  .crawlspace.crawler-awards .loot-ruleset { margin: 4px 0; font-size: 12px; }
+  .crawlspace.crawler-awards .loot-ruleset a { text-decoration: underline; cursor: pointer; }
 }
 @keyframes crawl-browser-added { from { background: rgb(80 200 120 / 55%); } to { background: transparent; } }

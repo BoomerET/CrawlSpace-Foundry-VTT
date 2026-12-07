@@ -6,8 +6,8 @@
  * Prepare mode fills a loot box item's contents ahead of time; awarding it later hands out exactly those.
  * Compendium "database picker" choices are drag and drop here: items onto the preview, achievements onto theirs.
  */
-import { rewardContents, rewardTablesOn } from '../loot/reward-tables'
-import { rewardTable } from '../rules/reward-tables'
+import { activeCell, lootRuleset, rollBox } from '../loot/loot-tables'
+import { openLootTableBuilder } from './loot-table-builder'
 import { lootTiers, lootTypes, tierRules, type LootTier, type LootType } from '../crawlspace-shared/shared/lootData'
 import { generateLoot, generateLootEntry, goldAllowed, rollLootGold, xValueLabel, type LootEntry, type LootSettings } from '../crawlspace-shared/shared/lootGenerator'
 import { describeInventoryItem, finalizeLootItem } from '../crawlspace-shared/shared/inventoryItems'
@@ -18,7 +18,7 @@ import { contextFor, inventoryFromFoundry, rowKey, type DatabaseRow } from '../l
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api
 
 type Settings = Pick<LootSettings, 'tier' | 'type' | 'items' | 'consumables' | 'potions'>
-type Preview = { settings: Settings; entries: LootEntry[]; gold: number; confirmGold: boolean; manual: boolean }
+type Preview = { settings: Settings; entries: LootEntry[]; gold: number; confirmGold: boolean; manual: boolean; table?: boolean }
 
 const t = (key: string, data?: Record<string, unknown>) => (data ? game.i18n.format(`CRAWLSPACE.Awards.${key}`, data) : game.i18n.localize(`CRAWLSPACE.Awards.${key}`))
 const tierDefaults = (tier: LootTier) => ({ items: tierRules[tier].items, consumables: tierRules[tier].consumables, potions: tierRules[tier].potions })
@@ -45,6 +45,7 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       clearPremade: CrawlerAwards.#onClearPremade,
       award: CrawlerAwards.#onAward,
       saveBox: CrawlerAwards.#onSaveBox,
+      lootTables: () => openLootTableBuilder(),
     },
   }
 
@@ -137,8 +138,9 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       types: Object.fromEntries(lootTypes.filter((value) => value !== 'Earth' || tier === 'Silver').map((value) => [value, value])),
       settings: this.settings,
       earth: type === 'Earth',
-      // A box the reward tables cover rolls its d100 row, so the generator's counts don't apply.
-      fromTable: rewardTablesOn() && !!rewardTable(type, tier),
+      // A box whose loot table cell isn't the built-in generator's rolls on that table, so the counts don't apply.
+      fromTable: !activeCell(type, tier).isDefault,
+      ruleset: game.i18n.localize(`CRAWLSPACE.LootTables.Ruleset.${lootRuleset()}`),
       gold: goldAllowed(tier, floor, type) ? tierRules[tier].gold : tier === 'Celestial' ? t('NoGold') : t('NoGoldFloor'),
       propertyRolls: tierRules[tier].rolls || t('Mundane'),
       xValues: tier === 'Bronze' ? '—' : t('XValues', { stat: xValueLabel(tier, false, floor), skill: xValueLabel(tier, true, floor), passive: Math.min(15, floor) }),
@@ -276,18 +278,23 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
   async #roll() {
     if (!this.context) throw new Error('CRAWLSPACE.Awards.Loading')
     const settings: LootSettings = { ...this.settings, mode: 'Random', choices: [] }
-    // Reward tables (homebrew): a box the sheet covers rolls its d100 row; its items aren't rerolled one by one.
-    const reward = await rewardContents(settings.tier, settings.type, this.context)
-    if (reward)
-      return {
-        settings: { ...this.settings },
-        entries: reward.items.map((item, index) => ({ item, checked: true, kind: 'database' as const, index, rolls: [reward.note] })),
-        gold: reward.gold,
-        confirmGold: true,
-        manual: false,
-      }
-    const entries = generateLoot(settings, this.context)
-    return { settings: { ...this.settings }, entries, gold: rollLootGold(settings.tier, this.context.floor, settings.type), confirmGold: true, manual: false }
+    // The built-in generator's cell keeps the adjustable counts; any other cell rolls on its loot table.
+    if (activeCell(settings.type, settings.tier).isDefault) {
+      const entries = generateLoot(settings, this.context)
+      return { settings: { ...this.settings }, entries, gold: rollLootGold(settings.tier, this.context.floor, settings.type), confirmGold: true, manual: false, table: false }
+    }
+    const rolled = await rollBox(settings.tier, settings.type, this.context)
+    const slots: Record<string, number> = {}
+    const note = rolled.notes.join('; ')
+    const entries: LootEntry[] = rolled.items.map(({ item, gen }) => ({
+      item,
+      checked: true,
+      // Generated items can be rerolled one by one; items from the table can't.
+      kind: gen ?? 'database',
+      index: gen ? (slots[gen] = (slots[gen] ?? -1) + 1) : 0,
+      rolls: note ? [note] : [],
+    }))
+    return { settings: { ...this.settings }, entries, gold: rolled.gold, confirmGold: true, manual: false, table: true }
   }
 
   static #onGenerate(this: CrawlerAwards) {
@@ -311,9 +318,17 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static #onRerollAll(this: CrawlerAwards) {
-    return this.#run(() => {
+    return this.#run(async () => {
       const preview = this.preview
       if (!preview || !this.context) return
+      // A loot table roll is rolled again whole: its rows decide what is in the box.
+      if (preview.table) {
+        const settings = this.settings
+        this.settings = { ...preview.settings }
+        this.preview = await this.#roll()
+        this.settings = settings
+        return
+      }
       const settings: LootSettings = { ...preview.settings, mode: 'Random', choices: [] }
       preview.entries = preview.entries.map((entry) => (entry.kind === 'database' ? entry : { ...generateLootEntry(settings, this.context, entry.kind, entry.index), checked: entry.checked }))
       preview.gold = rollLootGold(preview.settings.tier, this.context.floor, preview.settings.type)

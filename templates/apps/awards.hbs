@@ -69,12 +69,13 @@
       <label>{{localize "CRAWLSPACE.Loot.Type"}}</label>
       <select name="settings.type">{{selectOptions types selected=settings.type}}</select>
     </div>
+    <p class="loot-ruleset hint"><i class="fa-solid fa-table-list"></i> {{localize "CRAWLSPACE.LootTables.Using" ruleset=ruleset}} <a data-action="lootTables">{{localize "CRAWLSPACE.LootTables.Open"}}</a></p>
     {{#if earth}}
     <p class="hint">{{localize "CRAWLSPACE.Loot.EarthHint"}}</p>
     {{else}}
     <dl class="loot-tier-summary">
-      <dt>{{localize "CRAWLSPACE.Loot.ContentsLabel"}}</dt><dd>{{#if fromTable}}{{localize "CRAWLSPACE.Rewards.FromTable"}}{{else}}{{localize "CRAWLSPACE.Loot.Counts" items=settings.items consumables=settings.consumables potions=settings.potions}}{{/if}}</dd>
-      <dt>{{localize "CRAWLSPACE.Crawler.Gold"}}</dt><dd>{{gold}}</dd>
+      <dt>{{localize "CRAWLSPACE.Loot.ContentsLabel"}}</dt><dd>{{#if fromTable}}{{localize "CRAWLSPACE.LootTables.FromTable" ruleset=ruleset}}{{else}}{{localize "CRAWLSPACE.Loot.Counts" items=settings.items consumables=settings.consumables potions=settings.potions}}{{/if}}</dd>
+      <dt>{{localize "CRAWLSPACE.Crawler.Gold"}}</dt><dd>{{#if fromTable}}{{localize "CRAWLSPACE.LootTables.GoldFromTable"}}{{else}}{{gold}}{{/if}}</dd>
       <dt>{{localize "CRAWLSPACE.Loot.PropertyRolls"}}</dt><dd>{{propertyRolls}}</dd>
       <dt>{{localize "CRAWLSPACE.Loot.XValuesLabel" floor=floor}}</dt><dd>{{xValues}}</dd>
     </dl>

@@ -1,0 +1,108 @@
+{{!-- Loot Table Builder. Context: LootTableBuilder._prepareContext (apps/loot-table-builder.ts). --}}
+<div class="ltb">
+  <header class="ltb-top">
+    <div class="ltb-rulesets" role="radiogroup" aria-label="{{localize 'CRAWLSPACE.LootTables.RulesetLabel'}}">
+      {{#each rulesets}}
+      <button type="button" class="ltb-ruleset {{#if active}}active{{/if}}" role="radio" aria-checked="{{active}}" data-action="ruleset" data-ruleset="{{id}}">
+        <strong>{{label}}</strong><small>{{hint}}</small>
+      </button>
+      {{/each}}
+    </div>
+    <div class="ltb-tools">
+      <button type="button" data-action="newCustom" data-tooltip="{{localize 'CRAWLSPACE.LootTables.NewCustomHint'}}"><i class="fa-solid fa-file-circle-plus"></i> {{localize "CRAWLSPACE.LootTables.NewCustom"}}</button>
+      <button type="button" data-action="importTables"><i class="fa-solid fa-file-import"></i> {{localize "CRAWLSPACE.LootTables.Import"}}</button>
+      <button type="button" data-action="exportTables" {{disabled (not hasCustom)}}><i class="fa-solid fa-file-export"></i> {{localize "CRAWLSPACE.LootTables.Export"}}</button>
+    </div>
+  </header>
+  <p class="ltb-banner {{#if readOnly}}read-only{{/if}}"><i class="fa-solid {{#if readOnly}}fa-lock{{else}}fa-pen-ruler{{/if}}"></i> {{banner}}</p>
+
+  <div class="ltb-main">
+    <div class="ltb-grid-wrap">
+      <table class="ltb-grid">
+        <thead><tr><th>{{localize "CRAWLSPACE.LootTables.BoxKind"}}</th>{{#each tiers}}<th class="tier-{{tierClass}}">{{tier}}</th>{{/each}}</tr></thead>
+        <tbody>
+          {{#each grid}}
+          <tr>
+            <th scope="row">{{type}}</th>
+            {{#each cells}}
+            <td><button type="button" class="ltb-cell tier-{{tierClass}} {{#if selected}}selected{{/if}} {{#if edited}}edited{{/if}} {{#if empty}}empty{{/if}} {{#if fallback}}fallback{{/if}}" data-action="cell" data-key="{{key}}" aria-pressed="{{selected}}" data-tooltip="{{../type}} · {{tier}}">{{label}}</button></td>
+            {{/each}}
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      <p class="hint ltb-legend"><span class="ltb-swatch edited"></span> {{localize "CRAWLSPACE.LootTables.LegendEdited"}} <span class="ltb-swatch fallback"></span> {{localize "CRAWLSPACE.LootTables.LegendFallback"}}</p>
+    </div>
+
+    <section class="ltb-editor">
+      <header class="ltb-cell-head tier-{{cell.tierClass}}">
+        <h2>{{cell.title}}</h2>
+        {{#if cell.edited}}<span class="ltb-badge edited">{{localize "CRAWLSPACE.LootTables.Edited"}}</span>{{/if}}
+        {{#if cell.isDefault}}<span class="ltb-badge">{{localize "CRAWLSPACE.LootTables.Generator"}}</span>{{/if}}
+        <div class="ltb-cell-tools">
+          <select name="copyFrom" data-tooltip="{{localize 'CRAWLSPACE.LootTables.CopyFromHint'}}">
+            <option value="">{{localize "CRAWLSPACE.LootTables.CopyFrom"}}</option>
+            {{selectOptions copyChoices valueAttr="value" labelAttr="label"}}
+          </select>
+          {{#if cell.canReset}}<button type="button" data-action="resetCell" data-tooltip="{{localize 'CRAWLSPACE.LootTables.ResetHint'}}"><i class="fa-solid fa-rotate-left"></i> {{localize "CRAWLSPACE.LootTables.Reset"}}</button>{{/if}}
+          <button type="button" data-action="clearCell" data-tooltip="{{localize 'CRAWLSPACE.LootTables.ClearHint'}}"><i class="fa-solid fa-eraser"></i></button>
+        </div>
+      </header>
+
+      <fieldset class="ltb-section" data-drop="fixed">
+        <legend><i class="fa-solid fa-box"></i> {{localize "CRAWLSPACE.LootTables.FixedTitle"}}</legend>
+        <p class="hint">{{localize "CRAWLSPACE.LootTables.FixedHint"}}</p>
+        {{#if cell.fixed.length}}
+        <ol class="ltb-entries">
+          {{#each cell.fixed}}{{> ltbEntry}}{{/each}}
+        </ol>
+        {{/if}}
+        <div class="ltb-add">
+          <span class="ltb-drop"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.LootTables.Drop"}} {{crawlBrowse tab="items" zone="fixed"}}</span>
+          <button type="button" data-action="addEntry" data-list="fixed" data-kind="generated"><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "CRAWLSPACE.LootTables.Kind.generated"}}</button>
+          <button type="button" data-action="addEntry" data-list="fixed" data-kind="gold"><i class="fa-solid fa-coins"></i> {{localize "CRAWLSPACE.LootTables.Kind.gold"}}</button>
+          <button type="button" data-action="addEntry" data-list="fixed" data-kind="table"><i class="fa-solid fa-table-list"></i> {{localize "CRAWLSPACE.LootTables.Kind.table"}}</button>
+        </div>
+      </fieldset>
+
+      <fieldset class="ltb-section" data-drop="entries">
+        <legend><i class="fa-solid fa-dice"></i> {{localize "CRAWLSPACE.LootTables.TableTitle"}}</legend>
+        <div class="ltb-rolls">
+          <label>{{localize "CRAWLSPACE.LootTables.Rolls"}} <input type="text" name="rolls" value="{{cell.rolls}}" class="{{#unless cell.rollsValid}}invalid{{/unless}}" data-tooltip="{{localize 'CRAWLSPACE.LootTables.RollsHint'}}"></label>
+          <span class="hint">{{localize "CRAWLSPACE.LootTables.TableHint"}}</span>
+        </div>
+        {{#if cell.entries.length}}
+        <ol class="ltb-entries weighted">
+          {{#each cell.entries}}{{> ltbEntry weighted=true}}{{/each}}
+        </ol>
+        {{else}}
+        <p class="ltb-empty">{{localize "CRAWLSPACE.LootTables.NoRows"}}</p>
+        {{/if}}
+        <div class="ltb-add">
+          <span class="ltb-drop"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.LootTables.DropTable"}} {{crawlBrowse tab="items" zone="entries"}}</span>
+          <button type="button" data-action="addEntry" data-list="entries" data-kind="generated"><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "CRAWLSPACE.LootTables.Kind.generated"}}</button>
+          <button type="button" data-action="addEntry" data-list="entries" data-kind="gold"><i class="fa-solid fa-coins"></i> {{localize "CRAWLSPACE.LootTables.Kind.gold"}}</button>
+          <button type="button" data-action="addEntry" data-list="entries" data-kind="table"><i class="fa-solid fa-table-list"></i> {{localize "CRAWLSPACE.LootTables.Kind.table"}}</button>
+          <button type="button" data-action="addEntry" data-list="entries" data-kind="nothing"><i class="fa-solid fa-ban"></i> {{localize "CRAWLSPACE.LootTables.Kind.nothing"}}</button>
+        </div>
+      </fieldset>
+
+      <fieldset class="ltb-section ltb-test">
+        <legend><i class="fa-solid fa-flask"></i> {{localize "CRAWLSPACE.LootTables.TestTitle"}}</legend>
+        <div class="ltb-test-bar">
+          <label>{{localize "CRAWLSPACE.LootTables.TestFloor"}} <input type="number" name="floor" value="{{floor}}" min="1" max="18" step="1"></label>
+          <button type="button" data-action="rollTest" {{disabled busy}}><i class="fa-solid fa-dice"></i> {{localize "CRAWLSPACE.LootTables.RollTest"}}</button>
+          <span class="hint">{{localize "CRAWLSPACE.LootTables.TestHint"}}</span>
+        </div>
+        {{#if test}}
+        <ul class="ltb-test-result">
+          {{#if test.gold}}<li><i class="fa-solid fa-coins"></i> {{test.gold}} {{localize "CRAWLSPACE.Crawler.Gold"}}</li>{{/if}}
+          {{#each test.items}}<li><img src="{{img}}" alt=""> {{name}} <span class="ltb-qty">×{{quantity}}</span></li>{{/each}}
+          {{#unless test.items.length}}{{#unless test.gold}}<li class="hint">{{localize "CRAWLSPACE.Loot.Empty"}}</li>{{/unless}}{{/unless}}
+        </ul>
+        {{#if test.notes.length}}<p class="hint">{{#each test.notes}}{{this}}{{#unless @last}} · {{/unless}}{{/each}}</p>{{/if}}
+        {{/if}}
+      </fieldset>
+    </section>
+  </div>
+</div>

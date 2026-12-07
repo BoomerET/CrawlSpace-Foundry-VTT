@@ -1,13 +1,15 @@
 /**
- * Reward tables in Foundry (homebrew; rules/reward-tables.ts has the tables). With the `rewardTables` world setting on:
- * - a box whose type and tier the sheet covers rolls a d100 on its table, and the row becomes items here;
+ * Reward tables in Foundry (homebrew; rules/reward-tables.ts has the tables). They are the Homebrew loot ruleset
+ * (rules/loot-tables.ts): each sheet row is a loot table entry, and rowItems turns a rolled row into items. With the
+ * Homebrew ruleset (or a Custom copy of it):
  * - the sheet's Weak, Medium and Rare spell lists decide which spells each box tier can give (the generator too);
  * - the sheet's "100 random items" join the generator's object lists, so boxes make more kinds of things.
- * Changing the setting reloads the world.
+ * Those two are set at load, so changing to or from Homebrew reloads the world. The old `rewardTables` switch stays
+ * registered, hidden: loot/loot-tables.ts reads it once to pick the ruleset.
  */
 import { createInventoryItem } from '../crawlspace-shared/shared/contentModels'
 import { objectPools, type LootCategory, type LootTier, type LootType } from '../crawlspace-shared/shared/lootData'
-import { generateLootEntry, goldAllowed, type LootContext } from '../crawlspace-shared/shared/lootGenerator'
+import { generateLootEntry, type LootContext } from '../crawlspace-shared/shared/lootGenerator'
 import { generateLootItem } from '../crawlspace-shared/shared/lootItemGenerator'
 import { setSpellRarityOverride, spellKey, spellRarities, spellRarity } from '../crawlspace-shared/shared/lootSpells'
 import type { InventoryItem } from '../crawlspace-shared/shared/inventoryItems'
@@ -17,8 +19,6 @@ import {
   clothingSlot,
   isRangedWeapon,
   randomWeapon,
-  rewardRow,
-  rewardTable,
   rollCount,
   sheetSpellRarities,
   spellPool,
@@ -27,10 +27,7 @@ import {
   type RewardRow,
 } from '../rules/reward-tables'
 import { foundryItemData, inventoryFromFoundry } from './database'
-
-export const rewardTablesOn = () => game.settings.get('crawlspace', 'rewardTables') !== false
-
-export type RewardContents = { gold: number; items: InventoryItem[]; note: string }
+import { lootExtrasOn } from './loot-tables'
 
 const TIERS: LootTier[] = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Legendary', 'Celestial']
 const esc = (text: unknown) => foundry.utils.escapeHTML(String(text ?? ''))
@@ -139,7 +136,7 @@ function skillPotion(row: Extract<RewardRow, { kind: 'skillPotion' }>, context: 
 }
 
 /** The items one row gives. `rows` is its whole table, for "All, except 1". */
-async function rowItems(row: RewardRow, rows: RewardRow[], tier: LootTier, type: LootType, context: LootContext, depth = 0): Promise<{ gold: number; items: InventoryItem[] }> {
+export async function rowItems(row: RewardRow, rows: RewardRow[], tier: LootTier, type: LootType, context: LootContext, depth = 0): Promise<{ gold: number; items: InventoryItem[] }> {
   const items: InventoryItem[] = []
   let gold = 0
   switch (row.kind) {
@@ -190,21 +187,6 @@ async function rowItems(row: RewardRow, rows: RewardRow[], tier: LootTier, type:
   return { gold, items }
 }
 
-/**
- * One box's contents from its reward table, or null when the setting is off or the sheet has no table for it. Gold
- * keeps the house rule (Floors 2-18 only): a gold row on another floor rolls again.
- */
-export async function rewardContents(tier: LootTier, type: LootType, context: LootContext): Promise<RewardContents | null> {
-  if (!rewardTablesOn()) return null
-  const rows = rewardTable(type, tier)
-  if (!rows) return null
-  let roll = d(100)
-  let row = rewardRow(rows, roll)
-  for (let tries = 0; row.kind === 'gold' && !goldAllowed(tier, context.floor, type) && tries < 20; tries++) row = rewardRow(rows, (roll = d(100)))
-  const { gold, items } = await rowItems(row, rows, tier, type, context)
-  return { gold: goldAllowed(tier, context.floor, type) ? gold : 0, items, note: game.i18n.format('CRAWLSPACE.Rewards.Rolled', { roll, label: row.label }) }
-}
-
 /** The sheet's "100 random items" join the generator's object lists (once). */
 let extended = false
 function extendObjectPools() {
@@ -224,13 +206,12 @@ export function registerRewardTables() {
     name: 'CRAWLSPACE.Rewards.Setting',
     hint: 'CRAWLSPACE.Rewards.SettingHint',
     scope: 'world',
-    config: true,
+    config: false,
     restricted: true,
     type: Boolean,
     default: true,
-    requiresReload: true,
   })
-  if (!rewardTablesOn()) return
+  if (!lootExtrasOn()) return
   setSpellRarityOverride(sheetSpellRarities())
   extendObjectPools()
 }

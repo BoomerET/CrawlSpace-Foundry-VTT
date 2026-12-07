@@ -8,6 +8,8 @@ export const SETTING_GROUPS: readonly { id: string; keys: readonly string[] }[] 
   { id: 'bosses', keys: ['autoBossBattle', 'bossHealthBar', 'bossBattleSound', 'soundBites'] },
   { id: 'upkeep', keys: ['upkeepAutomation', 'playerUpkeep', 'dayLength'] },
   { id: 'crafting', keys: ['craftApproval', 'craftRules', 'craftCategories'] },
+  // The Loot Table Builder button (apps/loot-table-builder.ts); it replaced the Homebrew "reward tables" switch.
+  { id: 'loot', keys: ['lootTableBuilder'] },
   // The Homebrew button (settings/homebrew-menu.ts); its settings sit in its own window.
   { id: 'compendiums', keys: ['homebrewMenu'] },
   { id: 'leaderboard', keys: ['leaderboardTools'] },
@@ -25,7 +27,6 @@ export const HOMEBREW_SETTINGS: readonly string[] = [
   'personalSpaces',
   'spaceTrainingLevels',
   'skillCreator',
-  'rewardTables',
   'gearSets',
   'determineValuePerks',
   'showItemValues',

@@ -14,6 +14,7 @@ import { consumableFamily } from '../crawlspace-shared/shared/lootPotions'
 import { consumableSpellKind } from '../crawlspace-shared/shared/lootSpells'
 import { finalizeLootItem, type InventoryItem } from '../crawlspace-shared/shared/inventoryItems'
 import { boxSummary, contextFor, foundryItemData } from '../loot/database'
+import { rollBox } from '../loot/loot-tables'
 import { autoLootTick, crawlerLootTypes, normalizeAutoLoot, type AutoLootSettings as Settings } from '../rules/auto-loot'
 
 const t = (key: string, data?: Record<string, unknown>) => (data ? game.i18n.format(`CRAWLSPACE.AutoLoot.${key}`, data) : game.i18n.localize(`CRAWLSPACE.AutoLoot.${key}`))
@@ -33,27 +34,16 @@ export function pickTier(weights: Record<LootTier, number>, rng = Math.random): 
   return lootTiers.find((tier) => (roll -= Math.max(0, weights[tier] || 0)) < 0) ?? lootTiers.at(-1)
 }
 
-/** One sealed box's data, its contents already rolled. */
+/** One sealed box's data, its contents already rolled on the selected loot ruleset. */
 async function autoLootBox(actor: any, tier: LootTier, type: LootType) {
-  const rule = tierRules[tier]
   const { context } = await contextFor(actor)
-  const settings = { tier, type, mode: 'Random' as const, items: rule.items, consumables: rule.consumables, potions: rule.potions, choices: [] }
-  const items: InventoryItem[] = (['item', 'consumable', 'potion'] as const).flatMap((kind) => {
-    const count = settings[kind === 'item' ? 'items' : kind === 'consumable' ? 'consumables' : 'potions']
-    return Array.from({ length: count }, (_, index) => {
-      try {
-        return [finalizeLootItem(generateLootEntry(settings, context, kind, index).item)]
-      } catch {
-        return []
-      }
-    }).flat()
-  })
-  const gold = goldAllowed(tier, context.floor, type) ? rollLootGold(tier, context.floor, type) : 0
+  const rolled = await rollBox(tier, type, context)
+  const items: InventoryItem[] = rolled.items.map((entry) => finalizeLootItem(entry.item))
   return {
     name: `${tier} ${type} Box`,
     type: 'lootBox',
     img: 'icons/svg/chest.svg',
-    system: { sealed: true, quantity: 1, tier, boxType: type, notes: t('Notes'), loot: { gold, items } },
+    system: { sealed: true, quantity: 1, tier, boxType: type, notes: t('Notes'), loot: { gold: rolled.gold, items } },
   }
 }
 
