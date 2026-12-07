@@ -5078,3 +5078,13 @@
 .crawl-shop .crawl-shop-row input[name=quantity] { flex: none; width: 52px; }
 .crawl-shop .crawl-shop-row button { flex: none; width: auto; }
 .crawl-shop-card { margin: 0; }
+
+/* ---------- Settings sidebar: CrawlSpace community links (buttons take the sidebar's HUD theme) ---------- */
+@layer system {
+  .settings-sidebar .crawlspace-links h4 {
+    color: var(--hud-cyan, #8cfff6);
+    text-shadow: 0 0 6px rgb(140 255 246 / 45%), 0 1px 2px #071b35;
+    letter-spacing: 0.04em;
+  }
+  .settings-sidebar .crawlspace-links a.button i { color: var(--hud-cyan, #8cfff6); }
+}

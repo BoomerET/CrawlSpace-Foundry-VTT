@@ -40,6 +40,12 @@
     }
   },
   "CRAWLSPACE": {
+    "Links": {
+      "Header": "CrawlSpace",
+      "Wiki": "CrawlSpace Wiki",
+      "Discord": "Discord Server",
+      "Patreon": "Patreon"
+    },
     "BuildPicker": {
       "TitleRace": "Race for {name}",
       "TitleClass": "Class for {name}",
