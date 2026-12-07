@@ -315,12 +315,21 @@ const SLOT_FROM_TYPE: Record<string, string> = {
   equipment_accessory: 'accessory',
 }
 
+/** "Arrows (x20)" → "Arrow": the kind of ammunition an item named this way is. */
+export function ammoKind(name: string) {
+  const word = str(name).replace(/\s*\([^)]*\)\s*$/, '').trim()
+  return word.replace(/(ches|shes|xes)$/i, (m) => m.slice(0, -2)).replace(/([^s])s$/i, '$1')
+}
+
 /** CrawlSpace InventoryEntry → Item data (no _id). */
 export function inventoryToItem(entry: Record<string, any>, contentType = '') {
   const properties = entry.properties ?? {}
   const itemType = str(properties.itemType)
+  // Ammunition is its own item type now (rules/ammunition.ts); the app kept it as a weapon of type "ammunition".
   const type =
-    contentType === 'weapon' || itemType === 'weapon'
+    str(properties.weapon?.type) === 'ammunition' && !contentType
+      ? 'ammunition'
+      : contentType === 'weapon' || itemType === 'weapon'
       ? 'weapon'
       : SLOT_FROM_TYPE[contentType] || itemType === 'equipment'
         ? 'equipment'
@@ -385,6 +394,10 @@ export function inventoryToItem(entry: Record<string, any>, contentType = '') {
       break
     case 'tattoo':
       system = { ...base, equipped: true, location: str(properties.tattoo?.location) }
+      break
+    case 'ammunition':
+      // Its kind is what a weapon takes ("Arrow"); the app named it only by the item ("Arrows").
+      system = { ...base, ammoType: str(properties.weapon?.ammoType ?? properties.weapon?.ammunitionType) || ammoKind(name), special: false, infinite: !!properties.weapon?.infinite, damage, replaceTypes: false }
       break
     default:
       system = base
@@ -912,8 +925,59 @@ export function portraitPath(value: unknown) {
   return imagePath(value) || 'icons/svg/mystery-man.svg'
 }
 
+/** The app keeps race and class bonuses in base values, noting how much came from them; Foundry adds them as effects. */
+const withoutRaceClass = (value: unknown, bonus: unknown) => {
+  const base = nullableInt(value)
+  const extra = Math.floor(Number(bonus) || 0)
+  return base === null || !extra ? base : Math.max(0, base - extra)
+}
+
+/** The app's biography (rich text by field) and side info, as one HTML field each. */
+const rich = (value: any, fallback?: unknown) => toHtml(value?.html || value?.text || fallback)
+
+/** Resistances, vulnerabilities and immunities the crawler's sheet lists. */
+function damageTraits(responses: unknown) {
+  const of = (kind: string) => [...new Set(list(responses).filter((r) => r?.response === kind).map((r) => str(r.damageType)).filter(Boolean))]
+  return { resistances: of('Resistance'), vulnerabilities: of('Vulnerability'), immunities: of('Immunity'), conditionImmunities: [] }
+}
+
+/** The app's 0–110 health bar → slots lost (a slot is 10). */
+const lostSlots = (health: unknown) => {
+  const value = Number(health)
+  return Number.isFinite(value) ? Math.max(0, Math.floor((110 - Math.min(110, value)) / 10)) : 0
+}
+
+/**
+ * A crawler's pet and mount from their sheet's companion fields (petInfo, petAttacks, mountInfo), as companion
+ * Actor data; nothing when the fields are blank. Created after the crawler and linked to it.
+ */
+export function followersFromCharacter(data: Record<string, any>, crawlerName: string) {
+  const out: any[] = []
+  const pet = data.petInfo ?? {}
+  const petStats = ['strength', 'intelligence', 'constitution', 'dexterity', 'charisma']
+  const petAttacks = list(data.petAttacks).filter((attack) => str(attack?.value).trim())
+  if ([...petStats, 'level', 'dr', 'evade', 'move', 'size'].some((key) => str(pet[key]).trim()) || petAttacks.length) {
+    const actor: any = companionToActor(`${crawlerName}'s Pet`, { stats: { str: pet.strength, int: pet.intelligence, con: pet.constitution, dex: pet.dexterity, cha: pet.charisma, level: pet.level, dr: pet.dr, evade: pet.evade, move: pet.move }, size: pet.size }, 'pet')
+    actor.system.abilities = petAttacks.map((attack) => ({ name: str(attack.label) || 'Attack', description: str(attack.value) }))
+    actor.system.traits = damageTraits(data.petDamageResponses)
+    actor.system.slotsLost = lostSlots(data.petHealth)
+    out.push(actor)
+  }
+  const mount = data.mountInfo ?? {}
+  if (['size', 'occupants', 'move', 'dr', 'accessories'].some((key) => str(mount[key]).trim())) {
+    const actor: any = companionToActor(`${crawlerName}'s Mount`, { stats: { move: mount.move, dr: mount.dr }, size: mount.size, occupants: mount.occupants, accessories: mount.accessories }, 'mount')
+    actor.system.traits = damageTraits(data.mountDamageResponses)
+    actor.system.slotsLost = lostSlots(data.mountHealth)
+    out.push(actor)
+  }
+  return out
+}
+
+/** Ability ids the app gives a race's or class's own rows when it imports one (raceClassImport.ts). */
+export const raceClassAbilityKind = (id: unknown) => (/^import:.*:base$/.test(str(id)) ? 'summary' : /^import:/.test(str(id)) ? 'benefit' : '')
+
 /** A CrawlSpace character JSON export → crawler Actor data with embedded items and effects. */
-export function characterToActor(input: Record<string, any>) {
+export function characterToActor(input: Record<string, any>, options: { importInfo?: boolean } = {}) {
   const data = input.data ?? input
   const character = data.character ?? {}
   const name = str(character.name || input.name) || 'Crawler'
@@ -923,7 +987,7 @@ export function characterToActor(input: Record<string, any>) {
       return [
         key,
         {
-          value: nullableInt(saved.unenhanced),
+          value: withoutRaceClass(saved.unenhanced, saved.raceClassStatBonus),
           override: nullableInt(data.attributeOverrides?.[index]),
           modOverride: nullableInt(data.attributeModOverrides?.[index]),
         },
@@ -933,30 +997,39 @@ export function characterToActor(input: Record<string, any>) {
   const items: any[] = []
   // CrawlSpace row id → Foundry item id, so attacks and actions keep pointing at the right item.
   const idMap = new Map<string, string>()
-  const add = (item: any, appId?: unknown) => {
+  const add = (item: any, appId?: unknown, info?: Record<string, any>) => {
     const _id = stableId(`${name}-${items.length}-${item.name}`)
     if (appId !== undefined && appId !== null && appId !== '') idMap.set(String(appId), _id)
-    items.push({ _id, ...item })
+    // What the compendium-first import keeps from the backup (import/resolve.ts); never saved.
+    items.push(options.importInfo && info ? { _id, ...item, _import: info } : { _id, ...item })
   }
   const mapped = (appId: unknown) => (appId ? (idMap.get(String(appId)) ?? '') : '')
 
   for (const skill of list(data.skills)) {
     const system = rankedSystem(skill, 'skill')
+    system.rank.value = withoutRaceClass(skill.unenhancedRank, skill.raceClassRankBonus) ?? 0
     const override = data.skillEnhancedOverrides?.[skill.id]
     if (str(override)) system.rank.override = nullableInt(override)
     const img = imagePath(skill.icon) || iconFor('skill', str(skill.name)) || ICONS.skill
-    add({ name: str(skill.name) || 'Skill', type: 'skill', img, system, effects: effectsFor(skill.name, img, list(skill.effects)) }, skill.id)
+    add({ name: str(skill.name) || 'Skill', type: 'skill', img, system, effects: effectsFor(skill.name, img, list(skill.effects)) }, skill.id, { kind: 'skill', customImage: !!imagePath(skill.icon) })
   }
   for (const spell of list(data.spells)) {
     const system: Record<string, any> = { ...rankedSystem(spell, 'spell'), mana: str(spell.mana), range: str(spell.range), duration: str(spell.duration), usage: spell.inherentGrantId ? 'inherent' : 'learned' }
+    system.rank.value = withoutRaceClass(spell.unenhancedRank, spell.raceClassRankBonus) ?? 0
     const override = data.spellEnhancedOverrides?.[spell.id]
     if (str(override)) system.rank.override = nullableInt(override)
     const img = imagePath(spell.icon) || iconFor('spell', str(spell.name)) || ICONS.spell
-    add({ name: str(spell.name) || 'Spell', type: 'spell', img, system, effects: [...effectsFor(spell.name, img, list(spell.effects)), ...useEffectConditions(spell, img)] }, spell.id)
+    add({ name: str(spell.name) || 'Spell', type: 'spell', img, system, effects: [...effectsFor(spell.name, img, list(spell.effects)), ...useEffectConditions(spell, img)] }, spell.id, { kind: 'spell', customImage: !!imagePath(spell.icon) })
   }
-  for (const entry of list(data.inventory)) add(inventoryToItem(entry), entry.id)
+  for (const entry of list(data.inventory)) {
+    const item = inventoryToItem(entry)
+    // A weapon names the kind of ammunition it takes; the app linked the ammunition item itself.
+    const ammo = list(data.inventory).find((other) => other?.id && other.id === entry.properties?.weapon?.ammunitionId)
+    if (item.type === 'weapon' && ammo) item.system.ammunition = ammoKind(str(ammo.name))
+    add(item, entry.id, { kind: 'inventory', notes: str(entry.notes), customImage: !!imagePath(entry.properties?.icon) })
+  }
   for (const box of list(data.lootBoxes))
-    add({ name: str(box.name) || 'Loot Box', type: 'lootBox', img: ICONS.lootBox, system: { description: toHtml(box.description), tier: str(box.tier) || 'Bronze', quantity: 1, sealed: true, contents: '' } })
+    add({ name: str(box.name) || 'Loot Box', type: 'lootBox', img: ICONS.lootBox, system: { description: toHtml(box.description), tier: str(box.tier) || 'Bronze', quantity: 1, sealed: true, contents: '' } }, box.id, { kind: 'lootBox' })
   const abilityGroups: [string, string][] = [
     ['racialAbilities', 'racial'],
     ['classAbilities', 'class'],
@@ -964,22 +1037,29 @@ export function characterToActor(input: Record<string, any>) {
   ]
   for (const [key, category] of abilityGroups)
     for (const ability of list(data[key])) {
-      const abilityName = str(ability.value || ability.name) || 'Ability'
+      // A race's or class's benefit came in as "Name — what it does" (raceClassImport.ts).
+      const raceClass = raceClassAbilityKind(ability.id)
+      const [title, ...rest] = str(ability.value || ability.name).split(/\s+[—–]\s+/)
+      const abilityName = (raceClass === 'benefit' ? title : str(ability.value || ability.name)).trim() || 'Ability'
       const properties = ability.properties ?? {}
-      add({
-        name: abilityName,
-        type: 'ability',
-        img: ICONS.ability,
-        system: { description: toHtml(properties.description ?? properties.details ?? ''), notes: '', category },
-        effects: effectsFor(abilityName, ICONS.ability, [...list(properties.effects), ...legacyBonusEffects(properties)]),
-      })
+      add(
+        {
+          name: abilityName,
+          type: 'ability',
+          img: ICONS.ability,
+          system: { description: toHtml(properties.description ?? properties.details ?? (raceClass === 'benefit' ? rest.join(' — ') : '')), notes: '', category },
+          effects: effectsFor(abilityName, ICONS.ability, [...list(properties.effects), ...legacyBonusEffects(properties)]),
+        },
+        ability.id,
+        { kind: 'ability', raceClass, section: category },
+      )
     }
   for (const achievement of list(data.achievements))
-    add({ name: str(achievement.name || achievement.value) || 'Achievement', type: 'achievement', img: ICONS.achievement, system: { description: toHtml(achievement.description ?? achievement.details ?? ''), reward: str(achievement.reward) } })
+    add({ name: str(achievement.name || achievement.value) || 'Achievement', type: 'achievement', img: ICONS.achievement, system: { description: toHtml(achievement.description ?? achievement.details ?? ''), reward: str(achievement.reward) } }, achievement.id, { kind: 'achievement' })
   // Backgrounds by stage (characterBuilder.ts writes `background.childhood` etc. as names).
   for (const stage of ['childhood', 'adolescence', 'career', 'hobby'])
     if (str(data.background?.[stage]).trim())
-      add({ name: str(data.background[stage]).trim(), type: 'background', img: ICONS.background, system: { description: '', notes: '', stage } })
+      add({ name: str(data.background[stage]).trim(), type: 'background', img: ICONS.background, system: { description: '', notes: '', stage } }, undefined, { kind: 'background' })
 
   // Conditions: internal/external buffs and custom debuffs keep their active state; standard debuffs become statuses.
   const effects: any[] = []
@@ -1061,11 +1141,13 @@ export function characterToActor(input: Record<string, any>) {
         hobby: str(data.background?.hobby),
       },
       journal: {
-        pastTrauma: toHtml(data.sideInfo?.pastTrauma),
-        looseEnds: toHtml(data.sideInfo?.looseEnds),
-        regrets: toHtml(data.sideInfo?.regrets),
+        pastTrauma: rich(data.biography?.pastTrauma, data.sideInfo?.pastTrauma),
+        looseEnds: rich(data.biography?.looseEnds, data.sideInfo?.looseEnds),
+        regrets: rich(data.biography?.regrets, data.sideInfo?.regrets),
       },
-      notes: toHtml(data.sideInfo?.notes),
+      biography: rich(data.biography?.backstory),
+      notes: [rich(data.biography?.notes, data.sideInfo?.notes), rich(data.biography?.sessionNotes)].filter(Boolean).join(''),
+      traits: damageTraits(data.characterDamageResponses),
       importantKills: list(data.importantKills).map((kill) => str(kill.value)).filter(Boolean),
       clubs: list(data.clubs).map((entry) => str(entry.value)).filter(Boolean),
       attacks,

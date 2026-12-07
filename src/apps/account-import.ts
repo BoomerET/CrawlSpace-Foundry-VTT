@@ -6,6 +6,7 @@
 import { withoutGrantedSkills } from '../actors/granted-skills'
 import { characterToActor, convertRow, inventoryToItem } from '../import/convert'
 import { fillDamageData } from '../import/fill-damage'
+import { createImportedFollowers, importedCrawlerData, postImportSummary } from '../import/compendium-import'
 import {
   combatantToMob,
   convertScene,
@@ -228,8 +229,10 @@ export async function importAccount(bundle: ImportBundle, choice: Choice) {
 
   // Crawlers by their app id, so party scenes link the same actor.
   const crawlers = new Map<number, string>()
+  const summaries: any[] = []
   const createCrawler = async (character: { id: number; name: string; data: Record<string, any> }, parent: any) => {
-    const data: any = characterToActor({ ...resolve(character), name: character.name })
+    const resolved = resolve(character)
+    const { data, summary } = await importedCrawlerData({ ...resolved, name: character.name })
     await fillDamageData(data.items ?? [])
     data.folder = parent.id
     data.flags = foundry.utils.mergeObject(data.flags ?? {}, { crawlspace: { appCharacterId: character.id, importSource: crawlerSource } })
@@ -240,6 +243,9 @@ export async function importAccount(bundle: ImportBundle, choice: Choice) {
     if (actor) {
       crawlers.set(character.id, actor.id)
       counts.actors++
+      // A re-import keeps the pet and mount made the first time.
+      if (!existing) await createImportedFollowers(actor, resolved.data ?? resolved, summary)
+      summaries.push(summary)
     }
   }
 
@@ -295,6 +301,7 @@ export async function importAccount(bundle: ImportBundle, choice: Choice) {
     step(0.6 + (0.4 * index) / Math.max(1, parties.length), 'StepParties')
     await importParty(party, { resolve, paths, crawlers, createCrawler, rootFolder, counts })
   }
+  await postImportSummary(summaries)
   progress?.update?.({ pct: 1, message: t('Done', counts) })
   ui.notifications.info(t('Done', counts))
   return counts

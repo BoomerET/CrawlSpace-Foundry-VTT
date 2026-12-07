@@ -1163,7 +1163,20 @@
       "Character": "Import",
       "CharacterHint": "Import a CrawlSpace character (.json), account export (.json or .zip) or party backup (.zip)",
       "Done": "Imported {count} characters.",
-      "Failed": "Import failed: {error}"
+      "Failed": "Import failed: {error}",
+      "Source": { "content": "Game content", "homebrew": "Homebrew", "system": "CrawlSpace", "compendium": "Compendium", "world": "World items" },
+      "Summary": {
+        "Speaker": "CrawlSpace Import",
+        "Title": "Imported {name}",
+        "Matched": "Filled from compendiums",
+        "Fuzzy": "Matched by a similar name",
+        "Created": "Built from the import (no compendium entry)",
+        "Skipped": "Skipped",
+        "NoBuild": "no race or class by this name in the compendiums or world; the name stays on the sheet",
+        "NoStage": "named in a skill note, but no background by this name exists and the note doesn't say its stage",
+        "FromNotes": "named in the notes of {skills}",
+        "Duplicate": "the same entry twice; the higher Rank was kept"
+      }
     },
     "Settings": {
       "CastOptions": {

@@ -65,7 +65,7 @@ import { registerElites } from './actors/elite'
 import { minimapMarkerApi } from './canvas/minimap'
 import { openCraftingFor, registerCraftingControls } from './apps/crafting'
 import { registerChatHandlers } from './chat/cards'
-import { characterToActor } from './import/convert'
+import { createImportedFollowers, importedCrawlerData, postImportSummary } from './import/compendium-import'
 import { fillActorDamage, fillDamageData, repairDamageEffects } from './import/fill-damage'
 import { registerCarlControls } from './apps/carl-controls'
 import { registerUpkeep, openUpkeep, rest, performUpkeep } from './apps/upkeep'
@@ -497,12 +497,18 @@ function pickCharacterFile() {
 export async function importCharacter(json: any) {
   const entries = Array.isArray(json?.characters) ? json.characters : Array.isArray(json) ? json : [json]
   const created: any[] = []
+  const summaries: any[] = []
   for (const entry of entries) {
-    const data = characterToActor(entry)
+    // Compendium first: the backup only says what the crawler has and what they did with it.
+    const { data, summary } = await importedCrawlerData(entry)
     await fillDamageData(data.items ?? [])
     const actor = await Actor.implementation.create(data, { keepEmbeddedIds: true })
-    if (actor) created.push(actor)
+    if (!actor) continue
+    created.push(actor)
+    await createImportedFollowers(actor, entry.data ?? entry, summary)
+    summaries.push(summary)
   }
+  await postImportSummary(summaries)
   ui.notifications.info(game.i18n.format('CRAWLSPACE.Import.Done', { count: created.length }))
   if (created.length === 1) created[0].sheet.render(true)
   return created
