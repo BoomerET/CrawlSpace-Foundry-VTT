@@ -121,7 +121,7 @@
   <section class="crawl-table">
     <div class="table-head plain-head pf-bar">
       <span class="head-name">{{localize "CRAWLSPACE.Mob.Items"}}</span>
-      <span class="head-controls">{{#if editable}}<a data-action="createItem" data-type="loot"><i class="fa-solid fa-plus"></i></a> {{crawlBrowse tab="weapons"}}{{/if}}</span>
+      <span class="head-controls">{{#if editable}}<a data-action="createItem" data-type="loot"><i class="fa-solid fa-plus"></i></a> {{crawlBrowse tab="items"}}{{/if}}</span>
     </div>
     <ol class="table-rows">
       {{#each items as |item|}}{{> "systems/crawlspace/templates/actor/item-row.hbs" item=item mode="plain"}}{{else}}<li class="empty">—</li>{{/each}}

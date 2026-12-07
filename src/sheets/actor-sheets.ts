@@ -503,9 +503,9 @@ const TRAIT_SECTIONS = ['immunities', 'vulnerabilities', 'resistances'] as const
 
 /** Where each inventory section's search button opens the Compendium Browser (apps/compendium-browser.ts). */
 const INVENTORY_BROWSE: Record<string, { tab: string; filter?: string }> = {
-  weapon: { tab: 'weapons' },
-  equipment: { tab: 'armor' },
-  consumable: { tab: 'consumables' },
+  weapon: { tab: 'items', filter: 'type:weapon' },
+  equipment: { tab: 'items', filter: 'type:equipment' },
+  consumable: { tab: 'items', filter: 'type:consumable,ammunition' },
   tattoo: { tab: 'items', filter: 'type:tattoo' },
   crafting: { tab: 'items', filter: 'type:material,craftingTable' },
   other: { tab: 'items', filter: 'type:loot' },

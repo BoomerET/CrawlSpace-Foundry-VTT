@@ -55,6 +55,7 @@
       "background": { "htmlFields": ["description"] },
       "achievement": { "htmlFields": ["description"] },
       "trap": { "htmlFields": ["description"] },
+      "condition": { "htmlFields": ["description"] },
       "material": { "htmlFields": ["description"] },
       "craftingTable": { "htmlFields": ["description"] },
       "spaceUpgrade": { "htmlFields": ["description"] },

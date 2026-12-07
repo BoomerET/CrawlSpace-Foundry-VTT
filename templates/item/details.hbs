@@ -102,7 +102,7 @@
         </ul>
         <label class="loot-box-gold">{{localize "CRAWLSPACE.Crawler.Gold"}}<input type="number" data-loot-gold value="{{lootContents.gold}}" min="0" step="1"></label>
         {{else}}<p class="hint">{{localize "CRAWLSPACE.Loot.RollsOnOpen"}}</p>{{/if}}
-        <p class="loot-drop hint"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.Loot.DropOnSheet"}} {{crawlBrowse tab="weapons"}}</p>
+        <p class="loot-drop hint"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.Loot.DropOnSheet"}} {{crawlBrowse tab="items"}}</p>
       {{else}}
       {{#if lootSummary.length}}<ul>{{#each lootSummary}}<li>{{this}}</li>{{/each}}</ul>{{else}}<p class="hint">{{localize "CRAWLSPACE.Loot.RollsOnOpen"}}</p>{{/if}}
       {{/if}}
@@ -158,6 +158,14 @@
     </div>
   {{/if}}
 
+  {{#if (eq type "condition")}}
+    <label>{{localize "CRAWLSPACE.Condition.Type"}}<select name="system.conditionType"><option value="debuff" {{#if (eq systemSource.conditionType "debuff")}}selected{{/if}}>{{localize "CRAWLSPACE.Condition.Debuff"}}</option><option value="buff" {{#if (eq systemSource.conditionType "buff")}}selected{{/if}}>{{localize "CRAWLSPACE.Condition.Buff"}}</option></select></label>
+    <label data-tooltip="{{localize 'CRAWLSPACE.Condition.DurationHint'}}">{{localize "CRAWLSPACE.Effect.Duration"}}<input type="text" name="system.durationText" value="{{systemSource.durationText}}"></label>
+    <label>{{localize "CRAWLSPACE.Effect.Stacks"}}<input type="number" name="system.stacks" value="{{systemSource.stacks}}" min="1"></label>
+    <label>{{localize "CRAWLSPACE.Effect.MaxStacks"}}<input type="number" name="system.maxStacks" value="{{crawlNumberOrBlank systemSource.maxStacks}}" min="1"></label>
+    <p class="wide hint"><i class="fa-solid fa-person-rays"></i> {{localize "CRAWLSPACE.Condition.ItemHint"}}</p>
+  {{/if}}
+
   {{#if (eq type "trap")}}
     <label>{{localize "CRAWLSPACE.Item.TrapType"}}<input type="text" name="system.trapType" value="{{systemSource.trapType}}"></label>
   {{/if}}
@@ -190,7 +198,7 @@
   {{/if}}
   {{#if (eq type "gearSet")}}
     <fieldset class="wide gear-set-members" data-set-members>
-      <legend>{{localize "CRAWLSPACE.GearSet.Pieces"}}{{#if editable}} {{crawlBrowse tab="armor"}}{{/if}}</legend>
+      <legend>{{localize "CRAWLSPACE.GearSet.Pieces"}}{{#if editable}} {{crawlBrowse tab="items" filter="type:weapon,equipment,tattoo"}}{{/if}}</legend>
       <ul>
         {{#each setMembers as |member|}}
         <li data-member-index="{{member.index}}">

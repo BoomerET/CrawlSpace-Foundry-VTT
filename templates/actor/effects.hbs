@@ -5,6 +5,7 @@
       {{#each debuffChoices}}<option value="{{id}}">{{name}}</option>{{/each}}
     </select>
     <button type="button" data-action="addDebuff"><i class="fa-solid fa-skull-crossbones"></i> {{localize "CRAWLSPACE.Effect.AddDebuff"}}</button>
+    {{crawlBrowse tab="effects"}}
   </div>
   {{/if}}
 

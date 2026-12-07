@@ -592,6 +592,25 @@ export class TrapData extends foundry.abstract.TypeDataModel {
   }
 }
 
+/**
+ * A custom buff or debuff (effects/condition-items.ts). Its Rules tab holds what it does, on an effect that mirrors
+ * the item's name, picture and fields. Dropped on an actor or a token it gives that condition, not an item.
+ */
+export class ConditionData extends foundry.abstract.TypeDataModel {
+  [key: string]: any
+  static defineSchema() {
+    const fields = f()
+    return {
+      ...common(),
+      conditionType: new fields.StringField({ required: true, initial: 'debuff', choices: ['buff', 'debuff'] }),
+      /** How long it lasts, as the importer reads it ("1 minute per Rank", "Until a Long Rest"). */
+      durationText: text(),
+      stacks: integer(1, { min: 1 }),
+      maxStacks: optionalNumber(),
+    }
+  }
+}
+
 /** A crafting ingredient (Misc. Junk, monster parts, ores…). Liquids can't be salvaged from a failed craft. */
 export class MaterialData extends foundry.abstract.TypeDataModel {
   [key: string]: any

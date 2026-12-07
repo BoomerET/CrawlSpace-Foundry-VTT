@@ -36,6 +36,8 @@ export type TabSpec = {
   icon: string
   documentName: DocumentName
   types: string[]
+  /** Item types listed too, on a tab of another document kind (condition items beside the effects). */
+  itemTypes?: string[]
   checkboxes: CheckboxGroup[]
   ranges: RangeGroup[]
   sorts: SortKey[]
@@ -58,6 +60,8 @@ const price: RangeGroup = { key: 'price', label: 'Price', gm: true }
 const priceSort: SortKey = { key: 'price', label: 'Price', gm: true }
 const rarity: CheckboxGroup = { key: 'rarity', label: 'Rarity' }
 const damage: CheckboxGroup = { key: 'damage', label: 'DamageType' }
+/** Everything a crawler carries, on one tab; the Type filter picks weapons, armor, consumables… */
+const ITEM_TYPES = ['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot', 'material', 'craftingTable', 'gearSet', 'spaceUpgrade']
 
 /** The browser's tabs, in order. Labels come from CRAWLSPACE.Browser.Tab.<id> and .Filter.<label>. */
 export const BROWSER_TABS: TabSpec[] = [
@@ -80,40 +84,25 @@ export const BROWSER_TABS: TabSpec[] = [
     sorts: [{ key: 'mana', label: 'Mana' }],
   },
   {
-    id: 'weapons',
-    icon: 'fa-solid fa-sword',
-    documentName: 'Item',
-    types: ['weapon'],
-    checkboxes: [{ key: 'weaponType', label: 'WeaponType', open: true }, damage, { key: 'hands', label: 'Hands' }, { key: 'skill', label: 'Skill' }, rarity],
-    ranges: [price],
-    sorts: [priceSort],
-  },
-  {
-    id: 'armor',
-    icon: 'fa-solid fa-shield-halved',
-    documentName: 'Item',
-    types: ['equipment'],
-    checkboxes: [{ key: 'slot', label: 'Slot', open: true }, { key: 'shield', label: 'Shield' }, rarity],
-    ranges: [{ key: 'dr', label: 'DR' }, price],
-    sorts: [{ key: 'dr', label: 'DR' }, priceSort],
-  },
-  {
-    id: 'consumables',
-    icon: 'fa-solid fa-flask',
-    documentName: 'Item',
-    types: ['consumable', 'ammunition'],
-    checkboxes: [{ key: 'type', label: 'Type', open: true }, { key: 'subtype', label: 'Kind', open: true }, { key: 'ammoType', label: 'AmmoType' }, damage, rarity],
-    ranges: [price],
-    sorts: [priceSort],
-  },
-  {
     id: 'items',
-    icon: 'fa-solid fa-box-open',
+    icon: 'fa-solid fa-suitcase',
     documentName: 'Item',
-    types: ['tattoo', 'loot', 'material', 'craftingTable', 'gearSet', 'spaceUpgrade'],
-    checkboxes: [{ key: 'type', label: 'Type', open: true }, { key: 'category', label: 'Category' }, rarity],
-    ranges: [{ key: 'tier', label: 'Tier' }, price],
-    sorts: [priceSort],
+    types: ITEM_TYPES,
+    checkboxes: [
+      { key: 'type', label: 'Type', options: ITEM_TYPES, open: true },
+      { key: 'subtype', label: 'Kind', open: true },
+      { key: 'weaponType', label: 'WeaponType', open: true },
+      { key: 'slot', label: 'Slot', open: true },
+      { key: 'shield', label: 'Shield' },
+      { key: 'hands', label: 'Hands' },
+      { key: 'skill', label: 'Skill' },
+      { key: 'ammoType', label: 'AmmoType' },
+      { key: 'category', label: 'Category' },
+      damage,
+      rarity,
+    ],
+    ranges: [{ key: 'dr', label: 'DR' }, { key: 'tier', label: 'Tier' }, price],
+    sorts: [{ key: 'dr', label: 'DR' }, priceSort],
   },
   {
     id: 'lootBoxes',
@@ -183,6 +172,7 @@ export const BROWSER_TABS: TabSpec[] = [
     icon: 'fa-solid fa-sparkles',
     documentName: 'ActiveEffect',
     types: [],
+    itemTypes: ['condition'],
     checkboxes: [{ key: 'condition', label: 'Condition', open: true }],
     ranges: [],
     sorts: [],
@@ -193,7 +183,7 @@ export const tabSpec = (id: string) => BROWSER_TABS.find((tab) => tab.id === id)
 
 /** The tab a document of this kind is listed on. */
 export function tabFor(documentName: string, type: string) {
-  if (documentName === 'ActiveEffect') return 'effects'
+  if (documentName === 'ActiveEffect' || (documentName === 'Item' && type === 'condition')) return 'effects'
   return BROWSER_TABS.find((tab) => tab.documentName === documentName && tab.types.includes(type))?.id ?? null
 }
 
@@ -204,7 +194,7 @@ export const INDEX_FIELDS: Record<DocumentName, string[]> = {
     'system.damage.types', 'system.damage.formula', 'system.healing.formula', 'system.mana', 'system.weaponType', 'system.twoHanded', 'system.hands',
     'system.skill', 'system.slot', 'system.isShield', 'system.armorDr', 'system.consumableType', 'system.ammoType', 'system.special',
     'system.tier', 'system.boxType', 'system.category', 'system.categories', 'system.kind', 'system.stage', 'system.species', 'system.origin',
-    'system.classTypes', 'system.earthClass', 'system.trapType', 'system.rewards', 'system.reward',
+    'system.classTypes', 'system.earthClass', 'system.trapType', 'system.rewards', 'system.reward', 'system.conditionType', 'system.durationText',
   ],
   Actor: ['system.kind', 'system.level', 'system.floor', 'system.size', 'system.type', 'system.race', 'system.tags', 'system.bossTier', 'system.elite'],
   ActiveEffect: ['system.conditionType', 'statuses'],
@@ -352,6 +342,11 @@ export function toEntry(raw: RawIndexEntry, documentName: DocumentName, pack: { 
       case 'achievement':
         fields.rewards = [(Array.isArray(system.rewards) && system.rewards.length) || String(system.reward ?? '').trim() ? 'yes' : 'no']
         cols.push(String(system.reward ?? ''))
+        break
+      case 'condition':
+        fields.condition = one(system.conditionType)
+        badge = String(system.conditionType ?? '')
+        cols.push(String(system.durationText ?? ''))
         break
       case 'trap':
         fields.trapType = one(system.trapType)

@@ -30,11 +30,13 @@ test('every document type the browser lists has exactly one tab', () => {
     assert.ok(!seen.has(`${tab.documentName}.${type}`), `${type} is on two tabs`)
     seen.set(`${tab.documentName}.${type}`, tab.id)
   }
-  assert.equal(tabFor('Item', 'weapon'), 'weapons')
-  assert.equal(tabFor('Item', 'ammunition'), 'consumables')
+  assert.equal(tabFor('Item', 'weapon'), 'items')
+  assert.equal(tabFor('Item', 'ammunition'), 'items')
+  assert.equal(tabFor('Item', 'equipment'), 'items')
   assert.equal(tabFor('Actor', 'mob'), 'bestiary')
   assert.equal(tabFor('Actor', 'companion'), 'companions')
   assert.equal(tabFor('ActiveEffect', 'base'), 'effects')
+  assert.equal(tabFor('Item', 'condition'), 'effects')
   assert.equal(tabFor('Item', 'nonsense'), null)
   assert.equal(tabSpec('nope').id, BROWSER_TABS[0].id)
 })
@@ -85,6 +87,10 @@ test('mobs, companions and effects get their own fields', () => {
   const effect = toEntry({ uuid: 'e', name: 'Stunned', system: { conditionType: 'debuff' }, statuses: ['stun'] }, 'ActiveEffect', pack)
   assert.deepEqual(effect.fields.condition, ['debuff'])
   assert.deepEqual(effect.tags, ['stun'])
+  const custom = toEntry({ uuid: 'c', name: 'Sticky', type: 'condition', system: { conditionType: 'buff', durationText: '1 minute' } }, 'Item', pack)
+  assert.deepEqual(custom.fields.condition, ['buff'])
+  assert.equal(custom.badge, 'buff')
+  assert.equal(custom.cols[0], '1 minute')
 })
 
 test('checkbox groups are OR within a group and AND across groups', () => {

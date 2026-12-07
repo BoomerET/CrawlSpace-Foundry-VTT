@@ -29,6 +29,7 @@ import { registerItemCreateGroups } from './apps/item-create'
 import { registerAchievementRewards } from './actors/achievement-rewards'
 import { registerCooldownIcons } from './effects/cooldowns'
 import { registerConditionDrops } from './effects/use-conditions'
+import { registerConditionItems } from './effects/condition-items'
 import { registerTriggers } from './effects/triggers'
 import { registerKillMarks } from './effects/kill-marks'
 import { createTokenHUD } from './effects/stacks'
@@ -196,6 +197,7 @@ Hooks.once('init', () => {
     background: items.BackgroundData,
     achievement: items.AchievementData,
     trap: items.TrapData,
+    condition: items.ConditionData,
     material: items.MaterialData,
     craftingTable: items.CraftingTableData,
     spaceUpgrade: SpaceUpgradeData,
@@ -307,6 +309,7 @@ Hooks.once('init', () => {
   registerTokenSize()
   registerCooldownIcons()
   registerConditionDrops()
+  registerConditionItems()
   registerTriggers()
   registerKillMarks()
   registerGridCalibration()

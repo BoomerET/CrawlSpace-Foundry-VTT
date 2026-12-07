@@ -24,6 +24,7 @@
       "background": "Background",
       "achievement": "Achievement",
       "trap": "Trap",
+      "condition": "Condition",
       "action": "Action",
       "material": "Crafting Material",
       "craftingTable": "Crafting Table",
@@ -803,7 +804,12 @@
       "DragHint": "Drag onto a token to apply",
       "NoTargets": "Target one or more tokens first, or drag the condition onto a token.",
       "Applied": "{name} applied to {targets}.",
-      "Missing": "That condition no longer exists."
+      "Missing": "That condition no longer exists.",
+      "Buff": "Buff",
+      "Debuff": "Debuff",
+      "Type": "Buff or debuff",
+      "DurationHint": "As the importer reads it: \"1 minute\", \"1 hour per Rank\", \"Until a Long Rest\". Blank lasts until removed.",
+      "ItemHint": "What it does goes on its Rules tab. Drop it on an actor or a token (or Add it from the Compendium Browser) to give them the condition; it isn't kept as an item."
     },
     "Frames": {
       "Title": "Crawlers",
@@ -1894,10 +1900,7 @@
       "Tab": {
         "skills": "Skills",
         "spells": "Spells",
-        "weapons": "Weapons",
-        "armor": "Armor & Gear",
-        "consumables": "Consumables",
-        "items": "Other Items",
+        "items": "Items",
         "lootBoxes": "Loot Boxes",
         "abilities": "Abilities & Actions",
         "build": "Races & Classes",
@@ -1905,7 +1908,7 @@
         "bestiary": "Bestiary",
         "companions": "Pets & Mounts",
         "traps": "Traps",
-        "effects": "Effects"
+        "effects": "Conditions"
       },
       "Filter": {
         "Stat": "Stat",

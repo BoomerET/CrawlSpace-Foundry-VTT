@@ -93,7 +93,8 @@
     color: inherit;
     font-size: 0.85rem;
   }
-  .crawlspace label.wide {
+  .crawlspace label.wide,
+  .crawlspace p.hint.wide {
     grid-column: 1 / -1;
     margin-top: 0.5rem;
   }

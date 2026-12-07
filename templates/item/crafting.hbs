@@ -106,7 +106,7 @@
     <fieldset class="recipe-teaches">
       <legend><i class="fa-solid fa-book"></i> {{localize "CRAWLSPACE.Craft.Teaches"}}</legend>
       <p class="hint">{{localize "CRAWLSPACE.Craft.TeachesHint"}}</p>
-      <div class="recipe-drop" data-recipe-drop="teaches">{{#if @root.editable}}<span class="recipe-browse">{{crawlBrowse tab="consumables"}}</span>{{/if}}
+      <div class="recipe-drop" data-recipe-drop="teaches">{{#if @root.editable}}<span class="recipe-browse">{{crawlBrowse tab="items" filter="type:consumable"}}</span>{{/if}}
         {{#each craft.teaches}}
         <div class="recipe-row{{#if missing}} missing{{/if}}"><img src="{{img}}" alt=""><span class="recipe-row-name">{{name}}</span><a data-recipe-op="removeTeach" data-key="{{key}}"><i class="fa-solid fa-xmark"></i></a></div>
         {{else}}<p class="recipe-drop-hint">{{localize "CRAWLSPACE.Craft.DropTeaches"}}</p>{{/each}}

@@ -28,7 +28,7 @@ import { suggestOnSheet } from '../actors/item-economy'
 import { itemEconomyOn } from '../settings/item-economy'
 
 /** The Compendium Browser tab a benefit's link search opens, by the first kind it links (apps/compendium-browser.ts). */
-const LINK_BROWSE_TABS: Record<string, string> = { skill: 'skills', spell: 'spells', item: 'weapons', effect: 'effects', actor: 'bestiary' }
+const LINK_BROWSE_TABS: Record<string, string> = { skill: 'skills', spell: 'spells', item: 'items', effect: 'effects', actor: 'bestiary' }
 
 const PHYSICAL = ['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot', 'material', 'craftingTable']
 

@@ -44,7 +44,8 @@ const showPrice = () => {
 }
 
 /** The compendiums a tab reads: those of its document kind this user can see. */
-const packsFor = (tab: TabSpec) => game.packs.filter((pack: any) => pack.documentName === tab.documentName && pack.visible)
+const packsFor = (tab: TabSpec) =>
+  game.packs.filter((pack: any) => pack.visible && (pack.documentName === tab.documentName || (tab.itemTypes?.length && pack.documentName === 'Item')))
 
 async function packEntries(pack: any): Promise<BrowserEntry[]> {
   const prices = showPrice()
@@ -65,7 +66,9 @@ async function packEntries(pack: any): Promise<BrowserEntry[]> {
 
 async function tabEntries(tab: TabSpec) {
   const lists = await Promise.all(packsFor(tab).map((pack: any) => packEntries(pack).catch(() => [])))
-  return lists.flat().filter((entry) => !tab.types.length || tab.types.includes(entry.type))
+  return lists.flat().filter((entry) =>
+    entry.documentName === tab.documentName ? !tab.types.length || tab.types.includes(entry.type) : !!tab.itemTypes?.includes(entry.type),
+  )
 }
 
 /** Where an Add goes: the button the browser was opened from, found again if its window has re-rendered. */
@@ -98,7 +101,8 @@ export class CompendiumBrowser extends HandlebarsApplicationMixin(ApplicationV2)
     position: { width: 900, height: 720 },
     window: { title: 'CRAWLSPACE.Browser.Title', icon: 'fa-solid fa-book-open-reader', resizable: true },
     actions: {
-      tab: CompendiumBrowser.#onTab,
+      // Not "tab": that is ApplicationV2's own tab action, which wants a tab group.
+      browserTab: CompendiumBrowser.#onTab,
       clearAll: CompendiumBrowser.#onClearAll,
       clearGroup: CompendiumBrowser.#onClearGroup,
       toggleDirection: CompendiumBrowser.#onToggleDirection,
@@ -159,8 +163,11 @@ export class CompendiumBrowser extends HandlebarsApplicationMixin(ApplicationV2)
     const state = this.state
     const entries = await tabEntries(tab)
     const gm = showPrice()
+    // Other groups offer what the ticked types have: Weapon shows weapon filters, not armor slots.
+    const types = state.values.type ?? []
+    const scoped = types.length ? entries.filter((entry) => types.includes(entry.type)) : entries
     const groups = tab.checkboxes.map((group) => {
-      const options = groupOptions(entries, group.key, group.options)
+      const options = groupOptions(group.key === 'type' ? entries : scoped, group.key, group.options)
       const checked = state.values[group.key] ?? []
       return {
         key: group.key,
@@ -176,7 +183,7 @@ export class CompendiumBrowser extends HandlebarsApplicationMixin(ApplicationV2)
     const ranges = tab.ranges
       .filter((range) => !range.gm || gm)
       .map((range) => {
-        const bounds = numberBounds(entries, range.key)
+        const bounds = numberBounds(scoped, range.key)
         const value = state.ranges[range.key] ?? { min: null, max: null }
         return { key: range.key, label: t(`Filter.${range.label}`), min: value.min ?? '', max: value.max ?? '', low: bounds.min ?? '', high: bounds.max ?? '', open: !this.closedGroups.has(`${tab.id}.range.${range.key}`) }
       })
@@ -223,6 +230,7 @@ export class CompendiumBrowser extends HandlebarsApplicationMixin(ApplicationV2)
         const key = box.dataset.group as string
         if (key === '__packs') state.packs = toggled(state.packs, box.value, box.checked)
         else state.values[key] = toggled(state.values[key] ?? [], box.value, box.checked)
+        if (key === 'type') return void this.render()
         box.closest('details')?.classList.toggle('active', !!box.closest('details')?.querySelector('input:checked'))
         void this.refresh()
       })

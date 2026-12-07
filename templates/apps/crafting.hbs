@@ -160,7 +160,7 @@
           <a data-action="clearDesired" data-tooltip="{{localize 'CRAWLSPACE.Craft.Remove'}}"><i class="fa-solid fa-xmark"></i></a>
         </div>
         {{else}}
-        <p class="craft-drop-hint"><i class="fa-solid fa-arrow-down"></i> {{localize "CRAWLSPACE.Craft.DesiredHint"}} {{crawlBrowse tab="weapons"}}</p>
+        <p class="craft-drop-hint"><i class="fa-solid fa-arrow-down"></i> {{localize "CRAWLSPACE.Craft.DesiredHint"}} {{crawlBrowse tab="items"}}</p>
         <label>{{localize "CRAWLSPACE.Craft.DesiredName"}}<input type="text" data-desired-field="name" value="{{desired.name}}"></label>
         <label>{{localize "CRAWLSPACE.Craft.DesiredType"}}<select data-desired-field="type">{{selectOptions desiredTypes selected=desired.type}}</select></label>
         <label>{{localize "CRAWLSPACE.Craft.DesiredDescription"}}<textarea data-desired-field="description" rows="3">{{desired.description}}</textarea></label>

@@ -1,7 +1,7 @@
 {{!-- The Compendium Browser (apps/compendium-browser.ts): tabs, the filter panel, and the list the app fills in as it scrolls. --}}
 <div class="browser-body">
   <nav class="browser-tabs" aria-label="{{localize 'CRAWLSPACE.Browser.Title'}}">
-    {{#each tabs}}<button type="button" class="{{#if active}}active{{/if}}" data-action="tab" data-tab="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}"><i class="{{icon}}"></i> {{label}}</button>{{/each}}
+    {{#each tabs}}<button type="button" class="{{#if active}}active{{/if}}" data-action="browserTab" data-tab="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}"><i class="{{icon}}"></i> {{label}}</button>{{/each}}
   </nav>
   {{#if adding}}
   <div class="browser-adding"><i class="fa-solid fa-plus"></i> {{localize "CRAWLSPACE.Browser.AddingTo" name=addTo}}<a data-action="dropTarget" data-tooltip="{{localize 'CRAWLSPACE.Browser.StopAdding'}}"><i class="fa-solid fa-xmark"></i></a></div>
