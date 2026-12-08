@@ -1,0 +1,62 @@
+
+name: Discord Changelog Notification
+
+on:
+  gollum:
+
+permissions: {}
+
+jobs:
+  notify-discord:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Send changelog notification
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          python3 <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          with open(os.environ["GITHUB_EVENT_PATH"]) as f:
+              event = json.load(f)
+
+          for page in event.get("pages", []):
+              name = page.get("page_name", "").lower()
+
+              if name.replace("-", "").replace(" ", "") != "changelog":
+                  continue
+
+              payload = {
+                  "username": "CrawlSpace Development",
+                  "allowed_mentions": {"parse": []},
+                  "embeds": [{
+                      "title": "🚀 CrawlSpace Development Update",
+                      "description": (
+                          "The CrawlSpace changelog has been updated!\n\n"
+                          "Check out the latest improvements, "
+                          "new features, and bug fixes.\n\n"
+                          f"[📋 View the Changelog]({page['html_url']})"
+                      ),
+                      "color": 3066993,
+                      "footer": {
+                          "text": "CrawlSpace VTT • Development Updates"
+                      }
+                  }]
+              }
+
+              request = urllib.request.Request(
+                  os.environ["DISCORD_WEBHOOK_URL"],
+                  data=json.dumps(payload).encode(),
+                  headers={
+                      "Content-Type": "application/json",
+                      "User-Agent": "CrawlSpace-VTT"
+                  },
+                  method="POST"
+              )
+
+              with urllib.request.urlopen(request) as response:
+                  print(f"Discord notification sent: {response.status}")
+          PY
