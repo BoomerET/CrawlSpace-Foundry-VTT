@@ -6,13 +6,14 @@
 import { cachedSpellData, findSpellData } from './inherent'
 import { recordUse } from './item-value'
 import { speakerFor } from '../dice/rolls'
+import { spellNames } from '../effects/rules'
+import { usedLine } from '../chat/used-line'
 import { isEmptyScroll, isTome, pickedSpellUpdate, scrollName, spellFromName } from './scroll-rules'
 
 export { isEmptyScroll, isTome, pickedSpellUpdate, scrollName, spellFromName }
 
 /** Ask which spell a blank scroll holds, and at what Rank. Null when cancelled. */
 export async function pickScrollSpell(item: any): Promise<{ name: string; rank: number } | null> {
-  const { spellNames } = await import('../effects/rules')
   const esc = foundry.utils.escapeHTML
   const t = (key: string) => game.i18n.localize(`CRAWLSPACE.Scroll.${key}`)
   const id = `scroll-pick-${foundry.utils.randomID()}`
@@ -36,7 +37,6 @@ export async function pickScrollSpell(item: any): Promise<{ name: string; rank: 
 async function fillBlankScroll(item: any) {
   const named = isTome(item) ? spellFromName(item.name).toLowerCase() : ''
   if (named) {
-    const { spellNames } = await import('../effects/rules')
     const known = spellNames().find((spell: string) => spell.toLowerCase() === named)
     if (known) return item.update(pickedSpellUpdate(item, { name: known, rank: Math.max(1, Math.floor(Number(item.system?.spell?.rank) || 1)) }))
   }
@@ -133,7 +133,6 @@ export async function castScroll(item: any, options: { fast?: boolean } = {}) {
     await recordUse(item)
     const name = item.name
     await item.spendOne()
-    const { usedLine } = await import('../documents/item')
     await ChatMessage.implementation.create({ speaker: speakerFor(actor), content: `<p class="card-used">${foundry.utils.escapeHTML(usedLine(actor, name, true))}</p>` })
   }
   return result

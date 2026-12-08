@@ -13,6 +13,7 @@ import { handlingSkillNames, isExplosive, THROWING_SKILL } from '../rules/explos
 import { floorCheckDc } from '../rules/floor-checks'
 import { SUCCESS_OUTCOMES } from '../rules/core'
 import { itemCooldown, withCooldowns } from '../effects/cooldowns'
+import { usedLine } from '../chat/used-line'
 import { penaltyModifiers, rollAttack, rollCheck, rollDamage, speakerFor, type Modifier } from '../dice/rolls'
 import { playItemAnimation } from '../tokens/animations'
 import { STATS, statKeyFromCode } from '../config'
@@ -445,9 +446,4 @@ export async function markAttackAdvancement(actor: any, attackItems: any[], effe
   if (item) await markForAdvancement([item])
 }
 
-/** "Kim used Healing Potion. Healing Potion consumed." (the second sentence only for something used up). */
-export function usedLine(actor: any, name: string, consumed: boolean) {
-  const who = (actor ? speakerFor(actor).alias : '') || actor?.name || ''
-  const used = who ? game.i18n.format('CRAWLSPACE.Item.UsedLine', { actor: who, item: name }) : ''
-  return [used, consumed ? game.i18n.format('CRAWLSPACE.Item.ConsumedLine', { item: name }) : ''].filter(Boolean).join(' ')
-}
+export { usedLine } from '../chat/used-line'

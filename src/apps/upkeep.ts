@@ -22,6 +22,7 @@ import { floorCheckDc } from '../rules/floor-checks'
 import { penaltyModifiers, rollCheck } from '../dice/rolls'
 import { actorCombat, manaRecoveryHouseRuleOn } from '../settings/mana'
 import { holdCalm, restartCalm } from '../actors/calm'
+import { checkCalmHours } from './calm-hours'
 
 async function report(actor: any, title: string, lines: string[]) {
   const content = `<div class="crawlspace chat-card upkeep-card"><h3>${title}</h3><ul>${lines.map((line) => `<li>${line}</li>`).join('')}</ul></div>`
@@ -75,7 +76,7 @@ export async function restParty(actors: any[], kind: RecoveryKind, hours = 1, op
   if (options.clock) return
   await restartCalm(actors)
   // Crawlers who didn't rest may have calm hours due by now.
-  void import('./calm-hours').then(({ checkCalmHours }) => checkCalmHours())
+  void checkCalmHours()
 }
 
 /** One crawler's recovery: health, mana and the debuffs it clears. Returns the names of those cleared. */
