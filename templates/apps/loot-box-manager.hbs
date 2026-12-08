@@ -1,0 +1,21 @@
+{{!-- Loot Box Manager. Context: LootBoxManager._prepareContext (apps/loot-box-manager.ts); one view at a time. --}}
+<div class="lbm view-{{view}}">
+  <header class="lbm-top">
+    <nav class="lbm-nav" aria-label="{{localize 'CRAWLSPACE.LootTables.Title'}}">
+      {{#each views}}
+      <button type="button" class="lbm-nav-item {{#if active}}active{{/if}}" data-action="view" data-view="{{id}}" aria-pressed="{{active}}"><i class="{{icon}}"></i> {{label}}</button>
+      {{/each}}
+    </nav>
+    <div class="lbm-system">
+      <label class="lbm-system-pick"><span>{{localize "CRAWLSPACE.LootTables.Viewing"}}</span>
+        <select name="viewing">{{selectOptions systemChoices selected=viewing valueAttr="value" labelAttr="label"}}</select>
+      </label>
+      {{#if isActive}}<span class="lbm-badge active" data-tooltip="{{localize 'CRAWLSPACE.LootTables.ActiveHint'}}"><i class="fa-solid fa-circle-check"></i> {{localize "CRAWLSPACE.LootTables.Active"}}</span>
+      {{else}}<button type="button" class="lbm-activate" data-action="activate" data-id="{{viewing}}" data-tooltip="{{localize 'CRAWLSPACE.LootTables.ActivateHint' name=activeName}}"><i class="fa-solid fa-power-off"></i> {{localize "CRAWLSPACE.LootTables.MakeActive"}}</button>{{/if}}
+      <button type="button" class="icon" data-action="importTables" data-tooltip="{{localize 'CRAWLSPACE.LootTables.Import'}}"><i class="fa-solid fa-file-import"></i></button>
+      <button type="button" class="icon" data-action="exportTables" data-tooltip="{{localize 'CRAWLSPACE.LootTables.Export'}}"><i class="fa-solid fa-file-export"></i></button>
+    </div>
+  </header>
+  {{#if showBanner}}<p class="lbm-banner"><i class="fa-solid fa-lock"></i> {{banner}}</p>{{/if}}
+  {{> (lookup . "partial")}}
+</div>

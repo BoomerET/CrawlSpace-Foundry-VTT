@@ -1,0 +1,56 @@
+<div class="lbm-bulk">
+  <aside class="lbm-bulk-pick lbm-scroll">
+    {{#if bulkPicked}}
+    <p class="lbm-picked"><i class="fa-solid fa-table-cells"></i> {{localize "CRAWLSPACE.LootTables.BulkPicked" count=bulkPicked}} <button type="button" data-action="bulkClearKeys">{{localize "CRAWLSPACE.LootTables.BulkPickAgain"}}</button></p>
+    {{else}}
+    <fieldset class="ltb-section">
+      <legend>{{localize "CRAWLSPACE.LootTables.Tiers"}} <a data-action="bulkAll" data-group="tiers" data-value="all">{{localize "CRAWLSPACE.LootTables.All"}}</a> · <a data-action="bulkAll" data-group="tiers" data-value="none">{{localize "CRAWLSPACE.LootTables.None"}}</a></legend>
+      <div class="lbm-checks">{{#each bulkTiers}}<label class="lbm-check tier-{{tierClass}}"><input type="checkbox" name="bulk-tier" value="{{tier}}" {{checked checked}}> {{tier}}</label>{{/each}}</div>
+    </fieldset>
+    <fieldset class="ltb-section">
+      <legend>{{localize "CRAWLSPACE.LootTables.Kinds"}} <a data-action="bulkAll" data-group="types" data-value="all">{{localize "CRAWLSPACE.LootTables.All"}}</a> · <a data-action="bulkAll" data-group="types" data-value="none">{{localize "CRAWLSPACE.LootTables.None"}}</a></legend>
+      <div class="lbm-checks lbm-checks-col">{{#each bulkTypes}}<label class="lbm-check"><input type="checkbox" name="bulk-type" value="{{type}}" {{checked checked}}> {{type}}</label>{{/each}}</div>
+    </fieldset>
+    {{/if}}
+    <label class="lbm-inline">{{localize "CRAWLSPACE.LootTables.OnlyThese"}} <select name="bulk-filter">{{selectOptions bulkFilters selected=bulk.filter valueAttr="value" labelAttr="label"}}</select></label>
+  </aside>
+  <section class="lbm-bulk-main lbm-scroll">
+    <fieldset class="ltb-section">
+      <legend><i class="fa-solid fa-wrench"></i> {{localize "CRAWLSPACE.LootTables.BulkWhat"}}</legend>
+      <label class="lbm-inline">{{localize "CRAWLSPACE.LootTables.BulkOp"}} <select name="bulk-op">{{selectOptions bulkOps selected=bulk.op valueAttr="value" labelAttr="label"}}</select></label>
+      <p class="hint">{{opHint}}</p>
+      <div class="lbm-bulk-params">
+        {{#if needs.value}}<label class="lbm-inline">{{localize "CRAWLSPACE.LootTables.Rolls"}} <input type="text" name="bulk-value" value="{{bulk.value}}"></label>{{/if}}
+        {{#if needs.delta}}<label class="lbm-inline">{{localize "CRAWLSPACE.LootTables.By"}} <input type="number" name="bulk-delta" value="{{bulk.delta}}" min="-20" max="20" step="1"></label>{{/if}}
+        {{#if needs.factor}}<label class="lbm-inline">{{localize "CRAWLSPACE.LootTables.Times"}} <input type="number" name="bulk-factor" value="{{bulk.factor}}" min="0" max="10" step="0.05"></label>{{/if}}
+        {{#if needs.match}}<label class="lbm-inline">{{localize "CRAWLSPACE.LootTables.Reward"}}
+          <select name="bulk-match"><option value="">{{matchPrompt}}</option>{{selectOptions matches selected=bulk.match valueAttr="value" labelAttr="label"}}</select></label>{{/if}}
+        {{#if needs.gens}}
+        <label class="lbm-inline">{{localize "CRAWLSPACE.LootTables.From"}} <select name="bulk-from">{{selectOptions generatedChoices selected=bulk.from valueAttr="value" labelAttr="label"}}</select></label>
+        <label class="lbm-inline">{{localize "CRAWLSPACE.LootTables.To"}} <select name="bulk-to">{{selectOptions generatedChoices selected=bulk.to valueAttr="value" labelAttr="label"}}</select></label>
+        {{/if}}
+      </div>
+      {{#if needs.entry}}
+      <div class="ltb-add" data-drop="bulk">
+        <span class="ltb-drop">{{#if bulkEntry}}<strong>{{#if bulkEntry.img}}<img src="{{bulkEntry.img}}" alt="" class="lbm-mini">{{else}}<i class="{{bulkEntry.icon}}"></i>{{/if}} {{bulkEntry.label}}</strong>{{else}}<i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.LootTables.BulkDrop"}}{{/if}} {{crawlBrowse tab="items" zone="bulk"}}</span>
+        <button type="button" data-action="bulkPick" data-kind="generated" data-gen="item"><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "CRAWLSPACE.LootTables.Gen.item"}}</button>
+        <button type="button" data-action="bulkPick" data-kind="generated" data-gen="consumable"><i class="fa-solid fa-flask-vial"></i> {{localize "CRAWLSPACE.LootTables.Gen.consumable"}}</button>
+        <button type="button" data-action="bulkPick" data-kind="generated" data-gen="potion"><i class="fa-solid fa-flask"></i> {{localize "CRAWLSPACE.LootTables.Gen.potion"}}</button>
+        <button type="button" data-action="bulkPick" data-kind="gold"><i class="fa-solid fa-coins"></i> {{localize "CRAWLSPACE.LootTables.TierGold"}}</button>
+        <button type="button" data-action="bulkPick" data-kind="nothing"><i class="fa-solid fa-ban"></i> {{localize "CRAWLSPACE.LootTables.Kind.nothing"}}</button>
+      </div>
+      {{/if}}
+    </fieldset>
+    <fieldset class="ltb-section">
+      <legend><i class="fa-solid fa-eye"></i> {{localize "CRAWLSPACE.LootTables.Preview"}}</legend>
+      <p class="lbm-preview-count"><strong>{{localize "CRAWLSPACE.LootTables.BulkCount" count=previewCount total=targetCount}}</strong></p>
+      {{#if preview.length}}<div class="lbm-preview">{{#each preview}}<button type="button" class="lbm-chip tier-{{tierClass}}" data-action="pickBox" data-key="{{key}}">{{label}}</button>{{/each}}</div>
+      {{else if ready}}<p class="hint">{{localize "CRAWLSPACE.LootTables.BulkNothing"}}</p>
+      {{else}}<p class="hint">{{localize "CRAWLSPACE.LootTables.BulkIncomplete"}}</p>{{/if}}
+    </fieldset>
+    <footer class="lbm-footer">
+      <button type="button" class="lbm-primary" data-action="bulkApply" {{disabled (not previewCount)}}><i class="fa-solid fa-check"></i> {{localize "CRAWLSPACE.LootTables.BulkApply" count=previewCount}}</button>
+      {{#if undo}}<button type="button" data-action="bulkUndo"><i class="fa-solid fa-rotate-left"></i> {{localize "CRAWLSPACE.LootTables.BulkUndo" count=undo.count}}</button>{{/if}}
+    </footer>
+  </section>
+</div>

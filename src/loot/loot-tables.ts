@@ -1,43 +1,98 @@
 /**
- * The loot table rulesets in Foundry (rules/loot-tables.ts has the rules; apps/loot-table-builder.ts edits them).
+ * Loot systems in Foundry (rules/loot-tables.ts has the rules; apps/loot-box-manager.ts edits them).
  *
- * Settings: `lootRuleset` (default, homebrew or custom; empty until migrated) and `lootCustomTables` (the GM's Custom
- * copy). They replace the old Homebrew `rewardTables` switch, which stays registered but hidden: a world that had it
- * on (its default) moves to the Homebrew ruleset, one that had it off to Default.
+ * Settings: `lootRuleset` (the active system's id: default, homebrew or a Custom system's id; empty until migrated),
+ * `lootSystems` (the GM's Custom systems, by id) and the client's `lootManagerPrefs` (favorite box kinds). They replace
+ * the old Homebrew `rewardTables` switch and the first version's single `lootCustomTables`, which stay registered but
+ * hidden: a world that had the switch on (its default) moves to Homebrew, one that had it off to Default, and the old
+ * Custom table becomes a Custom system named "Custom".
  *
- * rollBox gives a box's contents from the selected ruleset; every place that fills a box at random uses it: the
- * Awards window's Generate and Award blind, opening a box that was awarded without contents (named boxes, and boxes
- * that achievements give), and Auto-loot. Choosing contents by hand and prepared boxes are unchanged.
+ * rollBox gives a box's contents from the active system; every place that fills a box at random uses it: the Awards
+ * window's Generate and Award blind, opening a box that was awarded without contents (named boxes, and boxes that
+ * achievements give), and Auto-loot. Choosing contents by hand and prepared boxes are unchanged.
  */
 import type { LootTier, LootType } from '../crawlspace-shared/shared/lootData'
 import { generateLootEntry, goldAllowed, rollLootGold, type LootContext } from '../crawlspace-shared/shared/lootGenerator'
 import { createInventoryItem } from '../crawlspace-shared/shared/contentModels'
 import type { InventoryItem } from '../crawlspace-shared/shared/inventoryItems'
 import {
-  effectiveRuleset,
+  activeSystemId,
+  boxSettings,
+  builtinSystem,
   homebrewExtras,
-  normalizeCustom,
+  isBuiltin,
+  legacyCustom,
+  normalizeSystems,
   parseCellKey,
   planCell,
   resolveCell,
-  type CustomTables,
+  simulate,
   type GeneratedKind,
   type LootCell,
   type LootEntryDef,
-  type Ruleset,
+  type LootSystem,
 } from '../rules/loot-tables'
 import type { RewardRow } from '../rules/reward-tables'
 import { inventoryFromFoundry } from './database'
 import { rowItems } from './reward-tables'
 
-export const lootRuleset = (): Ruleset => effectiveRuleset(game.settings.get('crawlspace', 'lootRuleset'), game.settings.get('crawlspace', 'rewardTables'))
-export const customTables = (): CustomTables | null => normalizeCustom(game.settings.get('crawlspace', 'lootCustomTables'))
-/** The Homebrew spell lists and random items (set at load; changing them asks for a reload). */
-export const lootExtrasOn = () => homebrewExtras(lootRuleset(), customTables())
-
-export const activeCell = (type: string, tier: string) => resolveCell(lootRuleset(), customTables(), type, tier)
-
 const tl = (key: string, data?: Record<string, unknown>) => (data ? game.i18n.format(`CRAWLSPACE.LootTables.${key}`, data) : game.i18n.localize(`CRAWLSPACE.LootTables.${key}`))
+
+/** The GM's Custom systems (the first version's single Custom table included, until a GM saves it over). */
+export function customSystems(): Record<string, LootSystem> {
+  const systems = normalizeSystems(game.settings.get('crawlspace', 'lootSystems'))
+  if (!systems.custom) {
+    const legacy = legacyCustom(game.settings.get('crawlspace', 'lootCustomTables'))
+    if (legacy) systems.custom = legacy
+  }
+  return systems
+}
+
+/** A system by id: Default, Homebrew, or a Custom one (Default when it's gone). */
+export function getSystem(id: string, systems = customSystems()): LootSystem {
+  if (isBuiltin(id)) return builtinSystem(id)
+  return systems[id] ?? builtinSystem('default')
+}
+
+export const lootRuleset = (): string => activeSystemId(game.settings.get('crawlspace', 'lootRuleset'), game.settings.get('crawlspace', 'rewardTables'), customSystems())
+export const activeSystem = () => getSystem(lootRuleset())
+/** A system's name, for people. */
+export const systemName = (id: string, systems = customSystems()) => (isBuiltin(id) ? tl(`Ruleset.${id}`) : (systems[id]?.name ?? tl('Ruleset.default')))
+/** The Homebrew spell lists and random items (set at load; changing them asks for a reload). */
+export const lootExtrasOn = () => homebrewExtras(activeSystem())
+
+export const activeCell = (type: string, tier: string) => resolveCell(activeSystem(), type, tier)
+/**
+ * True when a box of this type and tier rolls exactly as the built-in generator does (its Default cell, with no Quick
+ * Settings or box settings changing it), so the Awards window can keep its generator controls.
+ */
+export function usesGenerator(type: string, tier: string, system = activeSystem()) {
+  const { cell, isDefault } = resolveCell(system, type, tier)
+  return isDefault && !Object.keys(system.quick ?? {}).length && !cell.settings
+}
+
+/** Saves a Custom system (Default and Homebrew can't be saved). */
+export async function saveSystem(system: LootSystem) {
+  if (isBuiltin(system.id)) return
+  const systems = customSystems()
+  systems[system.id] = system
+  await game.settings.set('crawlspace', 'lootSystems', systems)
+}
+
+export async function deleteSystem(id: string) {
+  const systems = customSystems()
+  delete systems[id]
+  await game.settings.set('crawlspace', 'lootSystems', systems)
+  if (id === 'custom') await game.settings.set('crawlspace', 'lootCustomTables', {})
+  if (lootRuleset() === id || game.settings.get('crawlspace', 'lootRuleset') === id) await setActiveSystem('default')
+}
+
+/** Makes a system the one loot boxes use. The Homebrew spell lists and random items need a reload to change. */
+export async function setActiveSystem(id: string) {
+  const before = lootExtrasOn()
+  await game.settings.set('crawlspace', 'lootRuleset', id)
+  if (before !== lootExtrasOn()) await foundry.applications.settings.SettingsConfig.reloadConfirm({ world: true })
+}
 
 /** "Gold Adventurer Box", for a "Type|Tier" key. */
 export function cellTitle(key: string) {
@@ -45,13 +100,15 @@ export function cellTitle(key: string) {
   return parsed ? tl('CellTitle', { tier: parsed.tier, type: parsed.type }) : key
 }
 
-/** What an entry is called, in the builder and in roll notes. */
+/** What an entry is called, in the manager and in roll notes. */
 export function entryLabel(entry: LootEntryDef) {
   switch (entry.kind) {
     case 'generated':
       return tl(`Gen.${entry.gen ?? 'item'}`)
-    case 'gold':
-      return String(entry.quantity).trim().toLowerCase() === 'tier' ? tl('TierGold') : tl('Gold')
+    case 'gold': {
+      const tier = /^\s*tier\s*(?:[*x×]\s*([\d.]+))?\s*$/i.exec(String(entry.quantity))
+      return tier ? (tier[1] ? tl('TierGoldTimes', { factor: tier[1] }) : tl('TierGold')) : tl('Gold')
+    }
     case 'table':
       return tl('RollOn', { cell: cellTitle(entry.cell ?? '') })
     case 'nothing':
@@ -88,21 +145,25 @@ async function rollTableItems(uuid: string, times: number): Promise<InventoryIte
   return items
 }
 
-/** A cell's contents, rolled: gold and items for a box of this tier and type, on the context's floor. */
-export async function rollCell(cell: LootCell, key: string, tier: LootTier, type: LootType, context: LootContext, options: { ruleset?: Ruleset; custom?: CustomTables | null } = {}): Promise<RolledBox> {
-  const ruleset = options.ruleset ?? lootRuleset()
-  const custom = options.custom === undefined ? customTables() : options.custom
-  const allowed = goldAllowed(tier, context.floor, type)
-  const plan = planCell(cell, {
+/** How a cell is rolled in a system: its settings, gold rule and sub-table lookup. */
+function planOptions(system: LootSystem, cell: LootCell, key: string, tier: LootTier, type: LootType, floor: number) {
+  return {
     key,
-    goldAllowed: allowed,
-    tierGold: () => rollLootGold(tier, context.floor, type),
-    lookup: (target) => {
+    goldAllowed: goldAllowed(tier, floor, type),
+    tierGold: () => rollLootGold(tier, floor, type),
+    lookup: (target: string) => {
       const parsed = parseCellKey(target)
-      return parsed ? resolveCell(ruleset, custom, parsed.type, parsed.tier).cell : null
+      return parsed ? resolveCell(system, parsed.type, parsed.tier).cell : null
     },
+    settings: boxSettings(system, cell, tier),
     label: entryLabel,
-  })
+  }
+}
+
+/** A cell's contents, rolled: gold and items for a box of this tier and type, on the context's floor. */
+export async function rollCell(cell: LootCell, key: string, tier: LootTier, type: LootType, context: LootContext, system: LootSystem = activeSystem()): Promise<RolledBox> {
+  const options = planOptions(system, cell, key, tier, type, context.floor)
+  const plan = planCell(cell, options)
   const box: RolledBox = { gold: 0, items: [], notes: plan.notes }
   // Generated items keep an index per kind, as generateLoot gives them, so a reroll picks the same slot.
   const index: Record<string, number> = {}
@@ -134,9 +195,9 @@ export async function rollCell(cell: LootCell, key: string, tier: LootTier, type
           break
         }
         case 'reward': {
-          const siblings = (cell.entries.filter((other) => other.kind === 'reward').map((other) => other.row) as RewardRow[]) ?? []
+          const siblings = cell.entries.filter((other) => other.kind === 'reward').map((other) => other.row) as RewardRow[]
           const result = await rowItems(entry.row!, siblings, from.tier, from.type, context)
-          box.gold += allowed ? result.gold : 0
+          box.gold += options.goldAllowed && options.settings.gold ? Math.floor(result.gold * options.settings.generosity) : 0
           box.items.push(...result.items.map((item) => ({ item })))
           break
         }
@@ -152,30 +213,66 @@ export async function rollCell(cell: LootCell, key: string, tier: LootTier, type
   return box
 }
 
-/** A box's contents from the selected ruleset. */
+/** A box's contents from the active system. */
 export async function rollBox(tier: LootTier, type: LootType, context: LootContext): Promise<RolledBox & { isDefault: boolean }> {
-  const { cell, isDefault } = activeCell(type, tier)
-  return { ...(await rollCell(cell, `${type}|${tier}`, tier, type, context)), isDefault }
+  const system = activeSystem()
+  const { cell } = resolveCell(system, type, tier)
+  return { ...(await rollCell(cell, `${type}|${tier}`, tier, type, context, system)), isDefault: usesGenerator(type, tier, system) }
 }
+
+/** Many boxes of one kind and tier rolled without making anything (the Loot Simulator). */
+export function simulateBox(system: LootSystem, key: string, floor: number, count: number) {
+  const parsed = parseCellKey(key)!
+  const { cell } = resolveCell(system, parsed.type, parsed.tier)
+  return { cell, stats: simulate(cell, count, planOptions(system, cell, key, parsed.tier, parsed.type, floor)) }
+}
+
+/** Items and Roll Tables a system's changed boxes point at that can't be found. */
+export async function missingRefs(cells: Record<string, LootCell>) {
+  const missing: { key: string; name: string }[] = []
+  for (const [key, cell] of Object.entries(cells))
+    for (const entry of [...cell.fixed, ...cell.entries]) {
+      if (!entry.uuid) continue
+      const found = await fromUuid(entry.uuid).catch(() => null)
+      if (!found) missing.push({ key, name: entry.name || entry.uuid })
+    }
+  return missing
+}
+
+export const managerPrefs = (): { favorites: string[] } => {
+  const raw: any = game.settings.get('crawlspace', 'lootManagerPrefs') ?? {}
+  return { favorites: Array.isArray(raw.favorites) ? raw.favorites.map(String) : [] }
+}
+export const setManagerPrefs = (prefs: { favorites: string[] }) => game.settings.set('crawlspace', 'lootManagerPrefs', prefs)
 
 /** Settings. Called before the Homebrew extras are set up (loot/reward-tables.ts). */
 export function registerLootTableSettings(menu: any) {
   game.settings.register('crawlspace', 'lootRuleset', { scope: 'world', config: false, type: String, default: '' })
+  game.settings.register('crawlspace', 'lootSystems', { scope: 'world', config: false, type: Object, default: {} })
+  // The first version's single Custom table; read once into lootSystems.
   game.settings.register('crawlspace', 'lootCustomTables', { scope: 'world', config: false, type: Object, default: {} })
+  game.settings.register('crawlspace', 'lootManagerPrefs', { scope: 'client', config: false, type: Object, default: {} })
   game.settings.registerMenu('crawlspace', 'lootTableBuilder', {
     name: 'CRAWLSPACE.LootTables.MenuName',
     label: 'CRAWLSPACE.LootTables.MenuLabel',
     hint: 'CRAWLSPACE.LootTables.MenuHint',
-    icon: 'fa-solid fa-table-list',
+    icon: 'fa-solid fa-boxes-stacked',
     type: menu,
     restricted: true,
   })
-  // The old switch's value becomes the ruleset, once, by the first GM to load the world.
+  // Old settings move over once, by the first GM to load the world.
   Hooks.once('ready', async () => {
     if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) return
+    const saved = normalizeSystems(game.settings.get('crawlspace', 'lootSystems'))
+    const legacy = legacyCustom(game.settings.get('crawlspace', 'lootCustomTables'))
+    if (legacy && !saved.custom) {
+      await game.settings.set('crawlspace', 'lootSystems', { ...saved, custom: legacy })
+      await game.settings.set('crawlspace', 'lootCustomTables', {})
+      console.log('CrawlSpace | loot tables: the Custom table is now the Custom loot system "Custom"')
+    }
     if (game.settings.get('crawlspace', 'lootRuleset')) return
-    const ruleset = effectiveRuleset('', game.settings.get('crawlspace', 'rewardTables'))
+    const ruleset = activeSystemId('', game.settings.get('crawlspace', 'rewardTables'), {})
     await game.settings.set('crawlspace', 'lootRuleset', ruleset)
-    console.log(`CrawlSpace | loot tables: the old reward tables setting moved to the ${ruleset} ruleset`)
+    console.log(`CrawlSpace | loot tables: the old reward tables setting moved to the ${ruleset} loot system`)
   })
 }

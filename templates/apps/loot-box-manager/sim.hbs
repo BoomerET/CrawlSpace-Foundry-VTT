@@ -1,0 +1,70 @@
+<div class="lbm-scroll lbm-sim">
+  <fieldset class="ltb-section lbm-sim-setup">
+    <legend><i class="fa-solid fa-flask"></i> {{localize "CRAWLSPACE.LootTables.View.sim"}}</legend>
+    <div class="lbm-sim-row">
+      <label class="lbm-inline">{{localize "CRAWLSPACE.LootTables.System"}} <select name="sim-system">{{selectOptions simSystemChoices selected=simSystem valueAttr="value" labelAttr="label"}}</select></label>
+      <label class="lbm-inline">{{localize "CRAWLSPACE.LootTables.BoxKind"}} <select name="sim-type">{{selectOptions simTypes selected=simType valueAttr="value" labelAttr="label"}}</select></label>
+      <label class="lbm-inline">{{localize "CRAWLSPACE.LootTables.Tier"}} <select name="sim-tier">{{selectOptions simTiers selected=simTier valueAttr="value" labelAttr="label"}}</select></label>
+      <label class="lbm-inline">{{localize "CRAWLSPACE.LootTables.TestFloor"}} <input type="number" name="sim-floor" value="{{simFloor}}" min="1" max="18" step="1"></label>
+    </div>
+    <div class="lbm-sim-row">
+      <span>{{localize "CRAWLSPACE.LootTables.SimRun"}}</span>
+      {{#each simCounts}}<button type="button" data-action="simRun" data-count="{{count}}" {{disabled @root.busy}}><i class="fa-solid fa-dice"></i> {{label}}</button>{{/each}}
+      <span class="lbm-spacer"></span>
+      <button type="button" data-action="simEdit"><i class="fa-solid fa-pen"></i> {{localize "CRAWLSPACE.LootTables.SimEdit"}}</button>
+    </div>
+    <p class="hint">{{localize "CRAWLSPACE.LootTables.SimHint"}}</p>
+  </fieldset>
+  {{#if results}}
+  <h3>{{simTitle}}</h3>
+  {{#if results.issues.length}}<ul class="lbm-issues">{{#each results.issues}}<li><i class="fa-solid fa-triangle-exclamation"></i> {{this}}</li>{{/each}}</ul>{{/if}}
+  {{#unless results.single}}
+  <div class="lbm-stats">
+    <div><strong>{{results.boxes}}</strong><small>{{localize "CRAWLSPACE.LootTables.Stat.boxes"}}</small></div>
+    <div><strong>{{results.rewards}}</strong><small>{{localize "CRAWLSPACE.LootTables.Stat.rewards"}}</small></div>
+    <div><strong>{{results.avgRewards}}</strong><small>{{localize "CRAWLSPACE.LootTables.Stat.avgRewards"}}</small></div>
+    <div><strong>{{results.avgGold}}</strong><small>{{localize "CRAWLSPACE.LootTables.Stat.avgGold"}}</small></div>
+    <div><strong>{{results.guaranteed}} / {{results.random}}</strong><small>{{localize "CRAWLSPACE.LootTables.Stat.split"}}</small></div>
+    <div><strong>{{results.empty}}</strong><small>{{localize "CRAWLSPACE.LootTables.Stat.empty"}}</small></div>
+  </div>
+  {{/unless}}
+  {{#if results.sample}}
+  <fieldset class="ltb-section"><legend>{{localize "CRAWLSPACE.LootTables.SimSample"}}</legend>
+    <ul class="ltb-test-result">
+      {{#if results.sample.gold}}<li><i class="fa-solid fa-coins"></i> {{results.sample.gold}} {{localize "CRAWLSPACE.Crawler.Gold"}}</li>{{/if}}
+      {{#each results.sample.items}}<li><img src="{{img}}" alt=""> {{name}} <span class="ltb-qty">×{{quantity}}</span></li>{{/each}}
+      {{#unless results.sample.items.length}}{{#unless results.sample.gold}}<li class="hint">{{localize "CRAWLSPACE.Loot.Empty"}}</li>{{/unless}}{{/unless}}
+    </ul>
+    {{#if results.sample.notes.length}}<p class="hint">{{#each results.sample.notes}}{{this}}{{#unless @last}} · {{/unless}}{{/each}}</p>{{/if}}
+  </fieldset>
+  {{/if}}
+  {{#unless results.single}}
+  <div class="lbm-sim-tables">
+    <fieldset class="ltb-section"><legend>{{localize "CRAWLSPACE.LootTables.SimFrequency"}}</legend>
+      <table class="lbm-table">
+        <thead><tr><th>{{localize "CRAWLSPACE.LootTables.Reward"}}</th><th>{{localize "CRAWLSPACE.LootTables.SimInBoxes"}}</th><th>{{localize "CRAWLSPACE.LootTables.SimTotal"}}</th></tr></thead>
+        <tbody>{{#each results.items}}<tr><td>{{label}} {{#if random}}<small class="lbm-tag">{{localize "CRAWLSPACE.LootTables.RandomTag"}}</small>{{/if}}</td><td class="lbm-barcell"><span class="ltb-bar" style="width: {{bar}}%"></span><span>{{pct}}%</span></td><td>{{total}}</td></tr>{{/each}}</tbody>
+      </table>
+      {{#if results.more}}<p class="hint">{{localize "CRAWLSPACE.LootTables.SimMore" count=results.more}}</p>{{/if}}
+    </fieldset>
+    <div>
+      {{#if results.odds.length}}
+      <fieldset class="ltb-section"><legend>{{localize "CRAWLSPACE.LootTables.SimOdds"}}</legend>
+        <table class="lbm-table">
+          <thead><tr><th>{{localize "CRAWLSPACE.LootTables.Reward"}}</th><th>{{localize "CRAWLSPACE.LootTables.Expected"}}</th><th>{{localize "CRAWLSPACE.LootTables.Simulated"}}</th></tr></thead>
+          <tbody>{{#each results.odds}}<tr class="{{#if off}}off{{/if}}"><td>{{label}}</td><td>{{expected}}%</td><td>{{simulated}}%</td></tr>{{/each}}</tbody>
+        </table>
+      </fieldset>
+      {{/if}}
+      {{#if results.generated.length}}
+      <fieldset class="ltb-section"><legend>{{localize "CRAWLSPACE.LootTables.SimGenerated"}}</legend>
+        <table class="lbm-table"><tbody>{{#each results.generated}}<tr><td>{{label}}</td><td>{{count}}</td><td>{{localize "CRAWLSPACE.LootTables.PerBox" value=avg}}</td></tr>{{/each}}</tbody></table>
+      </fieldset>
+      {{/if}}
+    </div>
+  </div>
+  {{/unless}}
+  {{else}}
+  <p class="ltb-empty">{{localize "CRAWLSPACE.LootTables.SimEmpty"}}</p>
+  {{/if}}
+</div>

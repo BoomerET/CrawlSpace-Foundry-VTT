@@ -1,0 +1,38 @@
+<div class="lbm-scroll lbm-quick">
+  <h2>{{localize "CRAWLSPACE.LootTables.View.quick"}} <small>{{viewingName}}</small></h2>
+  <p class="hint">{{localize "CRAWLSPACE.LootTables.QuickHint"}}</p>
+  <fieldset class="ltb-section">
+    <legend><i class="fa-solid fa-hand-holding-dollar"></i> {{localize "CRAWLSPACE.LootTables.Generosity"}}</legend>
+    <div class="lbm-quick-row">
+      <input type="range" name="quick-generosity-range" min="0" max="3" step="0.25" value="{{generosity}}">
+      <strong class="lbm-generosity" data-generosity-label>{{generosityPct}}%</strong>
+      <input type="number" name="quick-generosity" value="{{generosity}}" min="0" max="10" step="0.05" aria-label="{{localize 'CRAWLSPACE.LootTables.Generosity'}}">
+      {{#if generositySet}}<button type="button" class="icon" data-action="quickReset" data-field="generosity" data-tooltip="{{localize 'CRAWLSPACE.LootTables.ResetTo' value='100%'}}"><i class="fa-solid fa-rotate-left"></i></button>{{/if}}
+    </div>
+    <p class="hint">{{localize "CRAWLSPACE.LootTables.GenerosityHint"}}</p>
+  </fieldset>
+  <fieldset class="ltb-section">
+    <legend><i class="fa-solid fa-plus-minus"></i> {{localize "CRAWLSPACE.LootTables.Bonus"}}</legend>
+    <div class="lbm-bonus-grid">
+      {{#each bonuses}}
+      <label class="lbm-bonus tier-{{tierClass}} {{#if set}}set{{/if}}"><span>{{tier}}</span>
+        <input type="number" name="quick-bonus-{{tier}}" value="{{value}}" min="-20" max="20" step="1">
+        {{#if set}}<button type="button" class="icon" data-action="quickReset" data-field="bonus.{{tier}}" data-tooltip="{{localize 'CRAWLSPACE.LootTables.ResetTo' value='0'}}"><i class="fa-solid fa-rotate-left"></i></button>{{/if}}
+      </label>
+      {{/each}}
+    </div>
+    <p class="hint">{{localize "CRAWLSPACE.LootTables.BonusHint"}}</p>
+  </fieldset>
+  <fieldset class="ltb-section">
+    <legend><i class="fa-solid fa-coins"></i> {{localize "CRAWLSPACE.Crawler.Gold"}}</legend>
+    <div class="lbm-quick-row">
+      <label class="lbm-check"><input type="checkbox" name="quick-gold" {{checked gold}}> {{localize "CRAWLSPACE.LootTables.GoldOn"}}</label>
+      {{#if goldSet}}<button type="button" class="icon" data-action="quickReset" data-field="gold" data-tooltip="{{localize 'CRAWLSPACE.LootTables.ResetTo' value=onLabel}}"><i class="fa-solid fa-rotate-left"></i></button>{{/if}}
+    </div>
+    <p class="hint">{{localize "CRAWLSPACE.LootTables.GoldHint"}}</p>
+  </fieldset>
+  <footer class="lbm-footer">
+    <button type="button" data-action="quickResetAll" {{disabled (not anySet)}}><i class="fa-solid fa-rotate-left"></i> {{localize "CRAWLSPACE.LootTables.QuickResetAll"}}</button>
+    <span class="hint">{{localize "CRAWLSPACE.LootTables.QuickSaved"}}</span>
+  </footer>
+</div>

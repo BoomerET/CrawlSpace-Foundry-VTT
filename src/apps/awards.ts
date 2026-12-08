@@ -6,8 +6,8 @@
  * Prepare mode fills a loot box item's contents ahead of time; awarding it later hands out exactly those.
  * Compendium "database picker" choices are drag and drop here: items onto the preview, achievements onto theirs.
  */
-import { activeCell, lootRuleset, rollBox } from '../loot/loot-tables'
-import { openLootTableBuilder } from './loot-table-builder'
+import { lootRuleset, rollBox, systemName, usesGenerator } from '../loot/loot-tables'
+import { openLootBoxManager } from './loot-box-manager'
 import { lootTiers, lootTypes, tierRules, type LootTier, type LootType } from '../crawlspace-shared/shared/lootData'
 import { generateLoot, generateLootEntry, goldAllowed, rollLootGold, xValueLabel, type LootEntry, type LootSettings } from '../crawlspace-shared/shared/lootGenerator'
 import { describeInventoryItem, finalizeLootItem } from '../crawlspace-shared/shared/inventoryItems'
@@ -45,7 +45,7 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       clearPremade: CrawlerAwards.#onClearPremade,
       award: CrawlerAwards.#onAward,
       saveBox: CrawlerAwards.#onSaveBox,
-      lootTables: () => openLootTableBuilder(),
+      lootTables: () => openLootBoxManager(),
     },
   }
 
@@ -139,8 +139,8 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       settings: this.settings,
       earth: type === 'Earth',
       // A box whose loot table cell isn't the built-in generator's rolls on that table, so the counts don't apply.
-      fromTable: !activeCell(type, tier).isDefault,
-      ruleset: game.i18n.localize(`CRAWLSPACE.LootTables.Ruleset.${lootRuleset()}`),
+      fromTable: !usesGenerator(type, tier),
+      ruleset: systemName(lootRuleset()),
       gold: goldAllowed(tier, floor, type) ? tierRules[tier].gold : tier === 'Celestial' ? t('NoGold') : t('NoGoldFloor'),
       propertyRolls: tierRules[tier].rolls || t('Mundane'),
       xValues: tier === 'Bronze' ? '—' : t('XValues', { stat: xValueLabel(tier, false, floor), skill: xValueLabel(tier, true, floor), passive: Math.min(15, floor) }),
@@ -279,7 +279,7 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!this.context) throw new Error('CRAWLSPACE.Awards.Loading')
     const settings: LootSettings = { ...this.settings, mode: 'Random', choices: [] }
     // The built-in generator's cell keeps the adjustable counts; any other cell rolls on its loot table.
-    if (activeCell(settings.type, settings.tier).isDefault) {
+    if (usesGenerator(settings.type, settings.tier)) {
       const entries = generateLoot(settings, this.context)
       return { settings: { ...this.settings }, entries, gold: rollLootGold(settings.tier, this.context.floor, settings.type), confirmGold: true, manual: false, table: false }
     }

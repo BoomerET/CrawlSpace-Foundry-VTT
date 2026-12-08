@@ -22,7 +22,7 @@ import { CompendiumBrowser, registerCompendiumBrowser } from './apps/compendium-
 import { leaderboardApi, registerLeaderboard } from './apps/leaderboard'
 import { registerRewardTables } from './loot/reward-tables'
 import { registerLootTableSettings } from './loot/loot-tables'
-import { LootTableBuilder, openLootTableBuilder, registerLootTableBuilder } from './apps/loot-table-builder'
+import { LootBoxManager, openLootBoxManager, registerLootBoxManager } from './apps/loot-box-manager'
 import { registerBossBar } from './apps/boss-bar'
 import { markPartyInDirectory, openParties, registerParty } from './actors/party'
 import { calibrateGrid, registerGridCalibration } from './apps/grid-calibration'
@@ -105,6 +105,12 @@ import { bestiaryApi, registerBestiary } from './apps/bestiary'
 const TEMPLATES = [
   'chat/card-footer',
   'dialogs/time',
+  'apps/loot-box-manager/home',
+  'apps/loot-box-manager/quick',
+  'apps/loot-box-manager/boxes',
+  'apps/loot-box-manager/bulk',
+  'apps/loot-box-manager/sim',
+  'apps/loot-box-manager/matrix',
   'dialogs/time-fields',
   'actor/crawler-sidebar',
   'actor/crawler-header',
@@ -322,8 +328,8 @@ Hooks.once('init', () => {
   registerUpkeep()
   registerCarlControls()
   registerLootTools()
-  registerLootTableSettings(LootTableBuilder)
-  registerLootTableBuilder()
+  registerLootTableSettings(LootBoxManager)
+  registerLootBoxManager()
   registerRewardTables()
   registerHotlistUpkeep()
   registerHandRules()
@@ -344,7 +350,7 @@ Hooks.once('init', () => {
   registerShop()
   registerGearSets()
 
-  game.crawlspace = { config, startBossBattle, openParties, openHeadshotMaker: (actor: any) => HeadshotMakerApp.open(actor), openGrinding, openAwards, openBuilder, performUpkeep, openTime, advanceTime, settleTime, rest, importCharacter, importFile, openUpkeep, fillActorDamage, calibrateGrid, useAttack: useAttackRow, useAction: useActionRow, declareAttack: () => game.combat && promptDeclaration(game.combat), openTokenMaker: (actor: any, options?: { source?: string; foreground?: string; pixelArt?: boolean }) => TokenMakerApp.open(actor, options), openNeighborhoodBuilder: () => new NeighborhoodBuilder().render({ force: true }), createBlankJournal: createBlank, compileFieldGuide, bestiary: bestiaryApi, openBestiary: bestiaryApi.open, openCrafting: (actor?: any) => openCraftingFor(actor), encounter: encounterApi, skillCreator: skillCreatorApi, importHomebrew, leaderboard: leaderboardApi, minimapMarker: minimapMarkerApi, priceItems: itemEconomyApi.priceItems, economy: itemEconomyApi, shop: shopApi, openCompendiumBrowser: (tab?: string, filter?: string) => CompendiumBrowser.open(tab, { filter }), openLootTables: openLootTableBuilder }
+  game.crawlspace = { config, startBossBattle, openParties, openHeadshotMaker: (actor: any) => HeadshotMakerApp.open(actor), openGrinding, openAwards, openBuilder, performUpkeep, openTime, advanceTime, settleTime, rest, importCharacter, importFile, openUpkeep, fillActorDamage, calibrateGrid, useAttack: useAttackRow, useAction: useActionRow, declareAttack: () => game.combat && promptDeclaration(game.combat), openTokenMaker: (actor: any, options?: { source?: string; foreground?: string; pixelArt?: boolean }) => TokenMakerApp.open(actor, options), openNeighborhoodBuilder: () => new NeighborhoodBuilder().render({ force: true }), createBlankJournal: createBlank, compileFieldGuide, bestiary: bestiaryApi, openBestiary: bestiaryApi.open, openCrafting: (actor?: any) => openCraftingFor(actor), encounter: encounterApi, skillCreator: skillCreatorApi, importHomebrew, leaderboard: leaderboardApi, minimapMarker: minimapMarkerApi, priceItems: itemEconomyApi.priceItems, economy: itemEconomyApi, shop: shopApi, openCompendiumBrowser: (tab?: string, filter?: string) => CompendiumBrowser.open(tab, { filter }), openLootTables: openLootBoxManager }
 })
 
 /** A new crawler's tokens are linked to it unless the creator said otherwise. */

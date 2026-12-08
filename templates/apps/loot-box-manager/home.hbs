@@ -1,0 +1,57 @@
+<div class="lbm-scroll lbm-home">
+  <section class="lbm-systems">
+    <h2>{{localize "CRAWLSPACE.LootTables.SystemsTitle"}}</h2>
+    <p class="hint">{{localize "CRAWLSPACE.LootTables.SystemsHint" name=activeName}}</p>
+    <div class="lbm-system-cards">
+      {{#each builtins}}
+      <article class="lbm-card {{#if active}}active{{/if}} {{#if viewing}}viewing{{/if}}">
+        <header><h3><i class="fa-solid {{icon}}"></i> {{label}}</h3>{{#if active}}<span class="lbm-badge active"><i class="fa-solid fa-circle-check"></i> {{localize "CRAWLSPACE.LootTables.Active"}}</span>{{/if}}</header>
+        <p>{{hint}}</p>
+        <p class="hint"><i class="fa-solid fa-lock"></i> {{localize "CRAWLSPACE.LootTables.BuiltInHint"}}</p>
+        <footer>
+          <button type="button" data-action="viewSystem" data-id="{{id}}" data-view="boxes"><i class="fa-solid fa-eye"></i> {{localize "CRAWLSPACE.LootTables.Browse"}}</button>
+          {{#unless active}}<button type="button" data-action="activate" data-id="{{id}}"><i class="fa-solid fa-power-off"></i> {{localize "CRAWLSPACE.LootTables.MakeActive"}}</button>{{/unless}}
+        </footer>
+      </article>
+      {{/each}}
+      <article class="lbm-card custom {{#if customActive}}active{{/if}}">
+        <header><h3><i class="fa-solid fa-pen-ruler"></i> {{localize "CRAWLSPACE.LootTables.Ruleset.custom"}}</h3>{{#if customActive}}<span class="lbm-badge active"><i class="fa-solid fa-circle-check"></i> {{localize "CRAWLSPACE.LootTables.Active"}}</span>{{/if}}</header>
+        <p>{{localize "CRAWLSPACE.LootTables.RulesetHint.custom"}}</p>
+        {{#if custom.length}}
+        <ul class="lbm-custom-list">
+          {{#each custom}}
+          <li class="{{#if active}}active{{/if}} {{#if viewing}}viewing{{/if}}">
+            <div class="lbm-custom-main">
+              <a class="lbm-custom-name" data-action="viewSystem" data-id="{{id}}" data-view="boxes">{{name}}</a>
+              {{#if active}}<span class="lbm-badge active"><i class="fa-solid fa-circle-check"></i> {{localize "CRAWLSPACE.LootTables.Active"}}</span>{{/if}}
+              <small>{{localize "CRAWLSPACE.LootTables.CustomLine" base=base count=changed}}{{#if quick}} · {{localize "CRAWLSPACE.LootTables.QuickChanged"}}{{/if}}</small>
+            </div>
+            <span class="lbm-custom-tools">
+              {{#unless active}}<button type="button" class="icon" data-action="activate" data-id="{{id}}" data-tooltip="{{localize 'CRAWLSPACE.LootTables.MakeActive'}}"><i class="fa-solid fa-power-off"></i></button>{{/unless}}
+              <button type="button" class="icon" data-action="renameSystem" data-id="{{id}}" data-tooltip="{{localize 'CRAWLSPACE.LootTables.Rename'}}"><i class="fa-solid fa-i-cursor"></i></button>
+              <button type="button" class="icon" data-action="duplicateSystem" data-id="{{id}}" data-tooltip="{{localize 'CRAWLSPACE.LootTables.Duplicate'}}"><i class="fa-solid fa-copy"></i></button>
+              <button type="button" class="icon" data-action="deleteSystem" data-id="{{id}}" data-tooltip="{{localize 'CRAWLSPACE.LootTables.Delete'}}"><i class="fa-solid fa-trash"></i></button>
+            </span>
+          </li>
+          {{/each}}
+        </ul>
+        {{else}}
+        <p class="hint">{{localize "CRAWLSPACE.LootTables.NoCustom"}}</p>
+        {{/if}}
+        <footer><button type="button" data-action="newSystem"><i class="fa-solid fa-file-circle-plus"></i> {{localize "CRAWLSPACE.LootTables.NewSystem"}}</button></footer>
+      </article>
+    </div>
+  </section>
+  <section class="lbm-tools">
+    <h2>{{localize "CRAWLSPACE.LootTables.ToolsTitle" name=viewingName}}</h2>
+    <div class="lbm-tool-grid">
+      {{#each tools}}
+      <button type="button" class="lbm-tool" data-action="view" data-view="{{id}}"><i class="{{icon}}"></i><strong>{{label}}</strong><small>{{hint}}</small></button>
+      {{/each}}
+    </div>
+    <p class="hint lbm-io"><i class="fa-solid fa-share-nodes"></i> {{localize "CRAWLSPACE.LootTables.ShareHint"}}
+      <button type="button" data-action="importTables"><i class="fa-solid fa-file-import"></i> {{localize "CRAWLSPACE.LootTables.Import"}}</button>
+      <button type="button" data-action="exportTables"><i class="fa-solid fa-file-export"></i> {{localize "CRAWLSPACE.LootTables.Export"}}</button>
+    </p>
+  </section>
+</div>

@@ -1,0 +1,36 @@
+<div class="lbm-matrix">
+  <div class="lbm-matrix-bar">
+    <label class="lbm-inline">{{localize "CRAWLSPACE.LootTables.Highlight"}} <select name="matrix-filter">{{selectOptions matrixFilters selected=matrixFilter valueAttr="value" labelAttr="label"}}</select></label>
+    <button type="button" class="{{#if selectMode}}active{{/if}}" data-action="matrixSelectMode" aria-pressed="{{selectMode}}" data-tooltip="{{localize 'CRAWLSPACE.LootTables.SelectModeHint'}}"><i class="fa-solid fa-object-group"></i> {{localize "CRAWLSPACE.LootTables.SelectMode"}}</button>
+    <span class="lbm-marked">{{localize "CRAWLSPACE.LootTables.Marked" count=markedCount}}</span>
+    <button type="button" data-action="matrixClear" {{disabled (not markedCount)}}>{{localize "CRAWLSPACE.LootTables.ClearMarks"}}</button>
+    <span class="lbm-spacer"></span>
+    <button type="button" data-action="matrixCopy" data-tooltip="{{localize 'CRAWLSPACE.LootTables.CopyCellHint' box=selectedTitle}}"><i class="fa-solid fa-copy"></i> {{localize "CRAWLSPACE.LootTables.CopyCell"}}</button>
+    <button type="button" data-action="matrixPaste" {{disabled (not pasteReady)}} data-tooltip="{{pasteHint}}"><i class="fa-solid fa-paste"></i> {{localize "CRAWLSPACE.LootTables.Paste"}}</button>
+    <button type="button" data-action="matrixReset" {{disabled (not markedCount)}}><i class="fa-solid fa-rotate-left"></i> {{localize "CRAWLSPACE.LootTables.Reset"}}</button>
+    <button type="button" data-action="matrixBulk" {{disabled (not markedCount)}}><i class="fa-solid fa-layer-group"></i> {{localize "CRAWLSPACE.LootTables.View.bulk"}}</button>
+  </div>
+  <div class="lbm-scroll lbm-grid-wrap">
+    <table class="ltb-grid">
+      <thead><tr><th>{{localize "CRAWLSPACE.LootTables.BoxKind"}}</th>{{#each tiers}}<th class="tier-{{tierClass}}"><a data-action="matrixCol" data-tier="{{tier}}" data-tooltip="{{@root.markColumn}}">{{tier}}</a></th>{{/each}}</tr></thead>
+      <tbody>
+        {{#each grid}}
+        <tr>
+          <th scope="row"><a data-action="matrixRow" data-type="{{type}}" data-tooltip="{{@root.markRow}}">{{type}}</a></th>
+          {{#each cells}}
+          <td><button type="button" class="ltb-cell tier-{{tierClass}} {{#if selected}}selected{{/if}} {{#if marked}}marked{{/if}} {{#if edited}}edited{{/if}} {{#if inherited}}inherited{{/if}} {{#if empty}}empty{{/if}} {{#if dim}}dim{{/if}}" data-action="matrixCell" data-key="{{key}}" data-tooltip="{{../type}} · {{tier}}">{{#if generated}}<i class="fa-solid fa-wand-magic-sparkles"></i>{{/if}}{{#if curated}}<i class="fa-solid fa-hand-pointer"></i>{{/if}}{{#if rows}}<span class="lbm-rows">{{rows}}</span>{{/if}}</button></td>
+          {{/each}}
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    <p class="hint ltb-legend">
+      <i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "CRAWLSPACE.LootTables.Generator"}}
+      <i class="fa-solid fa-hand-pointer"></i> {{localize "CRAWLSPACE.LootTables.Curated"}}
+      <span class="lbm-rows">3</span> {{localize "CRAWLSPACE.LootTables.LegendRows"}}
+      <span class="ltb-swatch edited"></span> {{localize "CRAWLSPACE.LootTables.LegendEdited"}}
+      <span class="ltb-swatch inherited"></span> {{localize "CRAWLSPACE.LootTables.Inherited"}}
+    </p>
+    <p class="hint">{{localize "CRAWLSPACE.LootTables.MatrixHint"}}</p>
+  </div>
+</div>

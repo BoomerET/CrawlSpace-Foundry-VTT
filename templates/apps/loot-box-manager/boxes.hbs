@@ -1,0 +1,121 @@
+<div class="lbm-boxes">
+  <aside class="lbm-browser">
+    <input type="search" name="search" value="{{search}}" placeholder="{{localize 'CRAWLSPACE.LootTables.Search'}}" aria-label="{{localize 'CRAWLSPACE.LootTables.Search'}}">
+    <div class="lbm-chips">
+      {{#each browserFilters}}<button type="button" class="lbm-chip {{#if active}}active{{/if}}" data-action="browserFilter" data-filter="{{id}}" aria-pressed="{{active}}">{{label}}</button>{{/each}}
+    </div>
+    {{#if recent.length}}
+    <div class="lbm-recent"><small>{{localize "CRAWLSPACE.LootTables.Recent"}}</small>
+      {{#each recent}}<button type="button" class="lbm-chip tier-{{tierClass}}" data-action="pickBox" data-key="{{key}}">{{label}}</button>{{/each}}
+    </div>
+    {{/if}}
+    <ol class="lbm-browser-list">
+      {{#each types}}
+      <li class="lbm-type {{#if selected}}selected{{/if}}" data-type="{{type}}">
+        <button type="button" class="lbm-type-name" data-action="pickType" data-type="{{type}}">{{type}}</button>
+        <span class="lbm-dots">{{#each tiers}}<span class="lbm-dot tier-{{tierClass}} {{#if edited}}edited{{/if}}" data-tooltip="{{tier}}{{#if edited}} · {{localize 'CRAWLSPACE.LootTables.Edited'}}{{/if}}"></span>{{/each}}</span>
+        <button type="button" class="icon lbm-star {{#if favorite}}on{{/if}}" data-action="favorite" data-type="{{type}}" data-tooltip="{{localize 'CRAWLSPACE.LootTables.Favorite'}}"><i class="fa-{{#if favorite}}solid{{else}}regular{{/if}} fa-star"></i></button>
+      </li>
+      {{else}}
+      <li class="hint">{{localize "CRAWLSPACE.LootTables.NoMatch"}}</li>
+      {{/each}}
+    </ol>
+    <p class="hint lbm-legend"><span class="lbm-dot edited"></span> {{localize "CRAWLSPACE.LootTables.LegendEdited"}}</p>
+  </aside>
+
+  <section class="lbm-editor">
+    <header class="ltb-cell-head tier-{{box.tierClass}}">
+      <h2>{{box.title}}</h2>
+      {{#if box.edited}}<span class="ltb-badge edited">{{localize "CRAWLSPACE.LootTables.Edited"}}</span>{{else if box.inherited}}<span class="ltb-badge">{{localize "CRAWLSPACE.LootTables.Inherited"}}</span>{{/if}}
+      {{#if box.generated}}<span class="ltb-badge">{{localize "CRAWLSPACE.LootTables.Generator"}}</span>{{/if}}
+      {{#if box.curated}}<span class="ltb-badge">{{localize "CRAWLSPACE.LootTables.Curated"}}</span>{{/if}}
+      {{#if box.fallback}}<span class="ltb-badge" data-tooltip="{{localize 'CRAWLSPACE.LootTables.LegendFallback'}}">{{localize "CRAWLSPACE.LootTables.Fallback"}}</span>{{/if}}
+    </header>
+    <nav class="lbm-tiers">
+      {{#each box.tiers}}<button type="button" class="lbm-tier tier-{{tierClass}} {{#if selected}}selected{{/if}} {{#if edited}}edited{{/if}}" data-action="pickTier" data-tier="{{tier}}" aria-pressed="{{selected}}">{{tier}}</button>{{/each}}
+    </nav>
+    <div class="lbm-box-tools">
+      <select name="template" data-tooltip="{{localize 'CRAWLSPACE.LootTables.TemplateHint'}}">
+        <option value="">{{localize "CRAWLSPACE.LootTables.TemplatePick"}}</option>
+        {{selectOptions templates valueAttr="value" labelAttr="label"}}
+      </select>
+      <select name="copyFrom" data-tooltip="{{localize 'CRAWLSPACE.LootTables.CopyFromHint'}}">
+        <option value="">{{localize "CRAWLSPACE.LootTables.CopyFrom"}}</option>
+        {{selectOptions copyChoices valueAttr="value" labelAttr="label"}}
+      </select>
+      <button type="button" data-action="copyTo" data-tooltip="{{localize 'CRAWLSPACE.LootTables.CopyToTip'}}"><i class="fa-solid fa-clone"></i> {{localize "CRAWLSPACE.LootTables.CopyTo"}}</button>
+      {{#if box.canReset}}<button type="button" data-action="resetCell" data-tooltip="{{localize 'CRAWLSPACE.LootTables.ResetHint'}}"><i class="fa-solid fa-rotate-left"></i> {{localize "CRAWLSPACE.LootTables.Reset"}}</button>{{/if}}
+    </div>
+    {{#if box.issues.length}}<ul class="lbm-issues">{{#each box.issues}}<li><i class="fa-solid fa-triangle-exclamation"></i> {{this}}</li>{{/each}}</ul>{{/if}}
+
+    <fieldset class="ltb-section" data-drop="fixed">
+      <legend><i class="fa-solid fa-box"></i> {{localize "CRAWLSPACE.LootTables.FixedTitle"}}</legend>
+      <p class="hint">{{localize "CRAWLSPACE.LootTables.FixedHint"}}</p>
+      {{#if box.fixed.length}}<ol class="ltb-entries">{{#each box.fixed}}{{> ltbEntry}}{{/each}}</ol>{{/if}}
+      <div class="ltb-add">
+        <span class="ltb-drop"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.LootTables.Drop"}} {{crawlBrowse tab="items" zone="fixed"}}</span>
+        <button type="button" data-action="addEntry" data-list="fixed" data-kind="generated"><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "CRAWLSPACE.LootTables.Kind.generated"}}</button>
+        <button type="button" data-action="addEntry" data-list="fixed" data-kind="gold"><i class="fa-solid fa-coins"></i> {{localize "CRAWLSPACE.LootTables.Kind.gold"}}</button>
+        <button type="button" data-action="addEntry" data-list="fixed" data-kind="table"><i class="fa-solid fa-table-list"></i> {{localize "CRAWLSPACE.LootTables.Kind.table"}}</button>
+      </div>
+    </fieldset>
+
+    <fieldset class="ltb-section" data-drop="entries">
+      <legend><i class="fa-solid fa-dice"></i> {{localize "CRAWLSPACE.LootTables.TableTitle"}}</legend>
+      <div class="ltb-rolls">
+        <label>{{localize "CRAWLSPACE.LootTables.Rolls"}} <input type="text" name="rolls" value="{{box.rolls}}" class="{{#unless box.rollsValid}}invalid{{/unless}}" data-tooltip="{{localize 'CRAWLSPACE.LootTables.RollsHint'}}"></label>
+        <span class="hint">{{localize "CRAWLSPACE.LootTables.TableHint"}}</span>
+        <span class="lbm-spacer"></span>
+        {{#if box.entries.length}}<button type="button" data-action="equalize" data-tooltip="{{localize 'CRAWLSPACE.LootTables.EqualizeHint'}}"><i class="fa-solid fa-equals"></i> {{localize "CRAWLSPACE.LootTables.Equalize"}}</button>{{/if}}
+        <button type="button" class="{{#if advanced}}active{{/if}}" data-action="toggleAdvanced" aria-pressed="{{advanced}}" data-tooltip="{{localize 'CRAWLSPACE.LootTables.AdvancedHint'}}"><i class="fa-solid fa-scale-unbalanced"></i> {{localize "CRAWLSPACE.LootTables.Advanced"}}</button>
+      </div>
+      {{#if box.entries.length}}
+      <ol class="ltb-entries weighted">{{#each box.entries}}{{> ltbEntry weighted=true}}{{/each}}</ol>
+      {{else}}
+      <p class="ltb-empty">{{localize "CRAWLSPACE.LootTables.NoRows"}}</p>
+      {{/if}}
+      <div class="ltb-add">
+        <span class="ltb-drop"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.LootTables.DropTable"}} {{crawlBrowse tab="items" zone="entries"}}</span>
+        <button type="button" data-action="addEntry" data-list="entries" data-kind="generated"><i class="fa-solid fa-wand-magic-sparkles"></i> {{localize "CRAWLSPACE.LootTables.Kind.generated"}}</button>
+        <button type="button" data-action="addEntry" data-list="entries" data-kind="gold"><i class="fa-solid fa-coins"></i> {{localize "CRAWLSPACE.LootTables.Kind.gold"}}</button>
+        <button type="button" data-action="addEntry" data-list="entries" data-kind="table"><i class="fa-solid fa-table-list"></i> {{localize "CRAWLSPACE.LootTables.Kind.table"}}</button>
+        <button type="button" data-action="addEntry" data-list="entries" data-kind="nothing"><i class="fa-solid fa-ban"></i> {{localize "CRAWLSPACE.LootTables.Kind.nothing"}}</button>
+      </div>
+    </fieldset>
+
+    <fieldset class="ltb-section lbm-settings">
+      <legend><i class="fa-solid fa-sliders"></i> {{localize "CRAWLSPACE.LootTables.SettingsTitle"}}</legend>
+      <p class="hint">{{localize "CRAWLSPACE.LootTables.SettingsHint"}}</p>
+      <div class="lbm-settings-grid">
+        <label>{{localize "CRAWLSPACE.LootTables.Generosity"}} <input type="number" data-setting="generosity" value="{{box.settings.generosity}}" min="0" max="10" step="0.05" placeholder="{{box.settings.generosityInherit}}"></label>
+        <label>{{localize "CRAWLSPACE.LootTables.BonusOne"}} <input type="number" data-setting="bonus" value="{{box.settings.bonus}}" min="-20" max="20" step="1" placeholder="{{box.settings.bonusInherit}}"></label>
+        <label>{{localize "CRAWLSPACE.Crawler.Gold"}}
+          <select data-setting="gold">
+            <option value="">{{box.settings.goldInheritLabel}}</option>
+            <option value="on" {{#if (eq box.settings.gold "on")}}selected{{/if}}>{{localize "CRAWLSPACE.LootTables.On"}}</option>
+            <option value="off" {{#if (eq box.settings.gold "off")}}selected{{/if}}>{{localize "CRAWLSPACE.LootTables.Off"}}</option>
+          </select>
+        </label>
+        <label class="lbm-check"><input type="checkbox" data-setting="unique" {{checked box.settings.unique}}> {{localize "CRAWLSPACE.LootTables.Unique"}}</label>
+        {{#if box.settings.any}}<button type="button" data-action="resetSettings"><i class="fa-solid fa-rotate-left"></i> {{localize "CRAWLSPACE.LootTables.ResetSettings"}}</button>{{/if}}
+      </div>
+    </fieldset>
+
+    <fieldset class="ltb-section ltb-test">
+      <legend><i class="fa-solid fa-flask"></i> {{localize "CRAWLSPACE.LootTables.TestTitle"}}</legend>
+      <div class="ltb-test-bar">
+        <label>{{localize "CRAWLSPACE.LootTables.TestFloor"}} <input type="number" name="floor" value="{{floor}}" min="1" max="18" step="1"></label>
+        <button type="button" data-action="rollTest" {{disabled busy}}><i class="fa-solid fa-dice"></i> {{localize "CRAWLSPACE.LootTables.RollTest"}}</button>
+        <span class="hint">{{localize "CRAWLSPACE.LootTables.TestHint"}}</span>
+      </div>
+      {{#if test}}
+      <ul class="ltb-test-result">
+        {{#if test.gold}}<li><i class="fa-solid fa-coins"></i> {{test.gold}} {{localize "CRAWLSPACE.Crawler.Gold"}}</li>{{/if}}
+        {{#each test.items}}<li><img src="{{img}}" alt=""> {{name}} <span class="ltb-qty">×{{quantity}}</span></li>{{/each}}
+        {{#unless test.items.length}}{{#unless test.gold}}<li class="hint">{{localize "CRAWLSPACE.Loot.Empty"}}</li>{{/unless}}{{/unless}}
+      </ul>
+      {{#if test.notes.length}}<p class="hint">{{#each test.notes}}{{this}}{{#unless @last}} · {{/unless}}{{/each}}</p>{{/if}}
+      {{/if}}
+    </fieldset>
+  </section>
+</div>

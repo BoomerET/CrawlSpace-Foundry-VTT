@@ -11,28 +11,7 @@ import { rewardTable } from '../src/rules/reward-tables.ts'
 const dir = mkdtempSync(join(tmpdir(), 'crawl-loot-tables-'))
 const outfile = join(dir, 'loot-tables.mjs')
 buildSync({ entryPoints: ['src/rules/loot-tables.ts'], bundle: true, format: 'esm', platform: 'node', outfile, logLevel: 'silent' })
-const {
-  baseCell,
-  cellKey,
-  defaultCell,
-  editCell,
-  editWouldReplace,
-  effectiveRuleset,
-  exportCustom,
-  homebrewCell,
-  homebrewExtras,
-  importCustom,
-  newCustom,
-  normalizeCustom,
-  parseCellKey,
-  percentages,
-  pickEntry,
-  planCell,
-  resetCell,
-  resolveCell,
-  rollDice,
-  validFormula,
-} = await import(pathToFileURL(outfile).href)
+const L = await import(pathToFileURL(outfile).href)
 rmSync(dir, { recursive: true, force: true })
 
 /** A fixed sequence of rng() values. */
@@ -40,198 +19,245 @@ const seq = (...values) => {
   let at = 0
   return () => values[at++ % values.length]
 }
-const plan = (cell, extra = {}) => planCell(cell, { key: 'Adventurer|Gold', goldAllowed: true, tierGold: () => 1000, lookup: () => null, rng: seq(0), ...extra })
+const plan = (cell, extra = {}) => L.planCell(cell, { key: 'Adventurer|Bronze', goldAllowed: true, tierGold: () => 100, lookup: () => null, ...extra })
+const item = (id, weight = 1, quantity = '1') => ({ id, kind: 'item', uuid: `Item.${id}`, name: id, weight, quantity })
+const custom = (base = 'default', id = 'c1') => L.newSystem('Mine', base, 1, id)
 
-test('cell keys round-trip and reject unknown kinds and tiers', () => {
-  assert.deepEqual(parseCellKey(cellKey('Weapon', 'Gold')), { type: 'Weapon', tier: 'Gold' })
-  assert.equal(parseCellKey('Nope|Gold'), null)
-  assert.equal(parseCellKey('Weapon|Mythic'), null)
+test('cell keys', () => {
+  assert.equal(L.cellKey('Adventurer', 'Gold'), 'Adventurer|Gold')
+  assert.deepEqual(L.parseCellKey('Adventurer|Gold'), { type: 'Adventurer', tier: 'Gold' })
+  assert.equal(L.parseCellKey('Nope|Gold'), null)
+  assert.equal(L.ALL_KEYS.length, 120)
 })
 
-test("Default cells are the generator's counts and the tier's gold; Earth is one Earth item", () => {
-  const gold = defaultCell('Adventurer', 'Legendary')
-  assert.equal(gold.rolls, '0')
-  assert.deepEqual(
-    gold.fixed.map((entry) => [entry.kind, entry.gen ?? entry.quantity, entry.quantity]),
-    [
-      ['generated', 'item', '2'],
-      ['generated', 'consumable', '2'],
-      ['generated', 'potion', '1'],
-      ['gold', 'tier', 'tier'],
-    ],
-  )
-  assert.deepEqual(defaultCell('Earth', 'Silver').fixed.map((entry) => entry.gen), ['earth'])
-  // Bronze has no potions, so no potion entry.
-  assert.ok(!defaultCell('Weapon', 'Bronze').fixed.some((entry) => entry.gen === 'potion'))
+test('Default and Homebrew cells', () => {
+  const cell = L.defaultCell('Adventurer', 'Gold')
+  assert.equal(cell.rolls, '0')
+  assert.ok(cell.fixed.some((entry) => entry.kind === 'gold' && entry.quantity === 'tier'))
+  assert.deepEqual(L.defaultCell('Earth', 'Bronze').fixed.map((entry) => entry.gen), ['earth'])
+  const rows = rewardTable('Adventurer', 'Bronze')
+  const homebrew = L.homebrewCell('Adventurer', 'Bronze')
+  assert.equal(homebrew.entries.length, rows.length)
+  assert.equal(homebrew.entries.reduce((sum, entry) => sum + entry.weight, 0), 100)
+  // Not on the sheet: Default's cell.
+  assert.deepEqual(L.homebrewCell('Adventurer', 'Celestial'), L.defaultCell('Adventurer', 'Celestial'))
 })
 
-test("Homebrew cells are the sheet's d100 rows weighted by span, and fall back to Default", () => {
-  const cell = homebrewCell('Adventurer', 'Gold')
-  const rows = rewardTable('Adventurer', 'Gold')
-  assert.equal(cell.entries.length, rows.length)
-  assert.equal(cell.entries.reduce((sum, entry) => sum + entry.weight, 0), 100)
-  assert.ok(cell.entries.every((entry) => entry.kind === 'reward' && entry.row))
-  assert.deepEqual(homebrewCell('Boss', 'Gold'), defaultCell('Boss', 'Gold'))
-  assert.equal(resolveCell('homebrew', null, 'Boss', 'Gold').isDefault, true)
-  assert.equal(resolveCell('homebrew', null, 'Adventurer', 'Gold').isDefault, false)
+test('frequency presets halve each step', () => {
+  assert.deepEqual(L.FREQUENCIES.map(([, weight]) => weight), [16, 8, 4, 2, 1])
+  assert.equal(L.frequencyOf(4), 'uncommon')
+  assert.equal(L.frequencyOf(5), null)
+  assert.equal(L.frequencyWeight('veryRare'), 1)
 })
 
-test('percentages are each weight over the total, rounded down to a tenth', () => {
-  assert.deepEqual(percentages([{ weight: 1 }, { weight: 2 }]), [33.3, 66.6])
-  assert.deepEqual(percentages([{ weight: 0 }, { weight: 0 }]), [0, 0])
-  assert.deepEqual(percentages([{ weight: 3 }, { weight: -1 }]), [100, 0])
+test('percentages round down; pickEntry skips zero weights', () => {
+  assert.deepEqual(L.percentages([{ weight: 1 }, { weight: 2 }]), [33.3, 66.6])
+  assert.deepEqual(L.percentages([{ weight: 0 }]), [0])
+  const entries = [{ id: 'a', weight: 0 }, { id: 'b', weight: 3 }]
+  assert.equal(L.pickEntry(entries, () => 0).id, 'b')
+  assert.equal(L.pickEntry([{ weight: 0 }]), null)
 })
 
-test('pickEntry picks by weight and skips weightless entries', () => {
-  const entries = [{ weight: 1, id: 'a' }, { weight: 0, id: 'b' }, { weight: 3, id: 'c' }]
-  assert.equal(pickEntry(entries, () => 0).id, 'a')
-  assert.equal(pickEntry(entries, () => 0.24).id, 'a')
-  assert.equal(pickEntry(entries, () => 0.26).id, 'c')
-  assert.equal(pickEntry([{ weight: 0 }], () => 0.5), null)
+test('rollDice, scaleFormula and addToFormula', () => {
+  assert.equal(L.rollDice('3'), 3)
+  assert.equal(L.rollDice('2d6', () => 0.99), 12)
+  assert.equal(L.rollDice('1d4+1', () => 0), 2)
+  assert.equal(L.rollDice('1d6 x 1,000', () => 0), 1000)
+  assert.equal(L.rollDice('2d6*1.5', () => 0), 3)
+  assert.equal(L.rollDice('1d4-5', () => 0), 0)
+  assert.equal(L.rollDice('junk'), 0)
+  assert.ok(L.validFormula('tier*2', true))
+  assert.ok(!L.validFormula('tier*2'))
+  assert.equal(L.goldAmount('tier*1.5', () => 101), 151)
+  assert.equal(L.scaleFormula('tier', 2), 'tier*2')
+  assert.equal(L.scaleFormula('tier*2', 0.5), 'tier')
+  assert.equal(L.scaleFormula('2d6*100', 1.5), '2d6*150')
+  assert.equal(L.scaleFormula('3', 1.5), '4')
+  assert.equal(L.addToFormula('2', 1), '3')
+  assert.equal(L.addToFormula('1', -5), '0')
+  assert.equal(L.addToFormula('1d4', 1), '1d4+1')
+  assert.equal(L.addToFormula('1d4+1', -1), '1d4')
 })
 
-test('rollDice reads numbers, dice, modifiers and multipliers, rounding down and never below 0', () => {
-  assert.equal(rollDice('7'), 7)
-  assert.equal(rollDice('2d6', () => 0.999), 12)
-  assert.equal(rollDice('1d4+1', () => 0), 2)
-  assert.equal(rollDice('d20', () => 0.5), 11)
-  assert.equal(rollDice('1d10*100', () => 0), 100)
-  assert.equal(rollDice('1d6 x 1,000', () => 0.999), 6000)
-  assert.equal(rollDice('1d4-10', () => 0), 0)
-  assert.equal(rollDice('banana'), 0)
-  assert.ok(validFormula('2d6*100'))
-  assert.ok(validFormula('tier', true))
-  assert.ok(!validFormula('tier'))
-  assert.ok(!validFormula('2d'))
+test('planCell: guaranteed first, then random picks; gold follows the floor rule', () => {
+  const cell = { rolls: '2', fixed: [{ id: 'g', kind: 'gold', weight: 1, quantity: 'tier' }], entries: [item('a', 1), item('b', 3)] }
+  const result = plan(cell, { rng: seq(0, 0.9) })
+  assert.deepEqual(result.draws.map((draw) => [draw.entry.id, draw.count, draw.random]), [['g', 100, false], ['a', 1, true], ['b', 1, true]])
+  assert.deepEqual(result.picks, ['a', 'b'])
+  assert.deepEqual(plan(cell, { goldAllowed: false, rng: () => 0 }).draws.map((draw) => draw.entry.id), ['a', 'a'])
 })
 
-test('a cell gives its default contents, then rolls its table the given number of times', () => {
-  const cell = {
-    rolls: '2',
-    fixed: [{ id: 'f', kind: 'item', weight: 1, quantity: '3', uuid: 'Item.x' }],
-    entries: [
-      { id: 'a', kind: 'item', weight: 1, quantity: '1', uuid: 'Item.a', name: 'A' },
-      { id: 'b', kind: 'item', weight: 1, quantity: '1', uuid: 'Item.b', name: 'B' },
-    ],
-  }
-  const result = planCell(cell, { key: 'Weapon|Gold', goldAllowed: true, tierGold: () => 0, lookup: () => null, rng: seq(0.1, 0.9) })
-  assert.deepEqual(result.draws.map((draw) => [draw.entry.id, draw.count]), [['f', 3], ['a', 1], ['b', 1]])
+test('planCell: generosity, tier bonus, gold off and unique', () => {
+  const cell = { rolls: '2', fixed: [{ id: 'g', kind: 'gold', weight: 1, quantity: '10' }], entries: [item('a'), item('b')] }
+  const generous = plan(cell, { rng: () => 0, settings: { generosity: 1.5, bonus: 1 } })
+  // 2 rolls × 1.5 = 3, +1 = 4; gold 10 × 1.5 = 15.
+  assert.equal(generous.picks.length, 4)
+  assert.equal(generous.draws[0].count, 15)
+  assert.equal(plan(cell, { rng: () => 0, settings: { gold: false } }).draws.filter((draw) => draw.entry.kind === 'gold').length, 0)
+  const unique = plan(cell, { rng: () => 0, settings: { unique: true, bonus: 3 } })
+  assert.deepEqual(unique.picks, ['a', 'b'])
+  // A box with no random rewards puts bonus and generosity on its first generated reward.
+  const generated = L.defaultCell('Adventurer', 'Bronze')
+  const before = plan(generated, { rng: () => 0 }).draws.find((draw) => draw.entry.gen === 'item').count
+  const after = plan(generated, { rng: () => 0, settings: { bonus: 2 } }).draws.find((draw) => draw.entry.gen === 'item').count
+  assert.equal(after, before + 2)
 })
 
-test('Nothing gives nothing; gold rows are skipped where gold is not allowed', () => {
-  const cell = {
-    rolls: '1',
-    fixed: [{ id: 'g', kind: 'gold', weight: 1, quantity: 'tier' }],
-    entries: [
-      { id: 'gold', kind: 'gold', weight: 99, quantity: '50' },
-      { id: 'none', kind: 'nothing', weight: 1, quantity: '1' },
-    ],
-  }
-  assert.deepEqual(plan(cell).draws.map((draw) => [draw.entry.id, draw.count]), [['g', 1000], ['gold', 50]])
-  const noGold = plan(cell, { goldAllowed: false })
-  assert.deepEqual(noGold.draws, [])
-  // Homebrew gold rows count as gold too.
-  const reward = { rolls: '1', fixed: [], entries: [{ id: 'r', kind: 'reward', weight: 1, quantity: '1', row: { kind: 'gold', count: '1', times: 1, range: [1, 100], label: 'Gold' } }] }
-  assert.deepEqual(plan(reward, { goldAllowed: false }).draws, [])
+test('planCell follows sub-tables and stops loops', () => {
+  const loop = { rolls: '0', fixed: [{ id: 't', kind: 'table', weight: 1, quantity: '1', cell: 'Adventurer|Bronze' }, item('x')], entries: [] }
+  const result = plan(loop, { lookup: () => loop })
+  assert.equal(result.draws.filter((draw) => draw.entry.id === 'x').length, 5)
+  assert.ok(result.notes.some((note) => note.includes('skipped')))
 })
 
-test('sub-tables roll the other cell, and a loop stops', () => {
-  const inner = { rolls: '1', fixed: [], entries: [{ id: 'in', kind: 'item', weight: 1, quantity: '1', uuid: 'Item.in' }] }
-  const outer = { rolls: '1', fixed: [], entries: [{ id: 'sub', kind: 'table', weight: 1, quantity: '2', cell: 'Weapon|Bronze' }] }
-  const result = plan(outer, { lookup: (key) => (key === 'Weapon|Bronze' ? inner : null) })
-  assert.deepEqual(result.draws.map((draw) => draw.entry.id), ['in', 'in'])
-  const loop = { rolls: '1', fixed: [], entries: [{ id: 'self', kind: 'table', weight: 1, quantity: '1', cell: 'Weapon|Bronze' }] }
-  const looped = plan(loop, { lookup: () => loop })
-  assert.deepEqual(looped.draws, [])
-  assert.ok(looped.notes.some((note) => /skipped/.test(note)))
-})
-
-test('a table whose weights add to 100 notes its d100 roll', () => {
-  const cell = homebrewCell('Adventurer', 'Gold')
-  const result = plan(cell, { rng: seq(0.5) })
-  assert.match(result.notes[0], /^d100 51: /)
-})
-
-test('editing Default makes a Custom copy based on it, and Default stays the same', () => {
-  const before = JSON.stringify(defaultCell('Weapon', 'Gold'))
-  const key = cellKey('Weapon', 'Gold')
-  const result = editCell({ ruleset: 'default', custom: null }, key, (cell) => {
-    cell.fixed.push({ id: 'n', kind: 'item', weight: 1, quantity: '1', uuid: 'Item.sword', name: 'Sword' })
-  }, 123)
-  assert.equal(result.ruleset, 'custom')
-  assert.equal(result.created, true)
-  assert.equal(result.replaced, false)
-  assert.equal(result.custom.base, 'default')
-  assert.equal(result.custom.created, 123)
-  assert.deepEqual(Object.keys(result.custom.cells), [key])
-  assert.equal(result.custom.cells[key].fixed.at(-1).name, 'Sword')
-  assert.equal(JSON.stringify(defaultCell('Weapon', 'Gold')), before)
-  assert.equal(JSON.stringify(resolveCell('default', result.custom, 'Weapon', 'Gold').cell), before)
-  // The copy: the changed cell is its own, every other cell follows Default.
-  assert.equal(resolveCell('custom', result.custom, 'Weapon', 'Gold').edited, true)
-  assert.deepEqual(resolveCell('custom', result.custom, 'Weapon', 'Silver').cell, defaultCell('Weapon', 'Silver'))
-})
-
-test('editing Homebrew copies it; Homebrew never changes and the edit keeps the sheet rows', () => {
-  const key = cellKey('Adventurer', 'Gold')
-  const result = editCell({ ruleset: 'homebrew', custom: null }, key, (cell) => {
-    cell.entries[0].weight = 50
-  })
-  assert.equal(result.custom.base, 'homebrew')
-  assert.equal(result.custom.cells[key].entries[0].weight, 50)
-  assert.notEqual(homebrewCell('Adventurer', 'Gold').entries[0].weight, 50)
-  assert.equal(result.custom.cells[key].entries.length, rewardTable('Adventurer', 'Gold').length)
-  assert.ok(homebrewExtras('custom', result.custom))
-  assert.ok(!homebrewExtras('custom', newCustom('default')))
-})
-
-test('a second edit of the same base adds to the Custom copy; a different base replaces it', () => {
-  const first = editCell({ ruleset: 'default', custom: null }, 'Weapon|Gold', (cell) => void (cell.rolls = '2'))
-  const second = editCell({ ruleset: 'default', custom: first.custom }, 'Weapon|Silver', (cell) => void (cell.rolls = '3'))
-  assert.equal(second.created, false)
-  assert.deepEqual(Object.keys(second.custom.cells).sort(), ['Weapon|Gold', 'Weapon|Silver'])
-  assert.equal(editWouldReplace({ ruleset: 'homebrew', custom: second.custom }), true)
-  assert.equal(editWouldReplace({ ruleset: 'default', custom: second.custom }), false)
-  const third = editCell({ ruleset: 'homebrew', custom: second.custom }, 'Weapon|Gold', (cell) => void (cell.rolls = '4'))
-  assert.equal(third.replaced, true)
-  assert.equal(third.custom.base, 'homebrew')
-  assert.deepEqual(Object.keys(third.custom.cells), ['Weapon|Gold'])
-  // The state passed in is left as it was.
-  assert.equal(second.custom.cells['Weapon|Silver'].rolls, '3')
-})
-
-test('Custom from a blank template is empty until edited; reset puts a cell back to its base', () => {
-  const blank = newCustom('blank')
-  assert.deepEqual(resolveCell('custom', blank, 'Weapon', 'Gold').cell, { rolls: '1', entries: [], fixed: [] })
-  const edited = editCell({ ruleset: 'custom', custom: blank }, 'Weapon|Gold', (cell) => void cell.entries.push({ id: 'x', kind: 'nothing', weight: 1, quantity: '1' }))
-  assert.equal(edited.created, false)
-  assert.equal(edited.custom.cells['Weapon|Gold'].entries.length, 1)
-  const reset = resetCell(edited.custom, 'Weapon|Gold')
+test('systems: built-ins resolve to their own cells; Custom inherits and overrides', () => {
+  const homebrew = L.builtinSystem('homebrew')
+  assert.equal(L.resolveCell(homebrew, 'Adventurer', 'Bronze').cell.entries.length, rewardTable('Adventurer', 'Bronze').length)
+  assert.equal(L.resolveCell(homebrew, 'Adventurer', 'Bronze').inherited, false)
+  const mine = custom('homebrew')
+  assert.equal(L.resolveCell(mine, 'Adventurer', 'Bronze').inherited, true)
+  const edited = L.editCell(mine, 'Adventurer|Bronze', (cell) => void (cell.rolls = '2'), 5)
+  assert.equal(L.resolveCell(edited, 'Adventurer', 'Bronze').cell.rolls, '2')
+  assert.equal(L.resolveCell(edited, 'Adventurer', 'Bronze').edited, true)
+  assert.equal(mine.cells['Adventurer|Bronze'], undefined, 'the original system is not changed')
+  assert.deepEqual(Object.keys(edited.cells), ['Adventurer|Bronze'], 'only the changed box is stored')
+  assert.equal(edited.edited['Adventurer|Bronze'], 5)
+  const reset = L.resetCell(edited, 'Adventurer|Bronze')
   assert.deepEqual(reset.cells, {})
-  assert.deepEqual(baseCell('blank', 'Weapon', 'Gold'), { rolls: '1', entries: [], fixed: [] })
+  // A copy of another Custom system keeps its boxes and settings under a new id.
+  const copy = L.newSystem('Copy', { ...edited, quick: { gold: false } }, 9, 'c2')
+  assert.equal(copy.id, 'c2')
+  assert.equal(copy.cells['Adventurer|Bronze'].rolls, '2')
+  assert.equal(copy.quick.gold, false)
+  assert.equal(L.newSystem('Blank', 'blank').base, 'blank')
 })
 
-test('export and import round-trip; malformed data is cleaned or refused', () => {
-  const custom = editCell({ ruleset: 'homebrew', custom: null }, 'Goblin|Bronze', (cell) => void (cell.rolls = '2')).custom
-  assert.deepEqual(importCustom(exportCustom(custom)), normalizeCustom(custom))
-  assert.throws(() => importCustom('{nope'), /ImportBad/)
-  assert.throws(() => importCustom('{"format":"other"}'), /ImportBad/)
-  const cleaned = normalizeCustom({
-    base: 'weird',
-    cells: {
-      'Bad|Cell': { rolls: '1' },
-      'Weapon|Gold': { rolls: '1', entries: [{ kind: 'item' }, { kind: 'nothing', weight: '3' }, { kind: 'table', cell: 'x' }, { kind: 'bogus' }] },
-    },
+test('Quick Settings: per system, box settings win', () => {
+  const mine = { ...custom(), quick: { generosity: 2, bonus: { Gold: 1 } } }
+  assert.deepEqual(L.quickSettings(L.builtinSystem('default')), L.QUICK_DEFAULTS)
+  assert.equal(L.quickSettings(mine).bonus.Gold, 1)
+  assert.equal(L.quickSettings(mine).bonus.Bronze, 0)
+  const cell = { rolls: '1', fixed: [], entries: [], settings: { generosity: 0.5 } }
+  assert.deepEqual(L.boxSettings(mine, cell, 'Gold'), { generosity: 0.5, bonus: 1, gold: true, unique: false })
+})
+
+test('templates', () => {
+  assert.deepEqual(L.templateCell('generated', 'Adventurer', 'Gold'), L.defaultCell('Adventurer', 'Gold'))
+  assert.equal(L.templateCell('curated', 'Adventurer', 'Gold').rolls, '1')
+  const hybrid = L.templateCell('hybrid', 'Adventurer', 'Gold')
+  assert.ok(hybrid.fixed.length && hybrid.rolls === '1')
+  assert.equal(L.templateCell('guaranteed', 'Adventurer', 'Gold').rolls, '0')
+  assert.deepEqual(L.cellKinds(L.homebrewCell('Adventurer', 'Bronze')), { generated: false, curated: true })
+})
+
+test('copyCell: parts, probabilities only, and no self sub-tables', () => {
+  const source = { rolls: '2', fixed: [item('f')], entries: [item('a', 16), { id: 't', kind: 'table', weight: 1, quantity: '1', cell: 'Adventurer|Gold' }], settings: { gold: false } }
+  const target = { rolls: '1', fixed: [], entries: [item('a', 1), item('b', 1)] }
+  const all = L.copyCell(source, target, ['all'], 'Adventurer|Gold')
+  assert.equal(all.entries.length, 1, 'the sub-table onto itself is dropped')
+  assert.equal(all.rolls, '2')
+  assert.deepEqual(all.settings, { gold: false })
+  assert.notEqual(all.fixed[0].id, 'f')
+  const weights = L.copyCell(source, target, ['weights'], 'Adventurer|Silver')
+  assert.deepEqual(weights.entries.map((entry) => entry.weight), [16, 1])
+  assert.deepEqual(weights.fixed, [])
+  const fixed = L.copyCell(source, target, ['fixed'], 'Adventurer|Silver')
+  assert.equal(fixed.fixed.length, 1)
+  assert.equal(fixed.entries.length, 2)
+})
+
+test('bulk changes: targets, filters, preview and reset to inherited', () => {
+  const mine = L.editCell(custom('default'), 'Adventurer|Bronze', (cell) => void cell.entries.push(item('a')))
+  assert.equal(L.bulkTargets(mine, ['Adventurer'], ['Bronze', 'Silver'], 'all').length, 2)
+  assert.deepEqual(L.bulkTargets(mine, ['Adventurer'], ['Bronze', 'Silver'], 'customized'), ['Adventurer|Bronze'])
+  assert.deepEqual(L.bulkTargets(mine, ['Adventurer'], ['Bronze', 'Silver'], 'inherited'), ['Adventurer|Silver'])
+  const keys = ['Adventurer|Bronze', 'Adventurer|Silver']
+  const gold = L.applyBulk(mine, keys, { op: 'scaleGold', factor: 2 })
+  assert.equal(gold.changed.length, 2)
+  assert.equal(L.resolveCell(gold.system, 'Adventurer', 'Silver').cell.fixed.find((entry) => entry.kind === 'gold').quantity, 'tier*2')
+  const removed = L.applyBulk(mine, keys, { op: 'removeRandom', match: 'item:Item.a' })
+  assert.deepEqual(removed.changed, ['Adventurer|Bronze'])
+  const swapped = L.applyBulk(mine, keys, { op: 'replaceGen', from: 'item', to: 'potion' })
+  assert.ok(L.resolveCell(swapped.system, 'Adventurer', 'Silver').cell.fixed.every((entry) => entry.gen !== 'item'))
+  const added = L.applyBulk(mine, ['Adventurer|Silver'], { op: 'addRandom', entry: item('z') })
+  assert.equal(L.resolveCell(added.system, 'Adventurer', 'Silver').cell.rolls, '1', 'a box that never rolled now rolls once')
+  const reset = L.applyBulk(mine, keys, { op: 'resetTable' })
+  assert.deepEqual(reset.changed, ['Adventurer|Bronze'])
+  assert.deepEqual(reset.system.cells, {})
+  const equal = L.bulkCell({ rolls: '1', fixed: [], entries: [item('a', 1), item('b', 16)] }, { op: 'equalize' })
+  assert.deepEqual(equal.entries.map((entry) => entry.weight), [8, 8])
+})
+
+test('cellIssues and simulate', () => {
+  const lookup = () => null
+  assert.deepEqual(L.cellIssues({ rolls: '1', fixed: [], entries: [] }, 'Adventurer|Bronze', lookup).map((issue) => issue.code), ['emptyTable', 'nothingAtAll'])
+  const issues = L.cellIssues({ rolls: 'x', fixed: [{ id: 't', kind: 'table', weight: 1, quantity: '1', cell: 'Adventurer|Bronze' }], entries: [item('a', 0), item('b', 1, 'bad')] }, 'Adventurer|Bronze', lookup)
+  assert.deepEqual(issues.map((issue) => issue.code).sort(), ['badQuantity', 'badRolls', 'selfTable', 'zeroWeight'])
+  assert.deepEqual(L.cellIssues(L.defaultCell('Adventurer', 'Gold'), 'Adventurer|Gold', lookup), [])
+
+  let state = 0
+  const rng = () => ((state = (state * 9301 + 49297) % 233280) / 233280)
+  const cell = { rolls: '1', fixed: [{ id: 'g', kind: 'gold', weight: 1, quantity: '10' }], entries: [item('a', 3), item('b', 1)] }
+  const stats = L.simulate(cell, 1000, { key: 'Adventurer|Bronze', goldAllowed: true, tierGold: () => 0, lookup, rng })
+  assert.equal(stats.boxes, 1000)
+  assert.equal(stats.gold, 10000)
+  assert.equal(stats.rewards, 1000)
+  assert.equal(stats.random, 1000)
+  assert.deepEqual(stats.odds.map((row) => row.expected), [75, 25])
+  assert.ok(Math.abs(stats.odds[0].simulated - 75) < 5)
+  // Homebrew gold rows count their gold.
+  const homebrew = L.simulate(L.homebrewCell('Adventurer', 'Bronze'), 200, { key: 'Adventurer|Bronze', goldAllowed: true, tierGold: () => 0, lookup, rng })
+  assert.ok(homebrew.gold > 0)
+})
+
+test('export, import and merge', () => {
+  let mine = L.editCell(custom('homebrew'), 'Adventurer|Bronze', (cell) => void (cell.rolls = '3'))
+  mine = { ...mine, quick: { generosity: 2 } }
+  const whole = L.importFile(L.exportSystem(mine, 'system'))
+  assert.equal(whole.base, 'homebrew')
+  assert.equal(whole.quick.generosity, 2)
+  assert.deepEqual(Object.keys(whole.cells), ['Adventurer|Bronze'])
+  assert.equal(L.importFile(L.exportSystem(mine, 'overrides')).quick, null)
+  assert.equal(Object.keys(L.importFile(L.exportSystem(mine, 'tiers', { tiers: ['Gold'] })).cells).length, 20)
+  assert.equal(Object.keys(L.importFile(L.exportSystem(mine, 'types', { types: ['Adventurer'] })).cells).length, 6)
+  assert.deepEqual(Object.keys(L.importFile(L.exportSystem(mine, 'box', { key: 'Boss|Gold' })).cells), ['Boss|Gold'])
+  assert.throws(() => L.importFile('{"format":"nope"}'), /ImportBad/)
+  assert.throws(() => L.importFile('not json'), /ImportBad/)
+  // The first version's files still read.
+  const old = L.importFile(JSON.stringify({ format: L.EXPORT_FORMAT, version: 1, base: 'default', cells: { 'Adventurer|Gold': { rolls: '1', entries: [{ kind: 'bogus' }], fixed: [] } } }))
+  assert.equal(old.dropped, 1)
+
+  const target = L.editCell(custom('default', 'c9'), 'Adventurer|Bronze', (cell) => {
+    cell.rolls = '5'
+    cell.entries = [item('mine')]
   })
-  assert.equal(cleaned.base, 'blank')
-  assert.deepEqual(Object.keys(cleaned.cells), ['Weapon|Gold'])
-  assert.deepEqual(cleaned.cells['Weapon|Gold'].entries.map((entry) => [entry.kind, entry.weight]), [['nothing', 3]])
+  const incoming = { name: 'x', base: 'default', quick: { gold: false }, dropped: 0, cells: { 'Adventurer|Bronze': { rolls: '1', fixed: [], entries: [item('mine'), item('theirs')] }, 'Adventurer|Gold': { rolls: '2', fixed: [], entries: [] } } }
+  const keys = Object.keys(incoming.cells)
+  const skip = L.mergeImport(target, incoming, keys, 'skip', false)
+  assert.deepEqual(skip.changed, ['Adventurer|Gold'])
+  assert.equal(skip.system.quick.gold, undefined)
+  const merge = L.mergeImport(target, incoming, keys, 'merge', true)
+  assert.deepEqual(merge.system.cells['Adventurer|Bronze'].entries.map((entry) => entry.name), ['mine', 'theirs'])
+  assert.equal(merge.system.cells['Adventurer|Bronze'].rolls, '5')
+  assert.equal(merge.system.quick.gold, false)
+  const replace = L.mergeImport(target, incoming, keys, 'replace', false)
+  assert.equal(replace.system.cells['Adventurer|Bronze'].rolls, '1')
 })
 
-test('the old reward tables switch picks the ruleset until one is saved', () => {
-  assert.equal(effectiveRuleset('', true), 'homebrew')
-  assert.equal(effectiveRuleset('', undefined), 'homebrew')
-  assert.equal(effectiveRuleset('', false), 'default')
-  assert.equal(effectiveRuleset('custom', false), 'custom')
-  assert.equal(effectiveRuleset('default', true), 'default')
+test('saved systems, the active system and the old settings', () => {
+  const systems = L.normalizeSystems({ default: { name: 'nope' }, c1: { name: ' Mine ', base: 'homebrew', cells: { 'Bad|Key': {}, 'Adventurer|Gold': { rolls: '1' } } } })
+  assert.deepEqual(Object.keys(systems), ['c1'])
+  assert.equal(systems.c1.name, 'Mine')
+  assert.deepEqual(Object.keys(systems.c1.cells), ['Adventurer|Gold'])
+  assert.equal(L.activeSystemId('c1', true, systems), 'c1')
+  assert.equal(L.activeSystemId('gone', true, systems), 'homebrew')
+  assert.equal(L.activeSystemId('', false, systems), 'default')
+  assert.equal(L.activeSystemId('default', true, systems), 'default')
+  const legacy = L.legacyCustom({ base: 'homebrew', cells: { 'Adventurer|Gold': { rolls: '2', entries: [], fixed: [] } } })
+  assert.equal(legacy.id, 'custom')
+  assert.equal(legacy.name, 'Custom')
+  assert.equal(L.legacyCustom({}), null)
+  assert.ok(L.homebrewExtras(L.builtinSystem('homebrew')))
+  assert.ok(L.homebrewExtras(custom('homebrew')))
+  assert.ok(!L.homebrewExtras(custom('default')))
 })
