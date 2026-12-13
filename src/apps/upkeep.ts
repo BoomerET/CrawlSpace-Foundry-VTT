@@ -6,14 +6,14 @@ import { meditationTimeAction, upkeepAction } from '../socket'
 import { openGrinding } from './grinding'
 import { openAwards } from './awards'
 import { openAutoLoot, openItemGenerator } from './loot-tools'
-import { openLootBoxes } from '../loot/boxes'
+import { isSealedBox, openLootBoxes } from '../loot/boxes'
 import { advanceTime, expireActorEvent, settleTime } from '../time'
 import { startRegenCollect, stopRegenCollect } from '../effects/regen-collector'
 import { recoveryRow } from '../rules/upkeep-summary'
 import { restSeconds } from '../rules/time'
 import { afterSpaceRest, restSecondsFor } from '../actors/personal-space'
 import { inParty, otherParties, partyCrawlers, playerPartyLabel } from '../actors/party'
-import { PLAYERS, rosterGroups, toggleGroup } from '../rules/upkeep-roster'
+import { PLAYERS, rosterGroups, toggleGroup, upkeepSections } from '../rules/upkeep-roster'
 import { STATS, STAT_KEYS } from '../config'
 import { debuffByName } from '../rules/debuffs'
 import { advancementCheck, advances, canAssignStats, pendingStatPoints, recoverCrawler, type AdvancementKind, type RecoveryKind } from '../rules/upkeep'
@@ -293,6 +293,8 @@ export async function performUpkeep(uuids: string[], kind: string, hours = 1, sk
     await restParty(actors, kind as RecoveryKind, hours, { advance: !skipTime })
   } else if (['safeRoom', 'session', 'floor'].includes(kind)) {
     for (const actor of actors) await advanceMarked(actor, kind as AdvancementKind)
+  } else if (kind === 'lootBoxes') {
+    for (const actor of actors) if (actor.items.some(isSealedBox)) await openLootBoxes(actor)
   } else if (kind === 'grinding') {
     await openGrinding(actors, hours, { advance: !skipTime })
   } else if (kind === 'level') {
@@ -426,14 +428,17 @@ class UpkeepApp extends HandlebarsApplicationMixin(ApplicationV2) {
       this.checked,
       { parties: otherParties(), playersLabel: playerPartyLabel(), soloLabel: game.i18n.localize('CRAWLSPACE.Party.Solo'), unnamedLabel: game.i18n.localize('CRAWLSPACE.Party.Unnamed') },
     )
-    const kinds = ['short', 'long', 'full', 'hourly', ...(manaRecoveryHouseRuleOn() ? ['meditate'] : []), 'safeRoom', 'session', 'floor', 'grinding', 'assign', ...(gm ? ['level', 'awards', 'autoLoot', 'generator'] : [])]
     // Rest times go in the tooltips, which say Personal Space upgrades can change them.
-    const buttons = kinds.map((kind) => ({
-      kind,
-      label: game.i18n.localize(`CRAWLSPACE.Upkeep.Actions.${kind}`),
-      tooltip: ['short', 'long', 'full'].includes(kind) ? game.i18n.localize(`CRAWLSPACE.Upkeep.RestTime.${kind}`) : '',
+    const actionGroups = upkeepSections({ gm, meditate: manaRecoveryHouseRuleOn() }).map(({ key, kinds }) => ({
+      key,
+      label: game.i18n.localize(`CRAWLSPACE.Upkeep.Groups.${key}`),
+      buttons: kinds.map((kind) => ({
+        kind,
+        label: game.i18n.localize(`CRAWLSPACE.Upkeep.Actions.${kind}`),
+        tooltip: ['short', 'long', 'full', 'lootBoxes', 'session'].includes(kind) ? game.i18n.localize(`CRAWLSPACE.Upkeep.ActionHint.${kind}`) : '',
+      })),
     }))
-    return { gm, hint: game.i18n.localize(`CRAWLSPACE.Upkeep.${hint}`), groups, buttons }
+    return { gm, hint: game.i18n.localize(`CRAWLSPACE.Upkeep.${hint}`), groups, actionGroups }
   }
 
   _onFirstRender(context: any, options: any) {
@@ -496,6 +501,12 @@ class UpkeepApp extends HandlebarsApplicationMixin(ApplicationV2) {
       if (kind === 'awards') return openAwards(chosen)
       if (kind === 'autoLoot') return openAutoLoot(chosen)
       if (kind === 'assign') { for (const entry of chosen) await assignStats(entry); return }
+      // Only crawlers with sealed boxes go to the GM; with none, say so here.
+      if (kind === 'lootBoxes') {
+        const holders = chosen.filter((actor: any) => actor.items.some(isSealedBox))
+        if (!holders.length) return ui.notifications.info(game.i18n.localize('CRAWLSPACE.Upkeep.NoLootBoxes'))
+        return await upkeepAction(holders.map((actor: any) => actor.uuid), kind)
+      }
       if (kind === 'meditate') {
         const meditated: any[] = []
         for (const entry of chosen) if (await meditate(entry)) meditated.push(entry)

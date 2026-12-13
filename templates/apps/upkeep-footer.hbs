@@ -1,6 +1,13 @@
-{{!-- Party Upkeep's action buttons (apps/upkeep.ts). --}}
-<footer class="form-footer">
-  {{#each buttons as |button|}}
-  <button type="button" data-action="upkeep" data-kind="{{button.kind}}" {{#if button.tooltip}}data-tooltip="{{button.tooltip}}"{{/if}}>{{button.label}}</button>
+{{!-- Party Upkeep's action buttons (apps/upkeep.ts), in labelled boxes. --}}
+<footer class="upkeep-actions">
+  {{#each actionGroups as |group|}}
+  <fieldset class="upkeep-action-group" data-group="{{group.key}}">
+    <legend>{{group.label}}</legend>
+    <div class="upkeep-buttons">
+      {{#each group.buttons as |button|}}
+      <button type="button" data-action="upkeep" data-kind="{{button.kind}}" {{#if button.tooltip}}data-tooltip="{{button.tooltip}}"{{/if}}>{{button.label}}</button>
+      {{/each}}
+    </div>
+  </fieldset>
   {{/each}}
 </footer>

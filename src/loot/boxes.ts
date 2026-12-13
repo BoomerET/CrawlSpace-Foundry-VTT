@@ -14,7 +14,7 @@ export type BoxContents = { gold: number; items: InventoryItem[]; note?: string 
 /** Which box each received item came out of, for its History (actors/item-value.ts). */
 const sourceBox = new WeakMap<object, any>()
 
-const isSealedBox = (item: any) => item.type === 'lootBox' && item.system.sealed && (Number(item.system.quantity) || 0) > 0
+export const isSealedBox = (item: any) => item.type === 'lootBox' && item.system.sealed && (Number(item.system.quantity) || 0) > 0
 
 /**
  * The contents one unit of a box gives: its sealed contents, or a fresh roll for its tier and type on the selected

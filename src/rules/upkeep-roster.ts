@@ -56,3 +56,15 @@ export function toggleGroup(checked: Set<string>, uuids: string[]) {
 /** The CarlRPG scene-control tools, top to bottom. */
 export const CARL_TOOLS = ['partyScreen', 'upkeep', 'crafting', 'leaderboard', 'timers', 'race', 'bossBattle', 'encounterTuner', 'tableTools', 'pvpMode'] as const
 export type CarlTool = (typeof CARL_TOOLS)[number]
+
+/**
+ * Party Upkeep's buttons in their labelled boxes, in order. Meditate joins Rest with the Mana Recovery house rule;
+ * Level Up, Crawler Awards and the loot tools are the GM's. A box with no buttons left is dropped.
+ */
+export function upkeepSections({ gm, meditate }: { gm: boolean; meditate: boolean }) {
+  return [
+    { key: 'rest', kinds: ['short', 'long', 'full', 'hourly', ...(meditate ? ['meditate'] : [])] },
+    { key: 'character', kinds: ['lootBoxes', 'session', 'floor', 'grinding', 'assign', ...(gm ? ['level', 'awards'] : [])] },
+    { key: 'loot', kinds: gm ? ['autoLoot', 'generator'] : [] },
+  ].filter((section) => section.kinds.length)
+}

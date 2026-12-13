@@ -556,7 +556,7 @@
   .crawl-dialog fieldset[hidden] {
     display: none;
   }
-  .crawlspace.upkeep-dialog .form-footer {
+  .crawlspace.upkeep-dialog .upkeep-buttons {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 0.35rem;
@@ -3018,7 +3018,9 @@
   .application.crawlspace.upkeep-dialog .upkeep-participant .upkeep-remove { opacity: 0.5; }
   .application.crawlspace.upkeep-dialog .upkeep-participant:hover .upkeep-remove { opacity: 1; }
   .application.crawlspace.upkeep-dialog .upkeep-drop-hint { margin: 0; font-size: 0.8rem; }
-  .application.crawlspace.upkeep-dialog .form-footer { margin-top: 6px; }
+  .application.crawlspace.upkeep-dialog .upkeep-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .application.crawlspace.upkeep-dialog .upkeep-action-group { margin: 0; padding: 4px 8px 8px; }
+  .application.crawlspace.upkeep-dialog .upkeep-action-group legend { padding: 0 4px; font-weight: bold; }
   #scene-controls-layers .crawlspace-separator {
     height: 0;
     margin: 4px 6px;

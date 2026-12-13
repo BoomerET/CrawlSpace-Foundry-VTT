@@ -1587,7 +1587,7 @@
       "long": "Long rest",
       "full": "Full rest",
       "safeRoom": "Safe room advancement",
-      "session": "End of session advancement",
+      "session": "Mid-floor skill advancement",
       "floor": "End of floor advancement",
       "LevelUp": "Level up",
       "Assign": "Assign stat points",
@@ -1618,8 +1618,9 @@
         "full": "Full Rest",
         "hourly": "Hourly Recovery",
         "meditate": "Meditate",
-        "safeRoom": "Enter Safe Room",
-        "session": "End Session",
+        "safeRoom": "Safe Room Advancement",
+        "lootBoxes": "Open Loot Boxes",
+        "session": "Skill Advancement (Mid-Floor)",
         "floor": "End Floor",
         "grinding": "Grinding",
         "assign": "Assign Stat Points",
@@ -1665,7 +1666,15 @@
       "DontAutomate": "Don't automate",
       "Manual": "Not automated: apply any changes by hand.",
       "ManualHint": "Your choice goes to the GM, who decides whether to automate it.",
-      "RestTime": {
+      "Groups": {
+        "rest": "Rest",
+        "character": "Character Management",
+        "loot": "Loot Management"
+      },
+      "NoLootBoxes": "None of the checked crawlers has a sealed loot box.",
+      "ActionHint": {
+        "lootBoxes": "Opens every sealed loot box the checked crawlers hold.",
+        "session": "Each marked skill and spell rolls d20 against its rank (Rank 5 and up can't advance this way).",
         "short": "Takes 2 hours. Personal Space upgrades can change this.",
         "long": "Takes 8 hours. Personal Space upgrades can change this: time skips only as long as the slowest crawler resting needs.",
         "full": "Takes 30 hours. Personal Space upgrades can change this."

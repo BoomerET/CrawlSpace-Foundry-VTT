@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { CARL_TOOLS, rosterGroups, toggleGroup } from '../src/rules/upkeep-roster.ts'
+import { CARL_TOOLS, rosterGroups, toggleGroup, upkeepSections } from '../src/rules/upkeep-roster.ts'
 import { partyLongRestHours } from '../src/rules/personal-space.ts'
 import { restSeconds } from '../src/rules/time.ts'
 
@@ -44,4 +44,17 @@ test('a Long Rest skips only as long as the slowest crawler resting needs', () =
   assert.equal(partyLongRestHours([2, 2, 2]) * 3600, 7200)
   // One crawler without the upgrade (null) keeps the full 8 hours.
   assert.equal(partyLongRestHours([2, null]) * 3600, restSeconds('long'))
+})
+
+test('Party Upkeep groups its buttons into Rest, Character Management and Loot Management', () => {
+  assert.deepEqual(upkeepSections({ gm: true, meditate: false }), [
+    { key: 'rest', kinds: ['short', 'long', 'full', 'hourly'] },
+    { key: 'character', kinds: ['lootBoxes', 'session', 'floor', 'grinding', 'assign', 'level', 'awards'] },
+    { key: 'loot', kinds: ['autoLoot', 'generator'] },
+  ])
+  // Meditate is a rest; players don't get Level Up, Awards or the loot tools, so their Loot Management box goes.
+  assert.deepEqual(upkeepSections({ gm: false, meditate: true }), [
+    { key: 'rest', kinds: ['short', 'long', 'full', 'hourly', 'meditate'] },
+    { key: 'character', kinds: ['lootBoxes', 'session', 'floor', 'grinding', 'assign'] },
+  ])
 })
