@@ -240,7 +240,6 @@ export class CrawlerData extends CrawlActorData {
       upkeep: new fields.SchemaField({
         pendingStatPoints: integer(0, { min: 0 }),
         allocatedThroughLevel: integer(1, { min: 0 }),
-        lastSafeRoomLevel: integer(0, { min: 0 }),
       }),
       traits: traitsSchema(),
       biography: html(),

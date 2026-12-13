@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { bladeClapAllowed } from '../src/rules/blade-clap.ts'
 import { advancementCap } from '../src/rules/advancementCaps.ts'
-import { advancementCheck } from '../src/rules/upkeep.ts'
+import { advancementCheck, pendingStatPoints } from '../src/rules/upkeep.ts'
 import { normalizeGrinding, creditGrindingHour, creditGrindingAid, allocateGrindingHours, nextGrindingDay, grindingOnDay, isUniqueLowestCrawler } from '../src/rules/grinding.ts'
 import { clockDay } from '../src/rules/time.ts'
 import { floorCheckDc } from '../src/rules/floor-checks.ts'
@@ -121,4 +121,12 @@ test('the grinding day is the game clock day, by the day length setting', () => 
   assert.equal(next.levelHours, 7)
   assert.equal(next.unassignedHours, 2)
   assert.notEqual(next.attempted.a, next.day)
+})
+
+test('stat points count only the levels gained since they were last assigned', () => {
+  // Level 10, never assigned: 9 levels × 3.
+  assert.equal(pendingStatPoints(10, 1), 27)
+  // Assigned at level 10 (allocatedThroughLevel becomes 10), then two more levels.
+  assert.equal(pendingStatPoints(10, 10), 0)
+  assert.equal(pendingStatPoints(12, 10), 6)
 })

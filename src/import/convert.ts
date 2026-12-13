@@ -1161,7 +1161,7 @@ export function characterToActor(input: Record<string, any>, options: { importIn
       clubs: list(data.clubs).map((entry) => str(entry.value)).filter(Boolean),
       attacks,
       sheetActions,
-      upkeep: { allocatedThroughLevel: int(data.upkeep?.allocatedThroughLevel, 1), lastSafeRoomLevel: int(data.upkeep?.lastSafeRoomLevel, 0), pendingStatPoints: 0 },
+      upkeep: { allocatedThroughLevel: int(data.upkeep?.allocatedThroughLevel, 1), pendingStatPoints: 0 },
       // CrawlSpace pins by name; Foundry by item id.
       hotlist: { items: [...new Set(list(data.hotlist).map((pinned) => items.find((item) => item.name === str(pinned))?._id).filter(Boolean))] },
     },
