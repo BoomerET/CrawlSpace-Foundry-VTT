@@ -50,14 +50,12 @@ export function potionCounterContext(actor: any) {
   const counts = crawlerPotionCounts(actor)
   return {
     limit: POTION_LIMIT,
-    editable: game.user.isGM,
     rows: (['skill', 'stat'] as const).map((kind) => ({
       kind,
       label: t(kind === 'skill' ? 'SkillCounter' : 'StatCounter'),
       count: counts[kind],
       over: counts[kind] > POTION_LIMIT,
       full: counts[kind] >= POTION_LIMIT,
-      name: `flags.crawlspace.${FLAG}.${kind}`,
     })),
   }
 }

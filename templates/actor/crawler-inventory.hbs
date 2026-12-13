@@ -6,7 +6,7 @@
     <label class="gold"><i class="fa-solid fa-coins"></i> {{localize "CRAWLSPACE.Crawler.Gold"}} <input type="number" name="system.details.gold" value="{{systemSource.details.gold}}" min="0"></label>
     {{#if valueSort}}<button type="button" class="value-sort {{#if valueSorted}}active{{/if}}" data-action="toggleValueSort" aria-pressed="{{#if valueSorted}}true{{else}}false{{/if}}" data-tooltip="{{localize 'CRAWLSPACE.Value.SortHint'}}"><i class="fa-solid fa-arrow-down-wide-short"></i> {{localize "CRAWLSPACE.Value.Sort"}}</button>{{/if}}
     {{#if potionCounter}}<span class="potion-counter" data-tooltip="{{localize 'CRAWLSPACE.PotionLimit.CounterHint'}}"><i class="fa-solid fa-flask"></i>{{#each potionCounter.rows as |row|}}
-      <label class="potion-count {{#if row.full}}full{{/if}} {{#if row.over}}over{{/if}}">{{row.label}} {{#if @root.potionCounter.editable}}<input type="number" name="{{row.name}}" value="{{row.count}}" min="0" step="1">{{else}}<b>{{row.count}}</b>{{/if}}/{{@root.potionCounter.limit}}</label>{{/each}}</span>{{/if}}
+      <span class="potion-count {{#if row.full}}full{{/if}} {{#if row.over}}over{{/if}}">{{row.label}} <b>{{row.count}}</b>/{{@root.potionCounter.limit}}</span>{{/each}}</span>{{/if}}
     <span class="loot-box-count" data-tooltip="{{#if lootBoxes.count}}{{lootBoxes.names}}{{else}}{{localize 'CRAWLSPACE.Loot.NoPending'}}{{/if}}"><i class="fa-solid fa-gift"></i> {{localize "CRAWLSPACE.Loot.Pending" count=lootBoxes.count}}</span>
   </div>
   {{> "systems/crawlspace/templates/actor/filter-bar.hbs" table="inventory" categories=categories stats=false checks=false}}

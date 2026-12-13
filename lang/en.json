@@ -539,7 +539,7 @@
       "Counter": "{label}: {count}/{limit}",
       "SkillCounter": "Skill potions",
       "StatCounter": "Stat potions",
-      "CounterHint": "Potions drunk over the crawl (two of each; Earth Hobby Potions don't count). The GM can correct these.",
+      "CounterHint": "Potions drunk over the crawl (two of each; Earth Hobby Potions don't count).",
       "AskTitle": "Potion limit",
       "Ask": "{actor} is drinking {item}, their {nth} {kind}. The limit is {limit}. Allow it?",
       "Allow": "Allow",
