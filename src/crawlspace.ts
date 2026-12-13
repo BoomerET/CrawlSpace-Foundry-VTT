@@ -86,6 +86,7 @@ import { registerGearSets, registerGearSetSetting } from './actors/gear-sets'
 import { registerTooltipDelay } from './settings/tooltips'
 import { registerSettingsLinks } from './settings/links'
 import { registerAnimationHooks } from './tokens/animations'
+import { registerLittleDetailsCompat } from './tokens/mld-compat'
 import { registerPotionLimitSetting } from './effects/potion-limit'
 import { registerRankPotions } from './effects/rank-potions'
 import { registerAnimationDefaults, syncAnimationDefaults } from './tokens/animation-defaults'
@@ -185,6 +186,7 @@ Hooks.once('init', () => {
   registerSettingsLinks()
   registerAnimationDefaults()
   registerAnimationHooks()
+  registerLittleDetailsCompat()
   registerPotionLimitSetting()
   registerRankPotions()
   registerSettingsLayout()
