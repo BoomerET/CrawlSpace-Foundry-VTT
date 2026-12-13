@@ -69,6 +69,15 @@ export function onLeaderboard(rows: { name?: string; actorUuid?: string }[] | un
 export const creditsKill = (killerUuid: string | null | undefined, victimUuid: string, counted: boolean) => !!killerUuid && killerUuid !== victimUuid && !counted
 
 /**
+ * Who a kill is counted for, by actor id: a boss's star goes to the killer and every other crawler in the killer's
+ * party (a Solo crawler's party is just themself), each once; a skull or dagger goes to the killer alone.
+ */
+export function creditedFor(key: KillKey, killerId: string, partyIds: readonly string[] = []) {
+  const star = KILL_KINDS.some((kind) => kind.key === key && kind.icon === 'star')
+  return star ? [...new Set([killerId, ...partyIds])] : [killerId]
+}
+
+/**
  * A crawler on its last slot (Dying) dies later, at Clean Up when its countdown runs out or when the GM sets its
  * health to 0, so the hit that put it there (or the last one while Dying) is remembered on it. Damage with no
  * attacker keeps the one remembered; healing it off its last slot forgets it.

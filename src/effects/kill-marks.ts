@@ -1,14 +1,15 @@
 /**
  * Kills counted on their own: when damage drops a boss, a crawler or a hunter/tourist to 0 health, the crawler who
- * dealt it (or whose pet or minion did) gets one more star, skull or dagger (rules/crawler-marks.ts). The victim is
- * marked so it only ever counts once, and both writes happen inside the damage card's action, so its Undo puts
- * them back. The Kills window still edits the counts by hand.
+ * dealt it (or whose pet or minion did) gets one more skull or dagger; a boss's star goes to every crawler in that
+ * crawler's party (rules/crawler-marks.ts creditedFor). The victim is marked so it only ever counts once, and the
+ * writes happen inside the damage card's action, so its Undo puts them back. The Kills window still edits the counts by hand.
  */
 import { actorAction } from '../socket'
 import { offerKillLevels } from '../apps/table-tools'
 import { masterOf } from '../actors/pets'
+import { membersOfParty, partyKeyFor } from '../actors/party'
 import { cleanLeaderboard } from '../rules/leaderboard'
-import { creditsKill, killKindOf, onLeaderboard } from '../rules/crawler-marks'
+import { creditedFor, creditsKill, killKindOf, onLeaderboard } from '../rules/crawler-marks'
 
 /** The crawler a kill belongs to: the attacker, or the master of an attacking pet, mount or minion. */
 export function killerCrawler(attacker: any) {
@@ -25,6 +26,16 @@ export async function killerCrawlerOf(attackerUuid: string | undefined) {
   return killerCrawler(doc?.documentName === 'Actor' ? doc : doc?.actor)
 }
 
+/** The killer's party: its crawlers other than the killer ([] for a Solo crawler). A boss's star goes to them too. */
+export function killerParty(killer: any): any[] {
+  if (!killer) return []
+  const id = (killer.isToken ? (killer.baseActor ?? killer) : killer).id
+  return membersOfParty(partyKeyFor(killer)).filter((member: any) => member.id !== id)
+}
+
+/** A boss victim's star is shared by the killer's party, so the damage card's Undo snapshots them too. */
+export const sharedKillActors = (victim: any, killer: any): any[] => (victim?.type === 'mob' && victim.system?.kind === 'boss' ? killerParty(killer) : [])
+
 /** The victim just dropped to 0 health from this attacker's damage: count it on the killer's crawler. */
 export async function countKill(victim: any, attackerUuid: string | undefined) {
   const killer = await killerCrawlerOf(attackerUuid)
@@ -33,9 +44,12 @@ export async function countKill(victim: any, attackerUuid: string | undefined) {
   const key = killKindOf({ type: victim.type, system: victim.system, onLeaderboard: onLeaderboard(rows, victim) })
   if (!key) return
   await victim.setFlag('crawlspace', 'killCounted', killer.uuid)
-  await actorAction(killer, 'recordKill', key)
-  // The book's level gains for a Boss or a crawler: a card for the GM to award them.
-  await offerKillLevels(killer, victim)
+  const party = killerParty(killer)
+  const killerId = (killer.isToken ? (killer.baseActor ?? killer) : killer).id
+  const credited = creditedFor(key, killerId, party.map((member: any) => member.id))
+  for (const id of credited) await actorAction(id === killerId ? killer : party.find((member: any) => member.id === id), 'recordKill', key)
+  // The book's level gains for a Boss (the killer's party) or a crawler (the killer): a card for the GM to award them.
+  await offerKillLevels(killer, victim, [killer, ...party])
 }
 
 /** A crawler's health reached 0: the active GM counts it for whoever dealt its last blow. */

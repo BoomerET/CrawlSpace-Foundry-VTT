@@ -3,7 +3,7 @@ import { merchantSheetClass } from '../sheets/merchant-registry'
 import { addStartingKit } from '../actors/starting-kit'
 import { announceImmunity } from '../effects/immunity'
 import { creditKillingBlow, spellKillBonus } from '../effects/killing-blows'
-import { countKill, killerCrawlerOf } from '../effects/kill-marks'
+import { countKill, killerCrawlerOf, sharedKillActors } from '../effects/kill-marks'
 import { KILL_KINDS, lastBlow, stepKill } from '../rules/crawler-marks'
 import { expireActorEvent } from '../time'
 import { endConditionsOn } from '../effects/end-triggers'
@@ -179,9 +179,10 @@ export class CrawlActor extends Actor {
   /** Run a health change and post its card, whose Undo puts back everything it changed (documents/undo.ts). */
   async #recorded(options: DamageOptions, run: () => Promise<{ message: string; snapshot: Record<string, any> } | undefined>) {
     if (options.chat === false) return run()
-    // The killer's crawler too (a pet's or minion's master): a kill adds to its count, and Undo takes it back.
+    // The killer's crawler too (a pet's or minion's master), and its party for a boss's star: a kill adds to their counts, and Undo takes it back.
     const killer = await killerCrawlerOf(options.attacker)
-    const actors = await involvedActors(this, [options.attacker, options.killingBlowSpell, killer?.uuid])
+    const shared = sharedKillActors(this, killer).map((member: any) => member.uuid)
+    const actors = await involvedActors(this, [options.attacker, options.killingBlowSpell, killer?.uuid, ...shared])
     const { result, undo } = await recordUndo(actors, run)
     if (!result) return result
     return this.#postHealthCard(result.message, result.snapshot, options, undo)

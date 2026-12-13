@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { KILL_KINDS, crawlerMarks, creditsKill, killKindOf, lastBlow, migrateKills, onLeaderboard, stepKill } from '../src/rules/crawler-marks.ts'
+import { KILL_KINDS, crawlerMarks, creditedFor, creditsKill, killKindOf, lastBlow, migrateKills, onLeaderboard, stepKill } from '../src/rules/crawler-marks.ts'
 import { BOSS_BATTLE_SOUND, battleSides, cleanBattle, groupFighters, soundSource } from '../src/rules/boss-battle.ts'
 import { cleanParties, partyNameOf } from '../src/rules/party.ts'
 
@@ -56,6 +56,17 @@ test('a death counts once, for whoever dealt the blow, and never for damage with
   assert.equal(creditsKill(undefined, 'Actor.boss', false), false)
   assert.equal(creditsKill('', 'Actor.boss', false), false)
   assert.equal(creditsKill('Actor.carl', 'Actor.carl', false), false)
+})
+
+test("a boss's star goes to the killer's whole party; crawler and hunter kills go to the killer alone", () => {
+  const party = ['carl', 'donut', 'katia']
+  for (const key of ['floor', 'country', 'province', 'city', 'borough', 'neighborhood']) assert.deepEqual(creditedFor(key, 'carl', party), ['carl', 'donut', 'katia'])
+  // The killer is counted once even when the party list names them, and first.
+  assert.deepEqual(creditedFor('borough', 'donut', ['carl', 'donut', 'katia', 'carl']), ['donut', 'carl', 'katia'])
+  // A Solo crawler's party is just themself.
+  assert.deepEqual(creditedFor('neighborhood', 'mordecai', []), ['mordecai'])
+  assert.deepEqual(creditedFor('neighborhood', 'mordecai'), ['mordecai'])
+  for (const key of ['crawlers', 'leaderboard', 'hunters']) assert.deepEqual(creditedFor(key, 'carl', party), ['carl'])
 })
 
 test("a crawler remembers who put it on its last slot, so its death later counts for them", () => {
