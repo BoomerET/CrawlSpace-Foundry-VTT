@@ -377,6 +377,17 @@ export class ConsumableData extends foundry.abstract.TypeDataModel {
       /** Which potion limit it counts toward; auto goes by the name (rules/potion-limit.ts). */
       potionLimit: new fields.StringField({ required: true, initial: 'auto', choices: ['auto', 'none', 'skill', 'stat'] }),
       /**
+       * What a skill or stat potion raises (effects/rank-potions.ts): a skill potion's mode (listed skills, chosen
+       * when drunk, random from all, random from the crawler's) and its skills; a stat potion's stat. Amount: ranks or
+       * points, blank for the "+N" in its name.
+       */
+      potionTarget: new fields.SchemaField({
+        mode: new fields.StringField({ required: true, blank: true, initial: '', choices: ['', 'listed', 'atUse', 'random', 'randomOwn'] }),
+        skills: new fields.ArrayField(new fields.StringField({ blank: false })),
+        stat: new fields.StringField({ required: true, blank: true, initial: '', choices: ['', 'str', 'int', 'con', 'dex', 'cha'] }),
+        amount: optionalNumber(),
+      }),
+      /**
        * A scroll's spell: using the consumable casts it at this Rank, free of Mana, and uses one up (actors/scrolls.ts).
        * With learn on it is a tome: using it teaches the spell at this Rank instead, and uses one up.
        */

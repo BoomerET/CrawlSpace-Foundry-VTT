@@ -65,6 +65,14 @@
     <label>{{localize "CRAWLSPACE.Item.Skill"}}<input name="system.skill" value="{{systemSource.skill}}"></label>
     <label>{{localize "CRAWLSPACE.Item.ConsumableType"}}<input type="text" name="system.consumableType" value="{{systemSource.consumableType}}"></label>
     <label>{{localize "CRAWLSPACE.Craft.RarityLabel"}}<select name="system.rarity">{{selectOptions rarityChoices selected=systemSource.rarity localize=true}}</select></label>
+    {{#if rankPotion.skill}}
+    <label>{{localize "CRAWLSPACE.RankPotion.ModeLabel"}}<select name="system.potionTarget.mode">{{selectOptions rankPotion.modes selected=systemSource.potionTarget.mode blank=(localize "CRAWLSPACE.RankPotion.NotSet")}}</select></label>
+    <label data-tooltip="{{localize 'CRAWLSPACE.RankPotion.SkillsHint'}}">{{localize "CRAWLSPACE.RankPotion.Skills"}}<input type="text" name="system.potionTarget.skills" value="{{rankPotion.skillText}}" data-dtype="String"></label>
+    {{/if}}
+    {{#if rankPotion.stat}}
+    <label>{{localize "CRAWLSPACE.RankPotion.StatLabel"}}<select name="system.potionTarget.stat">{{selectOptions rankPotion.stats selected=systemSource.potionTarget.stat blank=(localize "CRAWLSPACE.RankPotion.NotSet")}}</select></label>
+    {{/if}}
+    {{#if rankPotion}}<label data-tooltip="{{localize 'CRAWLSPACE.RankPotion.AmountHint'}}">{{localize "CRAWLSPACE.RankPotion.Amount"}}<input type="number" name="system.potionTarget.amount" value="{{systemSource.potionTarget.amount}}" min="1" step="1"></label>{{/if}}
     {{#if potionLimitChoices}}<label data-tooltip="{{localize 'CRAWLSPACE.PotionLimit.Hint'}}">{{localize "CRAWLSPACE.PotionLimit.Label"}}<select name="system.potionLimit">{{selectOptions potionLimitChoices selected=systemSource.potionLimit}}</select></label>{{/if}}
     <label class="check"><input type="checkbox" name="system.healing.slots" {{checked systemSource.healing.slots}}> {{localize "CRAWLSPACE.Item.HealSlots"}}</label>
     <label>{{localize "CRAWLSPACE.Item.Healing"}}<input type="text" name="system.healing.formula" value="{{systemSource.healing.formula}}"></label>

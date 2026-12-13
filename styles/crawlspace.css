@@ -5570,3 +5570,8 @@ body.system-crawlspace #token-hud.monks-little-details .status-effects .effect-n
 .crawlspace .inventory-top .potion-count input { width: 3em; height: 22px; text-align: center; }
 .crawlspace .inventory-top .potion-count.full { color: var(--color-warm-2, #ee9b3a); }
 .crawlspace .inventory-top .potion-count.over { color: var(--color-level-error, #e05252); }
+
+/* What a skill potion raises (effects/rank-potions.ts). */
+.crawl-rank-potion { display: flex; flex-direction: column; gap: 4px; }
+.crawl-rank-potion .hint { margin: 4px 0 0; font-size: 12px; opacity: 0.8; }
+.crawl-rank-potion select[multiple] { width: 100%; height: 16em; }

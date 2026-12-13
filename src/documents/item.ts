@@ -1,6 +1,7 @@
 import { CREATE_ITEM_CLASS } from '../apps/item-create'
 import { notePotion } from '../effects/table-aids'
 import { askPotionLimit, countPotion } from '../effects/potion-limit'
+import { prepareRankPotion } from '../effects/rank-potions'
 import { fireTriggers } from '../effects/triggers'
 import { applyCastEffects, runReductions } from '../effects/use-conditions'
 import { recordSpellCast } from '../settings/mana'
@@ -324,6 +325,9 @@ export class CrawlItem extends Item {
     // Two skill and two stat potions over the crawl: a third waits for the GM, and isn't drunk if refused.
     const potionLimit = await askPotionLimit(actor, this)
     if (potionLimit === false) return null
+    // A skill or stat potion: what it raises is settled now (a choice may be asked), and raised once it's drunk.
+    const raise = await prepareRankPotion(actor, this)
+    if (raise === null) return null
     // Counted before it's spent: the last one is gone afterwards.
     if ((Number(system.quantity) || 0) > 0) await recordUse(this)
     if (!(await this.spendOne())) return null
@@ -360,7 +364,9 @@ export class CrawlItem extends Item {
           return { ...data, transfer: true, disabled: false, origin: this.uuid }
         }),
       )
-    return this.toMessage({ used: true, consumed: true })
+    const card = await this.toMessage({ used: true, consumed: true })
+    await raise?.()
+    return card
   }
 
   /** Open a sealed box now. Boxes usually open during Safe Room upkeep, so this asks first. */

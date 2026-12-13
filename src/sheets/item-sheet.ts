@@ -27,6 +27,7 @@ import { AMMO_TYPES } from '../rules/ammunition'
 import { suggestOnSheet } from '../actors/item-economy'
 import { itemEconomyOn } from '../settings/item-economy'
 import { potionLimitChoices, potionLimitOn } from '../effects/potion-limit'
+import { rankPotionContext } from '../effects/rank-potions'
 
 /** The Compendium Browser tab a benefit's link search opens, by the first kind it links (apps/compendium-browser.ts). */
 const LINK_BROWSE_TABS: Record<string, string> = { skill: 'skills', spell: 'spells', item: 'items', effect: 'effects', actor: 'bestiary' }
@@ -223,6 +224,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       originChoices: { Earth: 'CRAWLSPACE.Build.Earth', Alien: 'CRAWLSPACE.Build.Alien' },
       speciesChoices: { human: 'CRAWLSPACE.Builder.Human', animal: 'CRAWLSPACE.Builder.Animal' },
       backgroundSkills: [0, 1, 2].map((index) => ({ index, value: item._source.system.skills?.[index] ?? '' })),
+      rankPotion: rankPotionContext(item),
       potionLimitChoices: item.type === 'consumable' && potionLimitOn() ? potionLimitChoices(item) : null,
       rarityChoices: Object.fromEntries([['', 'CRAWLSPACE.Craft.Rarity.none'], ...RARITIES.map((rarity) => [rarity, `CRAWLSPACE.Craft.Rarity.${rarity}`])]),
       craftCategoryChoices: Object.fromEntries(craftCategories().map((category) => [category.id, category.label])),
