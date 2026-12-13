@@ -63,6 +63,7 @@
           </div>
           {{#if @root.editable}}
           <span class="row-controls">
+            {{#if @root.canAnimate}}<a data-action="animateAttack" data-tooltip="{{localize 'CRAWLSPACE.Attack.Animation'}}"><i class="fa-solid fa-biohazard"></i></a>{{/if}}
             <a data-action="editAttack" data-tooltip="{{localize 'CRAWLSPACE.Attack.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></a>
             <a data-action="deleteAttack" data-tooltip="{{localize 'CRAWLSPACE.Attack.Delete'}}"><i class="fa-solid fa-trash"></i></a>
           </span>

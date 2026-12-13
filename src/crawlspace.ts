@@ -85,6 +85,7 @@ import { registerItemValues, registerItemValueSettings } from './actors/item-val
 import { registerGearSets, registerGearSetSetting } from './actors/gear-sets'
 import { registerTooltipDelay } from './settings/tooltips'
 import { registerSettingsLinks } from './settings/links'
+import { registerAnimationHooks } from './tokens/animations'
 import { registerAnimationDefaults, syncAnimationDefaults } from './tokens/animation-defaults'
 import { PersonalSpaceSheet } from './sheets/personal-space-sheet'
 import { hideSpaceTypes, migrateLegacySpaces, registerPersonalSpaces, registerPersonalSpaceSetting } from './actors/personal-space'
@@ -181,6 +182,7 @@ Hooks.once('init', () => {
   registerTooltipDelay()
   registerSettingsLinks()
   registerAnimationDefaults()
+  registerAnimationHooks()
   registerSettingsLayout()
   registerHomebrewMenu()
   registerVehicleExplosions()

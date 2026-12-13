@@ -41,6 +41,7 @@ import { stripRankUpgradeText } from '../rules/rank-upgrade-text'
 import { applyBackground, applyBuildItem, openBuildPacks } from '../apps/build-drop'
 import { chooseForm, endForm, forgetForm, formsContext, learnFromTargets, pickForLibrary } from '../actors/forms'
 import { ActionsConfig, actionRowsOf, addActionRow, addToHotlist, cooldownState, HotlistConfig, postAction, runAction } from '../apps/actions-config'
+import { canConfigureAnimations, openMobAttackAnimation } from '../tokens/animations'
 import { actionGroups, actionView, activateHotbar, attackView, hotbarContext, HotlistWindow, mobAttackDamage, postMobAbility, useMobAttack } from '../apps/action-hud'
 
 const { HandlebarsApplicationMixin } = foundry.applications.api
@@ -1354,6 +1355,7 @@ export class MobSheet extends CrawlActorSheet {
       mobDamage: MobSheet.#onMobDamage,
       addAttack: MobSheet.#onAddAttack,
       editAttack: MobSheet.#onEditAttack,
+      animateAttack: MobSheet.#onAnimateAttack,
       deleteAttack: MobSheet.#onDeleteAttack,
       addAbility: MobSheet.#onAddAbility,
       editAbility: MobSheet.#onEditAbility,
@@ -1446,6 +1448,7 @@ export class MobSheet extends CrawlActorSheet {
         context.creatureTypes = CREATURE_TYPES
         break
       case 'main':
+        context.canAnimate = canConfigureAnimations()
         context.attacks = await Promise.all(
           system.attacks.map(async (attack: any, index: number) => {
             const key = `mobAttack:${attack.id || index}`
@@ -1534,6 +1537,10 @@ export class MobSheet extends CrawlActorSheet {
   }
   static async #onEditAttack(this: MobSheet, _event: PointerEvent, target: HTMLElement) {
     return this.openRow('mobAttack', this.#attackIndex(target))
+  }
+  /** Automated Animations' own settings for this attack (tokens/animations.ts). */
+  static async #onAnimateAttack(this: MobSheet, _event: PointerEvent, target: HTMLElement) {
+    return openMobAttackAnimation(this.actor, this.actor.system.attacks[this.#attackIndex(target)])
   }
   static async #onDeleteAttack(this: MobSheet, _event: PointerEvent, target: HTMLElement) {
     return this.deleteRow('system.attacks', this.#attackIndex(target))

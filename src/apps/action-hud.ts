@@ -16,6 +16,7 @@ import { combatantSide, promptDeclaration } from '../combat/combat'
 import { scrollSpell, scrollSpellItem } from '../actors/scrolls'
 import { findSpellData } from '../actors/inherent'
 import { combatantFor, economyOf, economyOn, economyView } from '../combat/economy'
+import { mobAttackAnimationItem } from '../tokens/animations'
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api
 
@@ -308,6 +309,8 @@ export function mobAttackSource(actor: any, attack: any) {
     sources: [attack.name],
     ranged: attack.ranged,
     damage: { formula: attack.damage, types: attack.damageTypes, armorPiercing: attack.armorPiercing, magic: attack.magic, area: !!(String(attack.areaFeet ?? '').trim() || String(attack.aoeType ?? '').trim()) },
+    // Automated Animations plays it by its name, or the animation the GM set for it (tokens/animations.ts).
+    item: mobAttackAnimationItem(actor, attack),
   }
 }
 

@@ -26,6 +26,7 @@ import { applyInjuriesOwed, clearEvadeEdges, setEvadeEdge } from '../effects/crb
 import { applyCardIntervene, degreeText, interveneReach, type InterveneEntry } from './intervene'
 import { killerCrawler } from '../effects/kill-marks'
 import { spendClueEdge } from '../effects/table-aids'
+import { mobAttackAnimationItem, playItemAnimation } from '../tokens/animations'
 
 export type DefenseKind = 'evade' | 'tank' | 'block' | 'clap'
 const DEFENSE_LABELS: Record<string, string> = { evade: 'CRAWLSPACE.Combat.Evade', block: 'CRAWLSPACE.Combat.Block', clap: 'CRAWLSPACE.Combat.Clap' }
@@ -359,6 +360,10 @@ export class CrawlCombat extends Combat {
     })
     declaration.messageId = message.id
     await this.update({ 'flags.crawlspace.declarations': [...this.crawl.declarations, declaration] })
+    // Automated Animations: the attack plays from the mob at the crawlers it's declared against. Hits aren't known
+    // until they defend, so it plays as a hit on each of them.
+    const targetTokens = declaration.targets.map((target) => this.combatants.get(target.combatantId)?.token?.object).filter(Boolean)
+    playItemAnimation(mob.actor, mobAttackAnimationItem(mob.actor, attack), { token: mob.token?.object, targets: targetTokens, hitTargets: targetTokens })
     // Mobs don't roll: declaring the attack is their check and action, so conditions lasting until then end here.
     await endConditionsOn(mob.actor, 'check')
     await endConditionsOn(mob.actor, 'action')

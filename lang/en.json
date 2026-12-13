@@ -511,6 +511,7 @@
       "SizeSmaller": "Size: {target} is {n} classes smaller → Disadvantage",
       "SizeDamage": "Size: +{n} melee damage",
       "Unarmed": "Unarmed strike",
+      "Animation": "Automated Animations: set this attack's animation",
       "Add": "Add Attack",
       "Attack": "Attack",
       "Critical": "Critical",
