@@ -62,3 +62,21 @@ test("a generated potion's name gives its skill", async () => {
 test("the item sheet's comma-separated skills read as a list", () => {
   assert.deepEqual(listedSkills(['Cooking, Pugilism']), ['Cooking', 'Pugilism'])
 })
+
+test('a potion set to one skill or stat names it', async () => {
+  const { potionNameFor, singleSkill } = await import('../src/rules/rank-potions.ts')
+  assert.equal(potionNameFor('+2 Skill Potion', null, 'Lockpicking'), '+2 Skill Potion of Lockpicking')
+  // Changed to another skill: the old one is swapped out.
+  assert.equal(potionNameFor('+2 Skill Potion of Lockpicking', 'Lockpicking', 'Cooking'), '+2 Skill Potion of Cooking')
+  // Changed to a choice or a random skill: the name goes back.
+  assert.equal(potionNameFor('+2 Skill Potion of Lockpicking', 'Lockpicking', null), '+2 Skill Potion')
+  // Already named.
+  assert.equal(potionNameFor('Potion of +2 Lockpicking', null, 'Lockpicking'), 'Potion of +2 Lockpicking')
+  assert.equal(potionNameFor('Potion of +2 Lockpicking', 'Lockpicking', 'Cooking'), 'Potion of +2 Cooking')
+  assert.equal(potionNameFor('Strength Potion', null, 'Strength'), 'Strength Potion')
+  assert.equal(potionNameFor('Odd Tonic', null, 'Charisma'), 'Odd Tonic of Charisma')
+  assert.equal(potionNameFor('Skill Rank Potion Max', null, 'Swimming'), 'Skill Rank Potion Max of Swimming')
+  assert.equal(singleSkill({ mode: 'listed', skills: ['Cooking'] }), 'Cooking')
+  assert.equal(singleSkill({ mode: 'listed', skills: ['Cooking', 'Swimming'] }), null)
+  assert.equal(singleSkill({ mode: 'random', skills: ['Cooking'] }), null)
+})

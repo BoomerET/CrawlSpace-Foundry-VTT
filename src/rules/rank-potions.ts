@@ -83,3 +83,28 @@ export function statFromName(name: string): (typeof STAT_KEYS)[number] | null {
   const match = /\b(strength|intelligence|constitution|dexterity|charisma|str|int|con|dex|cha)\b/i.exec(String(name ?? ''))
   return match ? words[match[1]!.toLowerCase()]! : null
 }
+
+/** The one skill a skill potion raises, when it's set to a single skill (not a choice or a random one). */
+export function singleSkill(target: PotionTarget | undefined): string | null {
+  const listed = listedSkills(target?.skills)
+  return target?.mode === 'listed' && listed.length === 1 ? listed[0]! : null
+}
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * A potion's name naming what it raises: "+2 Skill Potion" set to Lockpicking is "+2 Skill Potion of Lockpicking".
+ * `before` is what the name may already end with ("of Cooking", from an earlier setting), swapped or dropped; a name
+ * that already names it is kept.
+ */
+export function potionNameFor(name: string, before: string | null, after: string | null): string {
+  const text = String(name ?? '').trim()
+  const suffix = before ? new RegExp(`\\s+of\\s+${escapeRegExp(before)}$`, 'i') : null
+  const base = suffix && suffix.test(text) ? text.replace(suffix, '') : text
+  if (!after) return base
+  if (new RegExp(`\\b${escapeRegExp(after)}\\b`, 'i').test(base)) return base
+  // The loot generator's "Potion of +2 Lockpicking": the skill goes where the old one was.
+  const generated = /^(potion\s+of\s+(?:\+\d+|maximum)\s+)(.+)$/i.exec(base)
+  if (generated && !/^skills?$/i.test(generated[2]!)) return `${generated[1]}${after}`
+  return `${base} of ${after}`
+}

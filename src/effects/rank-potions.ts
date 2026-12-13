@@ -5,7 +5,7 @@
  * skill's Rank (learning it at that Rank if the crawler hasn't got it) or the stat.
  */
 import { potionLimitKind } from '../rules/potion-limit'
-import { listedSkills, namedPotionSkill, pickPotionSkill, potionAmount, raisedRank, skillTargetUnset, SKILL_POTION_MODES, STAT_KEYS, statFromName, statTargetUnset } from '../rules/rank-potions'
+import { listedSkills, namedPotionSkill, pickPotionSkill, potionNameFor, singleSkill, potionAmount, raisedRank, skillTargetUnset, SKILL_POTION_MODES, STAT_KEYS, statFromName, statTargetUnset } from '../rules/rank-potions'
 
 const t = (key: string, data?: Record<string, unknown>) =>
   data ? game.i18n.format(`CRAWLSPACE.RankPotion.${key}`, data) : game.i18n.localize(`CRAWLSPACE.RankPotion.${key}`)
@@ -125,7 +125,24 @@ async function onCreatePotion(item: any, options: any, userId: string) {
   }
 }
 
+/** What a potion's name should end with: its one skill, or its stat; null for a choice or a random skill. */
+function namedTarget(kind: string | null, target: any) {
+  if (kind === 'skill') return singleSkill(target)
+  if (kind === 'stat') return STAT_KEYS.includes(target?.stat) ? statLabel(target.stat) : null
+  return null
+}
+
+/** A potion set to one skill or stat names it: "+2 Skill Potion of Lockpicking" (unless the name is being changed too). */
+function renameForTarget(item: any, changes: any) {
+  if (item.type !== 'consumable' || changes.name !== undefined || !foundry.utils.hasProperty(changes, 'system.potionTarget')) return
+  const kind = potionLimitKind(item)
+  const after = foundry.utils.mergeObject(foundry.utils.deepClone(item._source.system.potionTarget ?? {}), foundry.utils.getProperty(changes, 'system.potionTarget'), { inplace: false })
+  const name = potionNameFor(item.name, namedTarget(kind, item.system.potionTarget), namedTarget(kind, after))
+  if (name && name !== item.name) changes.name = name
+}
+
 export function registerRankPotions() {
+  Hooks.on('preUpdateItem', (item: any, changes: any) => renameForTarget(item, changes))
   Hooks.on('createItem', (item: any, options: any, userId: string) => {
     onCreatePotion(item, options, userId).catch((error) => console.error('CrawlSpace | potion target', error))
   })
