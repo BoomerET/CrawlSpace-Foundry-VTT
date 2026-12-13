@@ -360,10 +360,6 @@ export class CrawlCombat extends Combat {
     })
     declaration.messageId = message.id
     await this.update({ 'flags.crawlspace.declarations': [...this.crawl.declarations, declaration] })
-    // Automated Animations: the attack plays from the mob at the crawlers it's declared against. Hits aren't known
-    // until they defend, so it plays as a hit on each of them.
-    const targetTokens = declaration.targets.map((target) => this.combatants.get(target.combatantId)?.token?.object).filter(Boolean)
-    playItemAnimation(mob.actor, mobAttackAnimationItem(mob.actor, attack), { token: mob.token?.object, targets: targetTokens, hitTargets: targetTokens })
     // Mobs don't roll: declaring the attack is their check and action, so conditions lasting until then end here.
     await endConditionsOn(mob.actor, 'check')
     await endConditionsOn(mob.actor, 'action')
@@ -553,6 +549,16 @@ export class CrawlCombat extends Combat {
     const hit = declaration.targets.filter((target) => target.response?.hit ?? false)
     const unanswered = declaration.targets.filter((target) => !target.response)
     if (unanswered.length) ui.notifications.info(game.i18n.format('CRAWLSPACE.Combat.Unanswered', { names: unanswered.map((t) => t.name).join(', ') }))
+    // Automated Animations: the attack plays when it's resolved, from the mob at every crawler it was declared against;
+    // the ones who avoided it see a miss. A crawler who never answered takes it as a hit, as the damage does.
+    const tokenOf = (target: { combatantId: string }) => this.combatants.get(target.combatantId)?.token?.object
+    const attack = (mob?.system?.attacks ?? []).find((entry: any) => entry.id === declaration.attack.id) ?? declaration.attack
+    const mobToken = this.combatants.get(declaration.mobCombatantId)?.token?.object
+    if (mob) playItemAnimation(mob, mobAttackAnimationItem(mob, attack), {
+      token: mobToken,
+      targets: declaration.targets.map(tokenOf).filter(Boolean),
+      hitTargets: [...hit, ...unanswered].map(tokenOf).filter(Boolean),
+    })
     if (!hit.length && !unanswered.length) return ui.notifications.info(game.i18n.localize('CRAWLSPACE.Combat.AllAvoided'))
     // The Size rule's melee damage, when every crawler hit qualifies for it.
     const { damage, details } = withSizeDamage<AttackDamage>(
