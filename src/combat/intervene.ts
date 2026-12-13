@@ -145,9 +145,20 @@ export async function interveneOnDefense(message: any, combatantId: string) {
 /** The helper's combatant in this combat, on the crawlers' side, other than the attack's target. */
 function helperCombatant(combat: any, targetCombatantId: string) {
   const helper = helperActor()
-  const combatant = helper ? combat.combatants.find((entry: any) => entry.actor === helper || entry.actor?.uuid === helper.uuid) : null
-  if (!combatant) {
+  if (!helper) {
     ui.notifications.warn(t('NoHelper'))
+    return null
+  }
+  // The selected token's combatant, or the crawler's, whether its token is linked or not (an unlinked token's actor is
+  // its own copy, so the user's character matches it by the actor it was made from).
+  const tokenIds = new Set((canvas?.tokens?.controlled ?? []).filter((token: any) => token.actor === helper).map((token: any) => token.document.id))
+  const baseId = helper.token?.actorId ?? helper.id
+  const combatant =
+    combat.combatants.find((entry: any) => tokenIds.has(entry.tokenId)) ??
+    combat.combatants.find((entry: any) => entry.actor === helper || entry.actor?.uuid === helper.uuid) ??
+    combat.combatants.find((entry: any) => entry.actorId === baseId && entry.actor?.type === 'crawler')
+  if (!combatant) {
+    ui.notifications.warn(t('NotInCombat', { name: helper.name }))
     return null
   }
   if (combatant.id === targetCombatantId) {

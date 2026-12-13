@@ -4276,6 +4276,7 @@
       "Added": "{name} intervened: +{value}",
       "NewTotal": "New total {total}",
       "NoHelper": "Select your crawler's token (or set your character) to help.",
+      "NotInCombat": "{name} isn't in this combat. Add their token to the Combat Tracker to help.",
       "NotYourself": "You can't Intervene, Catch or Taunt for yourself.",
       "UseCard": "Intervene comes after the roll: use the Intervene button on the failed roll's chat card.",
       "Catch": "Catch",
