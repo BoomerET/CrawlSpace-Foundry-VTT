@@ -6,6 +6,7 @@ import { applyUndo } from './documents/undo'
 import { formMissingRequest } from './actors/forms'
 import { closeAllocationWindows, promptAllocation, type GrindingAnswer, type GrindingAsk } from './apps/grinding'
 import { performShop, shopBroadcast, type ShopRequest } from './apps/shop'
+import { potionLimitMessage, type PotionLimitRequest } from './effects/potion-limit'
 /**
  * GM relay. Players can't update actors or combats they don't own, so those requests travel over the system
  * socket and the active GM's client performs them. Only whitelisted methods can be called this way.
@@ -35,6 +36,7 @@ type Request =
   | { type: 'shopNotice'; userId: string; key: string; data: Record<string, unknown>; error: boolean }
   | { type: 'shopOpen'; merchantUuid: string }
   | { type: 'gmTool'; op: string; args: unknown[]; userId: string }
+  | PotionLimitRequest
 
 /** GM-side handlers other modules register (apps/table-tools.ts), called through `gmTool`. */
 const GM_TOOLS = new Map<string, (userId: string, ...args: any[]) => unknown>()
@@ -118,6 +120,8 @@ export function registerSocket() {
   if (!game.user.isGM) game.socket.emit(CHANNEL, { type: 'grindingResend', userId: game.user.id } satisfies Request)
   game.socket.on(CHANNEL, (request: Request, senderId?: string) => {
     if (request.type.startsWith('grinding')) return grindingMessage(request, senderId)
+    // A third skill or stat potion waits for the GM (effects/potion-limit.ts).
+    if (request.type === 'potionAsk' || request.type === 'potionAnswer') return void potionLimitMessage(request)
     // Item Economy shops: a notice for one player, or a shop the GM opened for everyone (apps/shop.ts).
     if (request.type === 'shopNotice' || request.type === 'shopOpen') return void shopBroadcast(request)
     if (request.type === 'builderError') {

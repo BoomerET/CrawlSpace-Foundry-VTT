@@ -65,6 +65,7 @@
     <label>{{localize "CRAWLSPACE.Item.Skill"}}<input name="system.skill" value="{{systemSource.skill}}"></label>
     <label>{{localize "CRAWLSPACE.Item.ConsumableType"}}<input type="text" name="system.consumableType" value="{{systemSource.consumableType}}"></label>
     <label>{{localize "CRAWLSPACE.Craft.RarityLabel"}}<select name="system.rarity">{{selectOptions rarityChoices selected=systemSource.rarity localize=true}}</select></label>
+    {{#if potionLimitChoices}}<label data-tooltip="{{localize 'CRAWLSPACE.PotionLimit.Hint'}}">{{localize "CRAWLSPACE.PotionLimit.Label"}}<select name="system.potionLimit">{{selectOptions potionLimitChoices selected=systemSource.potionLimit}}</select></label>{{/if}}
     <label class="check"><input type="checkbox" name="system.healing.slots" {{checked systemSource.healing.slots}}> {{localize "CRAWLSPACE.Item.HealSlots"}}</label>
     <label>{{localize "CRAWLSPACE.Item.Healing"}}<input type="text" name="system.healing.formula" value="{{systemSource.healing.formula}}"></label>
     <label>{{localize "CRAWLSPACE.Item.ManaRestore"}}<input type="text" name="system.manaRestore" value="{{systemSource.manaRestore}}"></label>

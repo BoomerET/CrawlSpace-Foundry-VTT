@@ -86,6 +86,7 @@ import { registerGearSets, registerGearSetSetting } from './actors/gear-sets'
 import { registerTooltipDelay } from './settings/tooltips'
 import { registerSettingsLinks } from './settings/links'
 import { registerAnimationHooks } from './tokens/animations'
+import { registerPotionLimitSetting } from './effects/potion-limit'
 import { registerAnimationDefaults, syncAnimationDefaults } from './tokens/animation-defaults'
 import { PersonalSpaceSheet } from './sheets/personal-space-sheet'
 import { hideSpaceTypes, migrateLegacySpaces, registerPersonalSpaces, registerPersonalSpaceSetting } from './actors/personal-space'
@@ -183,6 +184,7 @@ Hooks.once('init', () => {
   registerSettingsLinks()
   registerAnimationDefaults()
   registerAnimationHooks()
+  registerPotionLimitSetting()
   registerSettingsLayout()
   registerHomebrewMenu()
   registerVehicleExplosions()

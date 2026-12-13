@@ -374,6 +374,8 @@ export class ConsumableData extends foundry.abstract.TypeDataModel {
       damage: damageSchema(),
       healing: new fields.SchemaField({ formula: text(), slots: new fields.BooleanField({ initial: true }) }),
       manaRestore: text(),
+      /** Which potion limit it counts toward; auto goes by the name (rules/potion-limit.ts). */
+      potionLimit: new fields.StringField({ required: true, initial: 'auto', choices: ['auto', 'none', 'skill', 'stat'] }),
       /**
        * A scroll's spell: using the consumable casts it at this Rank, free of Mana, and uses one up (actors/scrolls.ts).
        * With learn on it is a tome: using it teaches the spell at this Rank instead, and uses one up.

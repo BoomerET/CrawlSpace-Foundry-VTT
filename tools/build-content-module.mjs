@@ -11,6 +11,7 @@ import { buildEffect, convertRow, stableId } from '../src/import/convert.ts'
 import { BUFFS, REFLECTION_MAX_STACKS, buffDescription } from '../src/rules/buffs.ts'
 import { missingNamedChanges } from '../src/rules/debuffs.ts'
 import { isRangedAttackText } from '../src/rules/damage-effects.ts'
+import { potionKindFromName } from '../src/rules/potion-limit.ts'
 import { overrideRuleEffects } from '../src/import/homebrew-format.ts'
 import { priceDocuments } from '../src/rules/item-economy.ts'
 import { ROOT, COLLECTION_FOR, ITEM_TYPE_LABELS, assertPacksClosed, compile, foldersFor, keyify, loadCrawlSpaceEnv, readContent, stamp, writeSource } from './lib.mjs'
@@ -139,6 +140,19 @@ const rangedSkills = byPack.skills.filter((skill) => skill.system?.isAttack && i
 for (const skill of byPack.skills) {
   if (!/^aim(ing)?$/i.test(skill.name.trim()) || skill.system.damageEffect?.skills?.length) continue
   skill.system.damageEffect = { ...skill.system.damageEffect, enabled: true, skills: rangedSkills }
+}
+
+// Skill potions are drunk: one the database files as loot ("+1 Skill Potion") becomes a potion, so Use drinks it and the
+// potion limit counts it (rules/potion-limit.ts).
+{
+  let converted = 0
+  for (const item of byPack.items ?? []) {
+    if (item.type !== 'loot' || potionKindFromName(item.name) !== 'skill') continue
+    item.type = 'consumable'
+    item.system = { ...item.system, consumableType: 'potion' }
+    converted++
+  }
+  if (converted) console.log(`items: ${converted} skill potions filed as loot made consumable`)
 }
 
 // Settings the database has no fields for (a damage effect's multiplier and condition, Rank cooldowns) come from a JSON

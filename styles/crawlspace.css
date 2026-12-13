@@ -5562,3 +5562,11 @@ body.system-crawlspace #token-hud.monks-little-details .status-effects .effect-n
   overflow-wrap: break-word !important;
   text-overflow: clip !important;
 }
+
+/* Potion limit counters on the crawler's Inventory tab (effects/potion-limit.ts). */
+.crawlspace.crawler .inventory-top { flex-wrap: wrap; row-gap: 0.4rem; }
+.crawlspace .inventory-top .potion-counter { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.crawlspace .inventory-top .potion-count { display: inline-flex; align-items: center; gap: 3px; }
+.crawlspace .inventory-top .potion-count input { width: 3em; height: 22px; text-align: center; }
+.crawlspace .inventory-top .potion-count.full { color: var(--color-warm-2, #ee9b3a); }
+.crawlspace .inventory-top .potion-count.over { color: var(--color-level-error, #e05252); }

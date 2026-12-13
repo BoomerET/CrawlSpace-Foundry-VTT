@@ -1,5 +1,6 @@
 import { CREATE_ITEM_CLASS } from '../apps/item-create'
 import { notePotion } from '../effects/table-aids'
+import { askPotionLimit, countPotion } from '../effects/potion-limit'
 import { fireTriggers } from '../effects/triggers'
 import { applyCastEffects, runReductions } from '../effects/use-conditions'
 import { recordSpellCast } from '../settings/mana'
@@ -319,10 +320,14 @@ export class CrawlItem extends Item {
 
   async #useConsumable() {
     const system = this.system
+    const actor = this.actor
+    // Two skill and two stat potions over the crawl: a third waits for the GM, and isn't drunk if refused.
+    const potionLimit = await askPotionLimit(actor, this)
+    if (potionLimit === false) return null
     // Counted before it's spent: the last one is gone afterwards.
     if ((Number(system.quantity) || 0) > 0) await recordUse(this)
     if (!(await this.spendOne())) return null
-    const actor = this.actor
+    await countPotion(actor, potionLimit)
     // One potion every other round in combat: sooner brings Potion Sickness (a warning, never a block).
     await notePotion(actor, this)
     if (system.manaRestore) {

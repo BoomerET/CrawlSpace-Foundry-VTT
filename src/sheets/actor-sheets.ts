@@ -42,6 +42,7 @@ import { applyBackground, applyBuildItem, openBuildPacks } from '../apps/build-d
 import { chooseForm, endForm, forgetForm, formsContext, learnFromTargets, pickForLibrary } from '../actors/forms'
 import { ActionsConfig, actionRowsOf, addActionRow, addToHotlist, cooldownState, HotlistConfig, postAction, runAction } from '../apps/actions-config'
 import { canConfigureAnimations, openMobAttackAnimation } from '../tokens/animations'
+import { potionCounterContext } from '../effects/potion-limit'
 import { actionGroups, actionView, activateHotbar, attackView, hotbarContext, HotlistWindow, mobAttackDamage, postMobAbility, useMobAttack } from '../apps/action-hud'
 
 const { HandlebarsApplicationMixin } = foundry.applications.api
@@ -749,6 +750,7 @@ export class CrawlerSheet extends CrawlActorSheet {
           subtypes: category.subtypes.map((subtype) => ({ id: subtype, label: subtypeLabel(category.id, subtype) })),
         }))
         // Determine Value 1: the inventory can be sorted by gold value, most valuable first (the value stays hidden).
+        context.potionCounter = potionCounterContext(actor)
         context.valueSort = valuePerk(actor, 'sort')
         context.valueSorted = context.valueSort && !!actor.getFlag('crawlspace', 'sortByValue')
         const order = (list: any[]) => (context.valueSorted ? sortByValue(list) : list)
