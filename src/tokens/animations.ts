@@ -26,7 +26,9 @@ export function playItemAnimation(actor: any, item: any, options: { hitTargets?:
   const token = options.token ?? actingToken(actor)
   if (!token) return
   const targets = options.targets ?? [...game.user.targets]
-  Promise.resolve(api.playAnimation(token, item, { targets, ...(options.hitTargets ? { hitTargets: options.hitTargets } : {}) })).catch((error: unknown) =>
+  // With hit targets given, the others play as misses (Automated Animations only does that by itself for D&D 5e,
+  // PF2e and Midi-QOL).
+  Promise.resolve(api.playAnimation(token, item, { targets, ...(options.hitTargets ? { hitTargets: options.hitTargets, playOnMiss: true } : {}) })).catch((error: unknown) =>
     console.warn('CrawlSpace | Automated Animations', error),
   )
 }

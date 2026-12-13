@@ -27,6 +27,7 @@ import { applyCardIntervene, degreeText, interveneReach, type InterveneEntry } f
 import { killerCrawler } from '../effects/kill-marks'
 import { spendClueEdge } from '../effects/table-aids'
 import { mobAttackAnimationItem, playItemAnimation } from '../tokens/animations'
+import { animationHitIds, attackAvoided } from '../tokens/mob-attack-animation'
 
 export type DefenseKind = 'evade' | 'tank' | 'block' | 'clap'
 const DEFENSE_LABELS: Record<string, string> = { evade: 'CRAWLSPACE.Combat.Evade', block: 'CRAWLSPACE.Combat.Block', clap: 'CRAWLSPACE.Combat.Clap' }
@@ -64,6 +65,8 @@ export type Declaration = {
   targets: DeclarationTarget[]
   messageId?: string
   damageRolled?: boolean
+  /** Its Automated Animations animation has played (once, when the attack resolved). */
+  animated?: boolean
 }
 
 /** A defense roll's card header, like other checks. */
@@ -451,6 +454,7 @@ export class CrawlCombat extends Combat {
         const otherMessage = game.messages.get(other.messageId)
         if (otherMessage) await otherMessage.update({ content: await this.#renderDeclaration(other) })
       }
+    await this.#animateResolved(declarationId)
     await this.syncDone()
   }
 
@@ -473,6 +477,7 @@ export class CrawlCombat extends Combat {
     if (kind === 'evade') await setEvadeEdge(this.combatants.get(combatantId)?.actor, declaration.mobActorUuid, !!target.response?.edge)
     const message = game.messages.get(declaration.messageId)
     if (message) await message.update({ content: await this.#renderDeclaration(declaration) })
+    await this.#animateResolved(declarationId)
     await this.syncDone()
   }
 
@@ -503,6 +508,7 @@ export class CrawlCombat extends Combat {
     await setEvadeEdge(this.combatants.get(combatantId)?.actor, declaration.mobActorUuid, !!target.response?.edge)
     const message = game.messages.get(declaration.messageId)
     if (message) await message.update({ content: await this.#renderDeclaration(declaration) })
+    await this.#animateResolved(declarationId)
     await this.syncDone()
   }
 
@@ -549,16 +555,7 @@ export class CrawlCombat extends Combat {
     const hit = declaration.targets.filter((target) => target.response?.hit ?? false)
     const unanswered = declaration.targets.filter((target) => !target.response)
     if (unanswered.length) ui.notifications.info(game.i18n.format('CRAWLSPACE.Combat.Unanswered', { names: unanswered.map((t) => t.name).join(', ') }))
-    // Automated Animations: the attack plays when it's resolved, from the mob at every crawler it was declared against;
-    // the ones who avoided it see a miss. A crawler who never answered takes it as a hit, as the damage does.
-    const tokenOf = (target: { combatantId: string }) => this.combatants.get(target.combatantId)?.token?.object
-    const attack = (mob?.system?.attacks ?? []).find((entry: any) => entry.id === declaration.attack.id) ?? declaration.attack
-    const mobToken = this.combatants.get(declaration.mobCombatantId)?.token?.object
-    if (mob) playItemAnimation(mob, mobAttackAnimationItem(mob, attack), {
-      token: mobToken,
-      targets: declaration.targets.map(tokenOf).filter(Boolean),
-      hitTargets: [...hit, ...unanswered].map(tokenOf).filter(Boolean),
-    })
+    await this.#animateResolved(declarationId, true)
     if (!hit.length && !unanswered.length) return ui.notifications.info(game.i18n.localize('CRAWLSPACE.Combat.AllAvoided'))
     // The Size rule's melee damage, when every crawler hit qualifies for it.
     const { damage, details } = withSizeDamage<AttackDamage>(
@@ -585,10 +582,32 @@ export class CrawlCombat extends Combat {
       },
     )
     declaration.damageRolled = true
+    declaration.animated = true
     await this.update({ 'flags.crawlspace.declarations': declarations })
     const message = game.messages.get(declaration.messageId)
     if (message) await message.update({ content: await this.#renderDeclaration(declaration) })
     await this.syncDone()
+  }
+
+  /**
+   * Automated Animations: a declared attack plays once, when it's resolved: when every crawler it targets has avoided
+   * it, or when the GM rolls its damage (`damage`). It plays from the mob at each crawler it now targets (after any
+   * Catch or Taunt), as a hit on those it hit and those who Blocked or Clapped it, and a miss on those who evaded.
+   */
+  async #animateResolved(declarationId: string, damage = false) {
+    const declaration = this.crawl.declarations.find((entry) => entry.id === declarationId)
+    if (!declaration || declaration.animated || !(damage || attackAvoided(declaration.targets))) return
+    const declarations = this.crawl.declarations.map((entry) => (entry.id === declarationId ? { ...entry, animated: true } : entry))
+    await this.update({ 'flags.crawlspace.declarations': declarations })
+    const mob: any = await fromUuid(declaration.mobActorUuid)
+    if (!mob) return
+    const tokenOf = (combatantId: string) => this.combatants.get(combatantId)?.token?.object
+    const attack = (mob.system?.attacks ?? []).find((entry: any) => entry.id === declaration.attack.id) ?? declaration.attack
+    playItemAnimation(mob, mobAttackAnimationItem(mob, attack), {
+      token: tokenOf(declaration.mobCombatantId),
+      targets: declaration.targets.map((target) => tokenOf(target.combatantId)).filter(Boolean),
+      hitTargets: animationHitIds(declaration.targets).map(tokenOf).filter(Boolean),
+    })
   }
 
   async #renderDeclaration(declaration: Declaration) {
