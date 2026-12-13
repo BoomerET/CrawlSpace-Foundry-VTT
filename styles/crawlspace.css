@@ -5532,17 +5532,24 @@
 
 /* Token HUD status palette with Monk's Little Details' "Alter the Token HUD status effects" on (it adds the names
    beside each icon). Its 16px one-line names cut off ours ("Long-Term M…" twice), and its fixed height runs past the
-   rows. Here names wrap to two lines at a smaller size and the panel is as tall as its rows. Foundry puts module
-   styles in a layer after the system's, so these are !important: important rules in an earlier layer win. */
+   rows. Here names wrap to two lines at a smaller size and the panel is as tall as its rows: core caps the palette at
+   eight rows, and the module lets the rest spill out below it. The panel stays dark, so core's white SVG icons
+   (Dead, Invisible, the buffs) keep their own colour instead of the light theme's darkening filter. Foundry puts
+   module styles in a layer after the system's, so these are !important: important rules in an earlier layer win. */
 body.system-crawlspace #token-hud.monks-little-details .status-effects {
   grid-template-columns: repeat(4, 136px) !important;
   height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  background: rgba(0, 0, 0, 0.85) !important;
+  color: #e8e8e8 !important;
   --effect-padding: 0px !important;
   gap: 2px 4px !important;
   padding: 6px !important;
   line-height: 1 !important;
 }
 body.system-crawlspace #token-hud.monks-little-details .status-effects .effect-container { height: 30px !important; padding: 1px !important; }
+body.system-crawlspace #token-hud.monks-little-details .status-effects .effect-control[src$=".svg"] { filter: none !important; }
 body.system-crawlspace #token-hud.monks-little-details .status-effects .effect-control {
   height: 28px !important;
   margin: 0 !important;

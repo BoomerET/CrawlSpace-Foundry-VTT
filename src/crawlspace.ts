@@ -68,7 +68,7 @@ import { TokenMakerApp } from './apps/token-maker'
 import { HeadshotMakerApp } from './apps/headshot-maker'
 import { CrawlItemSheet } from './sheets/item-sheet'
 import { CrawlEffectSheet } from './sheets/effect-sheet'
-import { DEBUFFS } from './rules/debuffs'
+import { DEBUFFS, debuffImg } from './rules/debuffs'
 import { registerSocket } from './socket'
 import { registerCraftSettings, registerCrafting } from './actors/crafting'
 import { registerElites } from './actors/elite'
@@ -261,7 +261,7 @@ Hooks.once('init', () => {
     CONFIG.statusEffects.push({
       id: debuff.id,
       name: debuff.name,
-      img: `systems/crawlspace/assets/debuffs/${debuff.id}.png`,
+      img: debuffImg(debuff.id),
       description: `<p>${debuff.effect}</p><p><em>${debuff.duration}</em></p>`,
       duration: debuff.durationSeconds ? { value: debuff.durationSeconds, units: 'seconds' } : undefined,
       system: {

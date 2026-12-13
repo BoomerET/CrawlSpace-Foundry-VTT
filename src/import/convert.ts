@@ -7,7 +7,7 @@ import { tokenSquares } from '../rules/token-size.ts'
  */
 import { damageEffectFromText } from '../rules/damage-effects.ts'
 import { effectPropertiesToActiveEffects, type CrawlEffectProperty } from '../effects/mapping.ts'
-import { debuffByName, missingNamedChanges, missingStandardChanges } from '../rules/debuffs.ts'
+import { debuffByName, debuffImg, missingNamedChanges, missingStandardChanges } from '../rules/debuffs.ts'
 import { raceClassGrant } from '../crawlspace-shared/shared/raceClassGrants.ts'
 import { linkedEffects } from '../rules/build-links.ts'
 import { durationSeconds, durationEvent } from '../rules/time.ts'
@@ -287,7 +287,7 @@ export function buffToEffect(data: Record<string, any>, img = ICONS.buff) {
   changes.push(...(missingNamedChanges(str(data.name), changes as any) as any[]))
   return {
     name: str(data.name) || 'Condition',
-    img: standard ? `systems/crawlspace/assets/debuffs/${standard.id}.png` : imagePath(properties.icon) || img,
+    img: standard ? debuffImg(standard.id) : imagePath(properties.icon) || img,
     type: 'base',
     description: toHtml(data.description),
     disabled: false,
@@ -1082,7 +1082,7 @@ export function characterToActor(input: Record<string, any>, options: { importIn
     effects.push({
       _id: stableId(`${name}-debuff-${definition.id}`),
       name: definition.name,
-      img: `systems/crawlspace/assets/debuffs/${definition.id}.png`,
+      img: debuffImg(definition.id),
       type: 'base',
       statuses: [definition.id],
       description: `<p>${escapeHtml(definition.effect)}</p>`,

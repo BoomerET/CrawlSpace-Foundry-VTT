@@ -82,6 +82,10 @@ export const DEBUFFS: DebuffDefinition[] = raw.map((definition) => ({
   stackable: /Stackable\./i.test(definition.effect),
 }))
 
+/** A standard debuff's icon. Potion Sickness came after the debuff art: a core icon until it has its own. */
+const NO_ART: Record<string, string> = { 'potion-sickness': 'icons/svg/acid.svg' }
+export const debuffImg = (id: string) => NO_ART[id] ?? `systems/crawlspace/assets/debuffs/${id}.png`
+
 export const debuffById = (id: string) => DEBUFFS.find((debuff) => debuff.id === id)
 export const debuffByName = (name: string) =>
   DEBUFFS.find((debuff) => debuff.name.toLowerCase() === String(name ?? '').trim().toLowerCase())
