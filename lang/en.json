@@ -977,6 +977,12 @@
       "Award": "Award",
       "Effects": "Effects"
     },
+    "Examine": {
+      "Crawler": "Crawler Examine",
+      "Party": "Party Examine",
+      "Kills": "Kills",
+      "NoKills": "No kills yet."
+    },
     "Marks": {
       "Title": "Kills",
       "WindowTitle": "Kills: {name}",

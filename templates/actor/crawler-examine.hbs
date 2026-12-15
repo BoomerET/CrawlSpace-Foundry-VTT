@@ -1,0 +1,29 @@
+{{!-- The crawler sheet for Crawler Examine and Party Examine (actors/examine.ts): only what the role shows. --}}
+<section class="crawl-examine crawl-party-screen" data-role="{{role}}">
+  <p class="examine-role"><i class="fa-solid fa-magnifying-glass"></i> {{roleLabel}}</p>
+  {{#if party}}
+  <div class="party-members">
+    {{> "systems/crawlspace/templates/apps/party-member.hbs" member=member examine=true}}
+  </div>
+  {{else}}
+  <header class="examine-head">
+    <img class="examine-portrait" src="{{img}}" alt="{{name}}">
+    <div>
+      <h2>{{name}}</h2>
+      <div class="member-line">
+        <span>{{localize "CRAWLSPACE.Crawler.Level"}} <b>{{level}}</b></span>
+        <span>{{race}}</span>
+        <span>{{className}}</span>
+      </div>
+    </div>
+  </header>
+  {{/if}}
+  {{#if flavor}}<p class="examine-flavor">{{flavor}}</p>{{/if}}
+  <h3>{{localize "CRAWLSPACE.Examine.Kills"}}</h3>
+  {{#if marks.length}}
+  <div class="frame-marks examine-marks">{{#each marks as |mark|}}<span class="frame-mark mark-{{mark.tier}}"><i class="fa-solid fa-{{mark.icon}}"></i><b>x{{mark.count}}</b></span>{{/each}}</div>
+  <p class="hint">{{marksLabel}}</p>
+  {{else}}
+  <p class="hint">{{localize "CRAWLSPACE.Examine.NoKills"}}</p>
+  {{/if}}
+</section>

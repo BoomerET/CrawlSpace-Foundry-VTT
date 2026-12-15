@@ -25,9 +25,14 @@ const SLOTS: SlotDef[] = [
 
 const pct = (value: number, total: number) => `${((value / total) * 100).toFixed(3)}%`
 
-/** Item facts for the hover card. */
-function tooltip(item: any) {
+/** Item facts for the hover card. Brief (Party Examine, actors/examine.ts): what the item is and where it's worn, not what it does. */
+function tooltip(item: any, brief = false) {
   const system = item.system
+  const escape = foundry.utils.escapeHTML
+  if (brief) {
+    const facts = [game.i18n.localize(`TYPES.Item.${item.type}`), item.type === 'equipment' ? GEAR_SLOTS[system.slot as keyof typeof GEAR_SLOTS] : ''].filter(Boolean)
+    return `<div class="crawl-doll-tip"><strong>${escape(item.name)}</strong><div class="facts">${facts.map((fact) => `<span>${escape(String(fact))}</span>`).join('')}</div></div>`
+  }
   const facts = [
     game.i18n.localize(`TYPES.Item.${item.type}`),
     item.type === 'equipment' ? GEAR_SLOTS[system.slot as keyof typeof GEAR_SLOTS] : '',
@@ -37,13 +42,12 @@ function tooltip(item: any) {
   ].filter(Boolean)
   const text = String(system.description ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
   const short = text.length > 220 ? `${text.slice(0, 217)}…` : text
-  const escape = foundry.utils.escapeHTML
   return `<div class="crawl-doll-tip"><strong>${escape(item.name)}</strong>${system.broken ? ` <em class="broken">${escape(game.i18n.localize('CRAWLSPACE.Item.Broken'))}</em>` : ''}<div class="facts">${facts.map((fact) => `<span>${escape(String(fact))}</span>`).join('')}</div>${short ? `<p>${escape(short)}</p>` : ''}</div>`
 }
 
-const slotItem = (item: any) => (item ? { id: item.id, uuid: item.uuid, name: item.name, img: item.img, tooltip: tooltip(item), broken: !!item.system.broken } : null)
+const slotItem = (item: any, brief = false) => (item ? { id: item.id, uuid: item.uuid, name: item.name, img: item.img, tooltip: tooltip(item, brief), broken: !!item.system.broken } : null)
 
-export function paperDollContext(actor: any) {
+export function paperDollContext(actor: any, { brief = false }: { brief?: boolean } = {}) {
   const items = [...actor.items]
   const equipped = items.filter((item: any) => item.system?.equipped)
   const held = heldItems(items)
@@ -74,7 +78,7 @@ export function paperDollContext(actor: any) {
       slot: ['mainHand', 'offHand'].includes(def.key) ? '' : def.key,
       hand: def.key === 'mainHand' ? 'main' : def.key === 'offHand' ? 'off' : '',
       style: `left:${pct(def.x - SLOT / 2, W)};top:${pct(def.y - SLOT / 2, H)};width:${pct(SLOT, W)};height:${pct(SLOT, H)}`,
-      item: slotItem(filled[def.key]),
+      item: slotItem(filled[def.key], brief),
       twoHandedEcho: def.key === 'offHand' && !!twoHanded && filled.offHand?.id === twoHanded.id,
     }
   })
@@ -83,7 +87,7 @@ export function paperDollContext(actor: any) {
     viewBox: `0 0 ${W} ${H}`,
     frame: `M14,2 H${W - 14} L${W - 2},14 V${H - 14} L${W - 14},${H - 2} H14 L2,${H - 14} V14 Z`,
     slots,
-    accessories: accessories.map(slotItem),
+    accessories: accessories.map((item: any) => slotItem(item, brief)),
     accessoryCount: accessories.length,
     accessoryLimit: ACCESSORY_LIMIT,
     canAddAccessory: accessories.length < ACCESSORY_LIMIT,

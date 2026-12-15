@@ -28,6 +28,7 @@ import { suggestOnSheet } from '../actors/item-economy'
 import { itemEconomyOn } from '../settings/item-economy'
 import { potionLimitChoices, potionLimitOn } from '../effects/potion-limit'
 import { rankPotionContext } from '../effects/rank-potions'
+import { examineRoleOf } from '../actors/examine'
 
 /** The Compendium Browser tab a benefit's link search opens, by the first kind it links (apps/compendium-browser.ts). */
 const LINK_BROWSE_TABS: Record<string, string> = { skill: 'skills', spell: 'spells', item: 'items', effect: 'effects', actor: 'bestiary' }
@@ -90,6 +91,13 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       removeSetMember: CrawlItemSheet.#onRemoveSetMember,
       suggestPrice: CrawlItemSheet.#onSuggestPrice,
     },
+  }
+
+  /** An item on a crawler opens only for those who see the whole crawler: examining it shows the gear, not what it does (actors/examine.ts). */
+  get isVisible() {
+    const parent = this.document.parent
+    if (parent && examineRoleOf(parent) !== 'full') return false
+    return super.isVisible
   }
 
   static PARTS = {

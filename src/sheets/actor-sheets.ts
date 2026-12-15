@@ -43,6 +43,7 @@ import { chooseForm, endForm, forgetForm, formsContext, learnFromTargets, pickFo
 import { ActionsConfig, actionRowsOf, addActionRow, addToHotlist, cooldownState, HotlistConfig, postAction, runAction } from '../apps/actions-config'
 import { canConfigureAnimations, openMobAttackAnimation } from '../tokens/animations'
 import { potionCounterContext } from '../effects/potion-limit'
+import { examineContext, examineRoleOf, examines } from '../actors/examine'
 import { actionGroups, actionView, activateHotbar, attackView, hotbarContext, HotlistWindow, mobAttackDamage, postMobAbility, useMobAttack } from '../apps/action-hud'
 
 const { HandlebarsApplicationMixin } = foundry.applications.api
@@ -162,6 +163,8 @@ class CrawlActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   async _prepareContext(options: any) {
     const context = await super._prepareContext(options)
+    // Crawler Examine and Party Examine (actors/examine.ts): the examine part prepares its own, and nothing else is read.
+    if (examines(this.actor)) return context
     const actor = this.actor
     const system = actor.system
     context.system = system
@@ -594,6 +597,9 @@ const INVENTORY_BROWSE: Record<string, { tab: string; filter?: string }> = {
   other: { tab: 'items', filter: 'type:loot' },
 }
 
+/** The window for an examine view: small for Crawler Examine, the party card's width for Party Examine. */
+const examineSize = (role: string): { width: number; height: number | 'auto' } | null => (role === 'party' ? { width: 760, height: 720 } : role === 'crawler' ? { width: 460, height: 'auto' } : null)
+
 export class CrawlerSheet extends CrawlActorSheet {
   static DEFAULT_OPTIONS: any = {
     classes: ['crawler'],
@@ -668,6 +674,24 @@ export class CrawlerSheet extends CrawlActorSheet {
   /** The Calculations drawer stays open across re-renders. */
   #calculationsOpen = false
 
+  /**
+   * Crawler Examine and Party Examine see one part, the examine view (actors/examine.ts), in a smaller window;
+   * Observer and Owner see the whole sheet.
+   */
+  _initializeApplicationOptions(options: any) {
+    options = super._initializeApplicationOptions(options)
+    options.position = { ...options.position, ...examineSize(examineRoleOf(options.document)) }
+    return options
+  }
+
+  /** The role the sheet was last drawn for: a change resizes the window to suit the other view. */
+  #drawnRole = ''
+
+  _configureRenderParts(options: any) {
+    const parts = super._configureRenderParts(options)
+    return examines(this.actor) ? { examine: { template: 'systems/crawlspace/templates/actor/crawler-examine.hbs', scrollable: [''] } } : parts
+  }
+
   async _preparePartContext(partId: string, context: any, options: any) {
     context = await super._preparePartContext(partId, context, options)
     if (context.tabs?.[partId]) context.tab = context.tabs[partId]
@@ -675,6 +699,9 @@ export class CrawlerSheet extends CrawlActorSheet {
     const system = actor.system
     const items = [...actor.items].sort((a: any, b: any) => (a.sort || 0) - (b.sort || 0))
     switch (partId) {
+      case 'examine':
+        Object.assign(context, examineContext(actor, examineRoleOf(actor)))
+        break
       case 'sidebar': {
         context.companions = followersOf(actor).map((follower: any) => ({
           uuid: follower.uuid,
@@ -938,6 +965,14 @@ export class CrawlerSheet extends CrawlActorSheet {
 
   async _onRender(context: any, options: any) {
     await super._onRender(context, options)
+    // A role that changed while the sheet was open leaves the other view's parts behind: they go.
+    const examining = examines(this.actor)
+    const role = examineRoleOf(this.actor)
+    if (this.#drawnRole && this.#drawnRole !== role) this.setPosition(examineSize(role) ?? { width: CrawlerSheet.DEFAULT_OPTIONS.position.width, height: CrawlerSheet.DEFAULT_OPTIONS.position.height })
+    this.#drawnRole = role
+    this.element.classList.toggle('examining', examining)
+    for (const part of this.element.querySelectorAll('[data-application-part]')) if (((part as HTMLElement).dataset.applicationPart === 'examine') !== examining) part.remove()
+    if (examining) return
     activateHotbar(this.element, this.actor)
     this.element.querySelector('details.char-calculations')?.addEventListener('toggle', (event: Event) => {
       this.#calculationsOpen = (event.currentTarget as HTMLDetailsElement).open

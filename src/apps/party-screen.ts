@@ -70,8 +70,8 @@ const statusName = (id: string) => {
   return status ? game.i18n.localize(status.name) : id
 }
 
-/** What a member's card shows when its name is clicked. */
-function memberDetails(actor: any, skills: any[], spells: any[]) {
+/** What a member's card shows when its name is clicked. Brief: the paper doll's tooltips leave out what the gear does. */
+function memberDetails(actor: any, skills: any[], spells: any[], brief = false) {
   const system = actor.system
   const traits = system.traits ?? {}
   const list = (set: any) => [...(set ?? [])].map(String).sort((a, b) => a.localeCompare(b))
@@ -81,9 +81,46 @@ function memberDetails(actor: any, skills: any[], spells: any[]) {
     immunities: [...list(traits.immunities), ...list(traits.conditionImmunities).map(statusName)],
     vulnerabilities: list(traits.vulnerabilities),
     resistances: list(traits.resistances),
-    doll: paperDollContext(actor),
+    doll: paperDollContext(actor, { brief }),
     skills: skills.map((skill) => ({ ...skill, rankLabel: signedRank(skill.rank) })),
     spells: spells.map((spell) => ({ ...spell, rankLabel: signedRank(spell.rank) })),
+  }
+}
+
+/**
+ * A crawler's card on the Overview tab. The crawler sheet's Party Examine view shows the same card opened
+ * (actors/examine.ts): there the paper doll's tooltips are brief, and its kills show even with the frames' marks turned off.
+ */
+export function partyMemberCard(actor: any, { expanded = false, brief = false, marks = false }: { expanded?: boolean; brief?: boolean; marks?: boolean } = {}) {
+  const system = actor.system
+  const pct = healthPct(system)
+  const mana = system.mana ?? {}
+  const skills = rankedItems(actor, 'skill')
+  const spells = rankedItems(actor, 'spell')
+  const title = titleOf(actor)
+  return {
+    id: actor.id,
+    uuid: actor.uuid,
+    name: actor.name,
+    title: { ...title, before: !!title.text && title.position === 'before', after: !!title.text && title.position === 'after' },
+    img: actor.prototypeToken?.texture?.src || actor.img,
+    canOpen: !!actor.visible,
+    ...marksOf(actor, marks),
+    level: system.details?.level ?? system.level ?? '—',
+    race: system.details?.race || system.race || '—',
+    className: system.details?.className || '—',
+    evade: system.evade?.total ?? '—',
+    dr: system.dr?.total ?? '—',
+    stats: STAT_KEYS.map((key) => ({ code: STATS[key].code, label: STATS[key].label, total: system.attributes?.[key]?.total ?? '—', base: system.attributes?.[key]?.value ?? '—' })),
+    unenhanced: unenhancedTotal(system.attributes),
+    health: { pct, color: healthColor(pct) },
+    mana: { value: mana.value ?? 0, max: mana.max ?? 0, pct: Math.floor(mana.pct ?? 0) },
+    effects: conditionsOf(actor),
+    followers: followerFrames(actor),
+    expanded,
+    details: expanded ? memberDetails(actor, skills, spells, brief) : null,
+    skills,
+    spells,
   }
 }
 
@@ -229,39 +266,7 @@ class PartyScreen extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #overviewContext() {
     const actors = partyCrawlers()
-    const members = actors.map((actor: any) => {
-      const system = actor.system
-      const pct = healthPct(system)
-      const mana = system.mana ?? {}
-      const skills = rankedItems(actor, 'skill')
-      const spells = rankedItems(actor, 'spell')
-      const expanded = this.#expanded.has(actor.id)
-      const title = titleOf(actor)
-      return {
-        id: actor.id,
-        uuid: actor.uuid,
-        name: actor.name,
-        title: { ...title, before: !!title.text && title.position === 'before', after: !!title.text && title.position === 'after' },
-        img: actor.prototypeToken?.texture?.src || actor.img,
-        canOpen: !!actor.visible,
-        ...marksOf(actor),
-        level: system.details?.level ?? system.level ?? '—',
-        race: system.details?.race || system.race || '—',
-        className: system.details?.className || '—',
-        evade: system.evade?.total ?? '—',
-        dr: system.dr?.total ?? '—',
-        stats: STAT_KEYS.map((key) => ({ code: STATS[key].code, label: STATS[key].label, total: system.attributes?.[key]?.total ?? '—', base: system.attributes?.[key]?.value ?? '—' })),
-        unenhanced: unenhancedTotal(system.attributes),
-        health: { pct, color: healthColor(pct) },
-        mana: { value: mana.value ?? 0, max: mana.max ?? 0, pct: Math.floor(mana.pct ?? 0) },
-        effects: conditionsOf(actor),
-        followers: followerFrames(actor),
-        expanded,
-        details: expanded ? memberDetails(actor, skills, spells) : null,
-        skills,
-        spells,
-      }
-    })
+    const members = actors.map((actor: any) => partyMemberCard(actor, { expanded: this.#expanded.has(actor.id) }))
     const leader = leaderActor(actors)
     for (const member of members as any[]) member.leader = member.id === leader?.id
     const skills = partySkills(members.map((member: any) => ({ name: member.name, skills: [...member.skills, ...member.spells] }))).map((skill) => ({

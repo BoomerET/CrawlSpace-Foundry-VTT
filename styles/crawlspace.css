@@ -5583,3 +5583,16 @@ body.system-crawlspace #token-hud.monks-little-details .status-effects .effect-n
 .crawl-rank-potion { display: flex; flex-direction: column; gap: 4px; }
 .crawl-rank-potion .hint { margin: 4px 0 0; font-size: 12px; opacity: 0.8; }
 .crawl-rank-potion select[multiple] { width: 100%; height: 16em; }
+
+/* The crawler sheet for Crawler Examine and Party Examine (actors/examine.ts): one part, no sidebar or tabs. */
+.crawlspace.crawler.examining .window-content { display: block; padding: 0; overflow: hidden; }
+.crawlspace.crawler.examining .crawl-examine { display: flex; flex-direction: column; gap: 8px; height: 100%; padding: 12px; overflow-y: auto; font-size: 13px; }
+.crawl-examine .examine-role { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; }
+.crawl-examine .examine-head { display: flex; align-items: center; gap: 12px; }
+.crawl-examine .examine-portrait { width: 96px; height: 96px; object-fit: cover; border: 1px solid var(--crawl-border); border-radius: 4px; }
+.crawl-examine .examine-head h2 { margin: 0 0 4px; border: none; }
+.crawl-examine .member-line { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.crawl-examine .examine-flavor { margin: 0; white-space: pre-line; font-style: italic; }
+.crawl-examine h3 { margin: 4px 0 0; }
+.crawl-examine .examine-marks { font-size: 14px; }
+.crawl-examine .examine-marks + .hint { margin: 0; }

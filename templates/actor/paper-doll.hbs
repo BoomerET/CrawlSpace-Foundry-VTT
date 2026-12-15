@@ -15,7 +15,7 @@
     <div class="doll-slot {{#if slot.item}}filled{{/if}} {{#if slot.item.broken}}broken{{/if}} {{#if slot.twoHandedEcho}}echo{{/if}}" style="{{slot.style}}"
          data-doll-slot="{{slot.slot}}" data-doll-hand="{{slot.hand}}" {{#if slot.item}}data-item-id="{{slot.item.id}}" data-tooltip-html="{{slot.item.tooltip}}" data-tooltip-direction="UP"{{else}}data-tooltip="{{slot.label}}"{{/if}}>
       {{#if slot.item}}
-      <img src="{{slot.item.img}}" alt="{{slot.item.name}}" data-action="editItem">
+      <img src="{{slot.item.img}}" alt="{{slot.item.name}}" {{#unless ../noOpen}}data-action="editItem"{{/unless}}>
       {{#if (and @root.editable (not slot.twoHandedEcho))}}<a class="doll-unequip" data-action="toggleEquip" data-tooltip="{{localize 'CRAWLSPACE.Item.Unequip'}}"><i class="fa-solid fa-xmark"></i></a>{{/if}}
       {{else}}
       <i class="fa-solid {{slot.icon}} doll-placeholder"></i>
@@ -29,7 +29,7 @@
     <div class="doll-acc-row">
       {{#each doll.accessories as |item|}}
       <div class="doll-slot filled {{#if item.broken}}broken{{/if}}" data-doll-slot="accessory" data-item-id="{{item.id}}" data-tooltip-html="{{item.tooltip}}" data-tooltip-direction="UP">
-        <img src="{{item.img}}" alt="{{item.name}}" data-action="editItem">
+        <img src="{{item.img}}" alt="{{item.name}}" {{#unless ../noOpen}}data-action="editItem"{{/unless}}>
         {{#if @root.editable}}<a class="doll-unequip" data-action="toggleEquip" data-tooltip="{{localize 'CRAWLSPACE.Item.Unequip'}}"><i class="fa-solid fa-xmark"></i></a>{{/if}}
       </div>
       {{/each}}

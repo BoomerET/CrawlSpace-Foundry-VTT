@@ -54,8 +54,8 @@ function badge(effect: any, shields: any[] = []) {
 }
 
 /** Skulls and stars by the name, unless this user hid them. */
-export function marksOf(actor: any) {
-  if (!game.settings.get('crawlspace', 'crawlerMarks')) return { marks: [], marksTooltip: '', marksLabel: '' }
+export function marksOf(actor: any, always = false) {
+  if (!always && !game.settings.get('crawlspace', 'crawlerMarks')) return { marks: [], marksTooltip: '', marksLabel: '' }
   const marks = crawlerMarks(actor.system.kills)
   const lines = marks.map((mark) => `${game.i18n.localize(`CRAWLSPACE.Marks.Kind.${mark.key}`)}: ${mark.count}`)
   return { marks, marksTooltip: lines.join('<br>'), marksLabel: lines.join(', ') }

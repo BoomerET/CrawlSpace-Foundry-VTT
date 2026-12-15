@@ -6,6 +6,7 @@ import { createAuraBehavior, registerAreas } from './effects/areas'
 import { CrawlRoll } from './dice/crawl-roll'
 import { openGrinding } from './apps/grinding'
 import { openAwards, registerBossAwardsPrompt } from './apps/awards'
+import { registerExamine } from './actors/examine'
 import { registerAwardSounds } from './apps/award-sounds'
 import { registerImmunity } from './effects/immunity'
 import { registerGrantedSkills } from './actors/granted-skills'
@@ -142,6 +143,8 @@ const TEMPLATES = [
   'actor/effects',
   'actor/item-row',
   'actor/paper-doll',
+  'actor/crawler-examine',
+  'apps/party-member',
   'actor/feature-row',
   'actor/feature-section',
   'actor/filter-bar',
@@ -367,6 +370,7 @@ Hooks.once('init', () => {
   registerTriggers()
   registerKillMarks()
   registerBossAwardsPrompt()
+  registerExamine()
   registerTableAids()
   registerBuffs()
   registerTableTools()
