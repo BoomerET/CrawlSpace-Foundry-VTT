@@ -36,6 +36,7 @@ import { registerConditionDrops } from './effects/use-conditions'
 import { registerConditionItems } from './effects/condition-items'
 import { registerTriggers } from './effects/triggers'
 import { registerKillMarks } from './effects/kill-marks'
+import { registerLooting } from './apps/looting'
 import { registerTableAids } from './effects/table-aids'
 import { buffStatusEffects, registerBuffs } from './effects/buffs'
 import { registerTableTools } from './apps/table-tools'
@@ -369,6 +370,7 @@ Hooks.once('init', () => {
   registerConditionItems()
   registerTriggers()
   registerKillMarks()
+  registerLooting()
   registerBossAwardsPrompt()
   registerExamine()
   registerTableAids()

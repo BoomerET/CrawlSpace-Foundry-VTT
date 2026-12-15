@@ -3169,6 +3169,26 @@
         }
       }
     },
+    "Looting": {
+      "Title": "Loot: {name}",
+      "LootAs": "Loot as",
+      "Take": "Take",
+      "TakeAll": "Take all",
+      "Quantity": "How many",
+      "Equipped": "equipped",
+      "Gold": "{gold} Gold",
+      "Empty": "Nothing left to take.",
+      "Took": "{looter} looted {items} from {name}.",
+      "NoLooter": "You need a crawler to loot with.",
+      "NotYet": "The killer loots first. Wait your turn.",
+      "YouFirst": "Your kill: you loot first. Everyone else may loot once you close this window.",
+      "Wait": "{killer} loots first. Everyone may loot in {seconds}s, or as soon as {killer} is done.",
+      "WaitOpen": "{killer} is looting. You may loot once they close their loot window.",
+      "FirstPick": "Killer loots first",
+      "FirstPickHint": "The crawler who dealt the killing blow (or whose pet or minion did) loots a body first: once they open its loot window and close it, everyone may loot. Off: anyone may loot a body at once.",
+      "Seconds": "Killer's head start (seconds)",
+      "SecondsHint": "If the killer doesn't open the body's loot window within this many seconds, everyone may loot it. 0 lets everyone in at once."
+    },
     "AutoLoot": {
       "Title": "Auto-loot",
       "Hint": "Each crawler ({names}) rolls the chance; a hit gives a sealed box of a weighted tier and a random type.",

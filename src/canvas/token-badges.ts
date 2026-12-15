@@ -7,6 +7,7 @@
 import { badgeLayout, badgeSize } from '../rules/token-badges'
 import { isStackable } from '../effects/stacks'
 import { viewerVisionSource } from './viewer-vision'
+import { LootWindow, lootsOnDoubleClick } from '../apps/looting'
 
 const DISC = 0x0b2a4e
 const RIM = 0xd8ecff
@@ -35,7 +36,15 @@ export function createCrawlToken(Base: any) {
       if (super._canView(user, event)) return true
       const actor = this.actor
       const merchant = actor?.type === 'npc' && actor.getFlag('crawlspace', 'merchant')?.enabled
-      return !!merchant && this.layer.active && !this.document.hidden && !this.layer._draggedToken
+      // A dead body a player's crawler can loot (apps/looting.ts).
+      return (!!merchant || lootsOnDoubleClick(actor, user)) && this.layer.active && !this.document.hidden && !this.layer._draggedToken
+    }
+
+    /** A dead body the player doesn't own opens its loot window instead of its sheet (apps/looting.ts). */
+    _onClickLeft2(event: any) {
+      if (!lootsOnDoubleClick(this.actor, game.user)) return super._onClickLeft2(event)
+      if (!this._propagateLeftClick(event)) event.stopPropagation()
+      return LootWindow.open(this.actor)
     }
 
     /** One badge: the disc, the icon and the circle it's clipped to. */

@@ -1,0 +1,41 @@
+{{!-- A dead body's loot window (apps/looting.ts): who loots, whose turn it is, and the body's inventory. --}}
+<section class="crawl-loot-body">
+  <header class="crawl-loot-head">
+    <img src="{{portrait}}" alt="" />
+    <div>
+      <h2>{{name}}</h2>
+      {{#if manyLooters}}
+      <label class="crawl-loot-looter">{{localize "CRAWLSPACE.Looting.LootAs"}}
+        <select data-looter>
+          {{#each looters as |looter|}}<option value="{{looter.id}}" {{#if looter.selected}}selected{{/if}}>{{looter.name}}</option>{{/each}}
+        </select>
+      </label>
+      {{/if}}
+    </div>
+  </header>
+  {{#if status}}<p class="crawl-loot-status{{#if waiting}} waiting{{/if}}" aria-live="polite"><i class="fa-solid {{#if waiting}}fa-hourglass-half{{else}}fa-crown{{/if}}"></i> {{status}}</p>{{/if}}
+  {{#if empty}}
+  <p class="hint">{{localize "CRAWLSPACE.Looting.Empty"}}</p>
+  {{else}}
+  <ul class="crawl-loot-list">
+    {{#if gold}}
+    <li class="crawl-loot-row">
+      <i class="fa-solid fa-coins crawl-loot-gold" aria-hidden="true"></i>
+      <span class="crawl-loot-name">{{localize "CRAWLSPACE.Looting.Gold" gold=gold}}</span>
+      <button type="button" data-action="takeGold" {{disabled (not may)}}>{{localize "CRAWLSPACE.Looting.Take"}}</button>
+    </li>
+    {{/if}}
+    {{#each items as |item|}}
+    <li class="crawl-loot-row" data-id="{{item.id}}">
+      <img src="{{item.img}}" alt="" />
+      <span class="crawl-loot-name">{{item.name}}{{#if item.equipped}} <em class="crawl-loot-equipped">{{localize "CRAWLSPACE.Looting.Equipped"}}</em>{{/if}}</span>
+      {{#if item.stack}}<input type="number" data-qty min="1" max="{{item.quantity}}" value="{{item.quantity}}" aria-label="{{localize 'CRAWLSPACE.Looting.Quantity'}}" />{{/if}}
+      <button type="button" data-action="take" {{disabled (not @root.may)}}>{{localize "CRAWLSPACE.Looting.Take"}}</button>
+    </li>
+    {{/each}}
+  </ul>
+  <footer class="crawl-loot-foot">
+    <button type="button" data-action="takeAll" {{disabled (not may)}}><i class="fa-solid fa-sack-dollar"></i> {{localize "CRAWLSPACE.Looting.TakeAll"}}</button>
+  </footer>
+  {{/if}}
+</section>

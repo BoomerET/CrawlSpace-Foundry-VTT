@@ -9,7 +9,7 @@ export const SETTING_GROUPS: readonly { id: string; keys: readonly string[] }[] 
   { id: 'upkeep', keys: ['upkeepAutomation', 'playerUpkeep', 'dayLength'] },
   { id: 'crafting', keys: ['craftApproval', 'craftRules', 'craftCategories'] },
   // The Loot Box Manager button (apps/loot-box-manager.ts); it replaced the Homebrew "reward tables" switch.
-  { id: 'loot', keys: ['lootTableBuilder'] },
+  { id: 'loot', keys: ['lootTableBuilder', 'lootFirstPick', 'lootFirstPickSeconds'] },
   // The Homebrew button (settings/homebrew-menu.ts); its settings sit in its own window.
   { id: 'compendiums', keys: ['homebrewMenu', 'bestiaryArtMenu'] },
   { id: 'leaderboard', keys: ['leaderboardTools'] },

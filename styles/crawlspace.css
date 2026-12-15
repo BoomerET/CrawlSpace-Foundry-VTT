@@ -3142,6 +3142,26 @@
   .crawlspace.crawl-kills .crawl-kill-count { min-width: 2.2em; text-align: center; font-size: 1.1em; }
   .crawlspace.crawl-kills .crawl-kill-row button.icon { flex: none; width: 26px; height: 26px; padding: 0; }
 
+  .crawlspace.crawl-loot .crawl-loot-body { display: flex; flex-direction: column; gap: 8px; }
+  .crawlspace.crawl-loot .crawl-loot-head { display: flex; align-items: center; gap: 10px; }
+  .crawlspace.crawl-loot .crawl-loot-head img { width: 56px; height: 56px; object-fit: cover; border: 1px solid var(--crawl-border); border-radius: 4px; }
+  .crawlspace.crawl-loot .crawl-loot-head h2 { margin: 0 0 4px; border: none; }
+  .crawlspace.crawl-loot .crawl-loot-looter { display: flex; align-items: center; gap: 6px; }
+  .crawlspace.crawl-loot .crawl-loot-status { margin: 0; padding: 4px 8px; border-radius: 4px; background: rgb(255 210 80 / 12%); }
+  .crawlspace.crawl-loot .crawl-loot-status.waiting { background: rgb(255 255 255 / 6%); }
+  .crawlspace.crawl-loot .crawl-loot-list { display: flex; flex-direction: column; gap: 2px; max-height: 420px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+  .crawlspace.crawl-loot .crawl-loot-row { display: flex; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 4px; }
+  .crawlspace.crawl-loot .crawl-loot-row:nth-child(odd) { background: rgb(255 255 255 / 5%); }
+  .crawlspace.crawl-loot .crawl-loot-row img { width: 28px; height: 28px; border: none; }
+  .crawlspace.crawl-loot .crawl-loot-gold { width: 28px; font-size: 18px; text-align: center; color: #e9c46a; }
+  .crawlspace.crawl-loot .crawl-loot-name { flex: 1; }
+  .crawlspace.crawl-loot .crawl-loot-equipped { font-size: 11px; opacity: 0.75; }
+  .crawlspace.crawl-loot .crawl-loot-row input[type='number'] { flex: none; width: 52px; }
+  .crawlspace.crawl-loot .crawl-loot-row button { flex: none; width: auto; padding: 0 10px; }
+  .crawlspace.crawl-loot .crawl-loot-foot { display: flex; justify-content: flex-end; }
+  .crawlspace.crawl-loot .crawl-loot-foot button { flex: none; width: auto; }
+  .crawl-loot-card i { color: #e9c46a; }
+
   #crawl-boss-bar {
     --bar-height: 18px;
     position: fixed;
