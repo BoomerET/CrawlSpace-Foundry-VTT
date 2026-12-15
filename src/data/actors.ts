@@ -368,6 +368,8 @@ export class MobData extends CrawlActorData {
       bossTier: new fields.StringField({ required: true, initial: 'Neighborhood', choices: Object.keys(BOSS_TIERS) }),
       level: integer(1, { min: 0 }),
       floor: integer(1, { min: 0 }),
+      /** Gold it carries, looted from its body. Blank: rolled for its floor when it dies (apps/looting.ts). */
+      gold: optionalNumber({ integer: true, min: 0 }),
       size: text(),
       type: text(),
       /** The creature's race, as a Changeling learns it on touch (actors/forms.ts): a race's name, or free text. */

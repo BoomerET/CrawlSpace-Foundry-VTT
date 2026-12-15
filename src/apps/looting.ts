@@ -1,7 +1,8 @@
 /**
  * Looting the dead (rules/looting.ts). A dead actor's token (a mob, an NPC, a crawler, or anything the GM marked
  * dead) opens its loot window on a double-click for a player with a crawler who doesn't own it: its whole inventory,
- * equipped or not, and a crawler's gold. Each Take goes through the active GM (socket.ts gmTool), who checks whose
+ * equipped or not, and its gold. A mob also rolls its gold (unless the GM set it) and 1d6 Misc. Junk when it dies
+ * (rules/mob-loot.ts). Each Take goes through the active GM (socket.ts gmTool), who checks whose
  * turn it is and moves the items. With the first-to-loot setting on, the killer's crawler loots first: opening the
  * window as the killer holds the body for them until they close it, and if they don't open it within the wait,
  * everyone may loot.
@@ -11,6 +12,7 @@ import { gmTool, registerGmTool } from '../socket'
 import { killerCrawlerOf } from '../effects/kill-marks'
 import { buyersFor, defaultBuyer } from './shop'
 import { planStacking, type StackItem } from '../rules/item-stacking'
+import { mobDeathLoot } from '../rules/mob-loot'
 import { DEFAULT_LOOT_SECONDS, cleanLootState, isLootType, lootClosed, lootOpened, lootSeconds, lootTurn, mayLoot, newLootState, takeCount, type LootRule } from '../rules/looting'
 
 const FLAG = 'loot'
@@ -26,7 +28,9 @@ const deadId = () => CONFIG.specialStatusEffects?.DEFEATED ?? 'dead'
 export const isDead = (actor: any) => !!actor?.statuses?.has?.(deadId())
 const stateOf = (actor: any) => cleanLootState(actor?.getFlag?.('crawlspace', FLAG))
 const lootItems = (actor: any): any[] => actor.items.filter((item: any) => isLootType(item.type))
-const goldOf = (actor: any) => (actor?.type === 'crawler' ? Math.max(0, Math.floor(Number(actor.system?.details?.gold) || 0)) : 0)
+/** Where an actor's gold is kept: a crawler's purse, or the gold a mob carries. */
+const goldPath = (actor: any) => (actor?.type === 'crawler' ? 'system.details.gold' : actor?.type === 'mob' ? 'system.gold' : '')
+const goldOf = (actor: any) => (goldPath(actor) ? Math.max(0, Math.floor(Number(foundry.utils.getProperty(actor, goldPath(actor))) || 0)) : 0)
 const quantityOf = (item: any) => Math.max(1, Math.floor(Number(item.system?.quantity) || 1))
 /** A crawler's world actor UUID: the killer is stored this way, and the looters are world actors. */
 const baseUuid = (actor: any) => (actor?.isToken ? (actor.baseActor ?? actor) : actor)?.uuid ?? ''
@@ -232,7 +236,7 @@ async function takeLoot(userId: string, bodyUuid: string, looterUuid: string, it
   const deletes = items.filter((_item: any, index: number) => quantityOf(_item) - counts[index] <= 0).map((item: any) => item.id)
   if (updates.length) await body.updateEmbeddedDocuments('Item', updates.map(({ item, left }) => ({ _id: item.id, 'system.quantity': left })))
   if (deletes.length) await body.deleteEmbeddedDocuments('Item', deletes)
-  if (coins) await body.update({ 'system.details.gold': goldOf(body) - coins })
+  if (coins) await body.update({ [goldPath(body)]: goldOf(body) - coins })
 
   const names = [
     ...items.map((item: any, index: number) => (counts[index] > 1 ? `${esc(item.name)} ×${counts[index]}` : esc(item.name))),
@@ -242,6 +246,26 @@ async function takeLoot(userId: string, bodyUuid: string, looterUuid: string, it
     speaker: ChatMessage.getSpeaker({ actor: looter }),
     content: `<p class="crawl-loot-card"><i class="fa-solid fa-sack-dollar"></i> ${t('Took', { looter: esc(looter.name), items: names.join(', '), name: esc(body.name) })}</p>`,
   })
+}
+
+/** The homebrew compendium's Misc. Junk, loaded once; a plain material of that name when the pack is missing. */
+const JUNK_UUID = 'Compendium.crawlspace.homebrew-items.Item.X12H54rt3or8NRii'
+let junkSource: any = null
+async function junkData() {
+  if (!junkSource) {
+    const item: any = await fromUuid(JUNK_UUID).catch(() => null)
+    junkSource = item ? game.items.fromCompendium(item, { clearFolder: true }) : { name: game.i18n.localize('CRAWLSPACE.Rewards.Junk'), type: 'material', img: 'icons/environment/settlement/rubble-scrap-refuse-wood-metal.webp', system: {} }
+  }
+  return foundry.utils.deepClone(junkSource)
+}
+
+/** Misc. Junk onto a body: onto the stack it already has, or a new one. */
+async function addJunk(actor: any, quantity: number) {
+  const data = await junkData()
+  const stack = actor.items.find((item: any) => item.type === data.type && item.name === data.name && !item.system?.equipped)
+  if (stack) return stack.update({ 'system.quantity': quantityOf(stack) + quantity })
+  data.system = { ...data.system, quantity }
+  return actor.createEmbeddedDocuments('Item', [data])
 }
 
 /** Every body on the scenes, world actors and tokens alike. */
@@ -268,6 +292,8 @@ export function registerLooting() {
     default: DEFAULT_LOOT_SECONDS,
   })
 
+  // The junk is ready before the first death, so the roll lands inside the damage card's Undo.
+  Hooks.once('ready', () => void (game.user.isGM && junkData().catch(() => null)))
   registerGmTool('lootOpen', openLoot)
   registerGmTool('lootClose', closeLoot)
   registerGmTool('lootTake', takeLoot)
@@ -280,7 +306,14 @@ export function registerLooting() {
     void (async () => {
       const killer = await killerCrawlerOf(actor.getFlag('crawlspace', 'lastBlow'))
       const uuid = killer && baseUuid(killer) !== baseUuid(actor) ? baseUuid(killer) : ''
-      await actor.setFlag('crawlspace', FLAG, newLootState(uuid, Date.now()))
+      // A mob (not someone's pet or minion) rolls what it carries, once: written here, inside the damage card's
+      // action, so its Undo takes the gold and junk back too.
+      const rolled = actor.type === 'mob' && !actor.system?.master ? mobDeathLoot({ floor: actor.system?.floor, gold: actor._source?.system?.gold, rolled: !!actor.getFlag('crawlspace', 'lootRolled') }) : null
+      await actor.update({
+        [`flags.crawlspace.${FLAG}`]: newLootState(uuid, Date.now()),
+        ...(rolled ? { 'flags.crawlspace.lootRolled': true, 'system.gold': rolled.gold } : {}),
+      })
+      if (rolled?.junk) await addJunk(actor, rolled.junk)
     })().catch((error) => console.error('CrawlSpace | loot', error))
   })
   Hooks.on('deleteActiveEffect', (effect: any) => {
