@@ -6,6 +6,7 @@ import { createAuraBehavior, registerAreas } from './effects/areas'
 import { CrawlRoll } from './dice/crawl-roll'
 import { openGrinding } from './apps/grinding'
 import { openAwards, registerBossAwardsPrompt } from './apps/awards'
+import { registerAwardSounds } from './apps/award-sounds'
 import { registerImmunity } from './effects/immunity'
 import { registerGrantedSkills } from './actors/granted-skills'
 import { registerPets } from './actors/pets'
@@ -349,6 +350,7 @@ Hooks.once('init', () => {
   registerTimePickers()
   registerFrames()
   registerBossBattle()
+  registerAwardSounds()
   registerSkillCreator()
   registerHomebrewImport()
   registerCompendiumBrowser()

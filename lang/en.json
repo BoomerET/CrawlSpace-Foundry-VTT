@@ -1579,6 +1579,12 @@
       "SoundBites": "Play sound bites",
       "SoundBitesHint": "Play CrawlSpace sound bites, such as the boss battle's, on this computer."
     },
+    "AwardSounds": {
+      "achievement": "New achievement sound",
+      "achievementHint": "A sound bite for a crawler's new achievement. Only the crawler's own players hear it. Leave blank for no sound.",
+      "quest": "New quest sound",
+      "questHint": "A sound bite for a new quest: one the GM accepts for the crawlers. Only players with a crawler hear it. Leave blank for no sound."
+    },
     "Upkeep": {
       "Button": "Upkeep",
       "Title": "Upkeep: {name}",
@@ -1721,7 +1727,7 @@
       "Group": {
         "frames": "Crawler Frames",
         "combat": "Combat",
-        "bosses": "Boss Battles",
+        "bosses": "Boss Battles & Sounds",
         "upkeep": "Upkeep & Time",
         "compendiums": "Homebrew",
         "leaderboard": "Leaderboard & Population",
