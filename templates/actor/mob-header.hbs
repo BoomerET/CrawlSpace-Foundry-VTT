@@ -69,7 +69,6 @@
     {{else}}<span></span>{{/if}}
     {{else}}
     <label><span>{{localize "CRAWLSPACE.Crawler.Floor"}}</span><input type="number" name="system.floor" value="{{systemSource.floor}}" min="0"></label>
-    {{#unless systemSource.master}}<label data-tooltip="{{localize 'CRAWLSPACE.Mob.GoldHint'}}"><span>{{localize "CRAWLSPACE.Mob.Gold"}}</span><input type="number" name="system.gold" value="{{crawlNumberOrBlank systemSource.gold}}" min="0" step="1" placeholder="{{localize 'CRAWLSPACE.Mob.GoldRoll'}}"></label>{{/unless}}
     {{/if}}
     <label><span>{{localize "CRAWLSPACE.Crawler.Size"}}</span><select name="system.size">{{selectOptions sizeChoices selected=systemSource.size blank=""}}</select></label>
     <label><span>{{localize "CRAWLSPACE.Mob.Type"}}</span><input type="text" name="system.type" value="{{systemSource.type}}" list="crawl-creature-types-{{document.id}}"></label>

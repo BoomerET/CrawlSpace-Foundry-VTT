@@ -390,6 +390,9 @@
   .crawlspace .gold input {
     width: 6rem;
   }
+  .crawlspace .mob-gold {
+    display: flex;
+  }
   .crawlspace .paper-doll {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));

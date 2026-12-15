@@ -119,6 +119,10 @@
   </section>
   {{/if}}
 
+  {{#if (eq document.type "mob")}}{{#unless systemSource.master}}
+  {{!-- The gold its body carries (apps/looting.ts): blank rolls for its floor when it dies. --}}
+  <label class="gold mob-gold" data-tooltip="{{localize 'CRAWLSPACE.Mob.GoldHint'}}"><i class="fa-solid fa-coins"></i> {{localize "CRAWLSPACE.Mob.Gold"}} <input type="number" name="system.gold" value="{{crawlNumberOrBlank systemSource.gold}}" min="0" step="1" placeholder="{{localize 'CRAWLSPACE.Mob.GoldRoll'}}"></label>
+  {{/unless}}{{/if}}
   <section class="crawl-table">
     <div class="table-head plain-head pf-bar">
       <span class="head-name">{{localize "CRAWLSPACE.Mob.Items"}}</span>
