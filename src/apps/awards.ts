@@ -50,7 +50,8 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static PARTS = {
-    form: { template: 'systems/crawlspace/templates/apps/awards.hbs', scrollable: [''] },
+    // The body scrolls, not the part: naming it keeps the GM's place when a reroll or a checkbox renders the window again.
+    form: { template: 'systems/crawlspace/templates/apps/awards.hbs', scrollable: ['.awards-body'] },
   }
 
   /** The crawler being awarded (award mode), or the loot box item being filled (prepare mode). Kept off the options, which ApplicationV2 deep-merges. */
@@ -69,6 +70,8 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
   floor = 1
   preview: Preview | null = null
   expanded = new Set<string>()
+  /** The generator's Adjust counts box stays as the GM left it across renders. */
+  quantitiesOpen = false
   prepared: { uuid: string; name: string; summary: string; awarded: boolean }[] = []
 
   constructor(target: { actor?: any; box?: any }) {
@@ -138,6 +141,7 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       types: Object.fromEntries(lootTypes.filter((value) => value !== 'Earth' || tier === 'Silver').map((value) => [value, value])),
       settings: this.settings,
       earth: type === 'Earth',
+      quantitiesOpen: this.quantitiesOpen,
       // A box whose loot table cell isn't the built-in generator's rolls on that table, so the counts don't apply.
       fromTable: !usesGenerator(type, tier),
       ruleset: systemName(lootRuleset()),
@@ -174,6 +178,11 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
     super._onFirstRender(context, options)
     this.element.addEventListener('dragover', (event: DragEvent) => event.preventDefault())
     this.element.addEventListener('drop', (event: DragEvent) => this.#onDrop(event))
+    // toggle doesn't bubble: caught on the way down, so the listener goes on once.
+    this.element.addEventListener('toggle', (event: Event) => {
+      const details = event.target as HTMLDetailsElement
+      if (details.classList?.contains('loot-quantities')) this.quantitiesOpen = details.open
+    }, true)
   }
 
   async #onDrop(event: DragEvent) {
@@ -532,3 +541,4 @@ export function prepareLootBox(box: any) {
   if (open) return open.render({ force: true })
   return new CrawlerAwards({ box }).render({ force: true })
 }
+

@@ -80,7 +80,7 @@
       <dt>{{localize "CRAWLSPACE.Loot.XValuesLabel" floor=floor}}</dt><dd>{{xValues}}</dd>
     </dl>
     {{#unless fromTable}}
-    <details class="loot-quantities">
+    <details class="loot-quantities" {{#if quantitiesOpen}}open{{/if}}>
       <summary>{{localize "CRAWLSPACE.Loot.Adjust"}}</summary>
       <div class="loot-quantity-row">
         <label>{{localize "CRAWLSPACE.Loot.Items"}} <input type="number" name="settings.items" value="{{settings.items}}" min="0" max="50" step="1"></label>
