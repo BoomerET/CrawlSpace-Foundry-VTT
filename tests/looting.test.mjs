@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanLootState, isLootType, lootClosed, lootOpened, lootSeconds, lootTurn, mayLoot, newLootState, takeCount } from '../src/rules/looting.ts'
+import { cleanLootState, isLootType, lootClosed, lootCombatEnded, lootOpened, lootSeconds, lootTurn, mayLoot, newLootState, takeCount } from '../src/rules/looting.ts'
 
 const ON = { firstPick: true, seconds: 60 }
 const OFF = { firstPick: false, seconds: 60 }
@@ -90,4 +90,28 @@ test('takes at least one and at most the stack', () => {
   assert.equal(takeCount(0, 5), 5)
   assert.equal(takeCount(2.8, 5), 2)
   assert.equal(takeCount(3, undefined), 1)
+})
+
+test('a body that died in a fight is the killer’s until the fight ends, then the wait starts', () => {
+  const state = newLootState(KILLER, T0, 'combat1')
+  assert.deepEqual(state, { killer: KILLER, diedAt: T0, combat: 'combat1' })
+  // Long into the fight, still the killer's alone.
+  assert.deepEqual(lootTurn(state, ON, T0 + 600_000), { open: 'killer', killer: KILLER, secondsLeft: null, afterCombat: true })
+  assert.equal(mayLoot(state, ON, T0 + 600_000, KILLER), true)
+  assert.equal(mayLoot(state, ON, T0 + 600_000, OTHER), false)
+  // Another combat ending changes nothing.
+  assert.equal(lootCombatEnded(state, 'combat2', T0 + 600_000), null)
+  const ended = lootCombatEnded(state, 'combat1', T0 + 600_000)
+  assert.deepEqual(ended, { killer: KILLER, diedAt: T0 + 600_000 })
+  assert.deepEqual(lootTurn(ended, ON, T0 + 630_000), { open: 'killer', killer: KILLER, secondsLeft: 30 })
+  assert.equal(mayLoot(ended, ON, T0 + 660_000, OTHER), true)
+  assert.equal(lootCombatEnded(ended, 'combat1', T0), null)
+  // The killer may still open it during the fight, and closing it opens the body to everyone.
+  const opened = lootOpened(state, ON, T0 + 1000, KILLER, 'u1')
+  assert.deepEqual(opened, { killer: KILLER, diedAt: T0, combat: 'combat1', openedBy: 'u1' })
+  assert.equal(mayLoot(lootClosed(opened, 'u1'), ON, T0 + 2000, OTHER), true)
+  // With the rule off, or no killer, the fight doesn't matter.
+  assert.equal(mayLoot(state, OFF, T0, OTHER), true)
+  assert.equal(mayLoot(newLootState('', T0, 'combat1'), ON, T0, OTHER), true)
+  assert.deepEqual(cleanLootState({ killer: KILLER, diedAt: 5, combat: 'c' }), { killer: KILLER, diedAt: 5, combat: 'c' })
 })

@@ -13,7 +13,7 @@ import { killerCrawlerOf } from '../effects/kill-marks'
 import { buyersFor, defaultBuyer } from './shop'
 import { planStacking, type StackItem } from '../rules/item-stacking'
 import { mobDeathLoot } from '../rules/mob-loot'
-import { DEFAULT_LOOT_SECONDS, cleanLootState, isLootType, lootClosed, lootOpened, lootSeconds, lootTurn, mayLoot, newLootState, takeCount, type LootRule } from '../rules/looting'
+import { DEFAULT_LOOT_SECONDS, cleanLootState, isLootType, lootClosed, lootCombatEnded, lootOpened, lootSeconds, lootTurn, mayLoot, newLootState, takeCount, type LootRule } from '../rules/looting'
 
 const FLAG = 'loot'
 const t = (key: string, data?: Record<string, unknown>) => (data ? game.i18n.format(`CRAWLSPACE.Looting.${key}`, data) : game.i18n.localize(`CRAWLSPACE.Looting.${key}`))
@@ -26,7 +26,17 @@ export const lootRule = (): LootRule => ({
 
 const deadId = () => CONFIG.specialStatusEffects?.DEFEATED ?? 'dead'
 export const isDead = (actor: any) => !!actor?.statuses?.has?.(deadId())
-const stateOf = (actor: any) => cleanLootState(actor?.getFlag?.('crawlspace', FLAG))
+/** The body's loot state. One still waiting on a combat that is gone (ended while no GM was here) has waited long enough. */
+function stateOf(actor: any) {
+  const state = cleanLootState(actor?.getFlag?.('crawlspace', FLAG))
+  if (!state?.combat || game.combats?.get(state.combat)) return state
+  const { combat: _combat, ...rest } = state
+  return { ...rest, diedAt: 0 }
+}
+
+/** The started combat this actor fights in, if any: a body that dies in it waits for it to end. */
+const combatOf = (actor: any) =>
+  (game.combats ?? []).find((combat: any) => combat.started && combat.combatants.some((combatant: any) => combatant.actor?.uuid === actor.uuid)) ?? null
 const lootItems = (actor: any): any[] => actor.items.filter((item: any) => isLootType(item.type))
 /** Where an actor's gold is kept: a crawler's purse, or the gold a mob carries. */
 const goldPath = (actor: any) => (actor?.type === 'crawler' ? 'system.details.gold' : actor?.type === 'mob' ? 'system.gold' : '')
@@ -84,7 +94,9 @@ export class LootWindow extends ActorPopup {
         ? ''
         : may
           ? t('YouFirst')
-          : turn.secondsLeft === null
+          : turn.afterCombat
+            ? t('WaitCombat', { killer: killer?.name ?? '?', seconds: lootRule().seconds })
+            : turn.secondsLeft === null
             ? t('WaitOpen', { killer: killer?.name ?? '?' })
             : t('Wait', { killer: killer?.name ?? '?', seconds: turn.secondsLeft })
     const items = lootItems(this.actor).map((item: any) => ({
@@ -124,7 +136,8 @@ export class LootWindow extends ActorPopup {
   async _onRender(context: any, options: any) {
     await super._onRender(context, options)
     // While waiting out the killer's turn, the countdown ticks (and the buttons wake when it ends).
-    const ticking = context.waiting && lootTurn(stateOf(this.actor), lootRule(), Date.now()).open === 'killer'
+    const turn = lootTurn(stateOf(this.actor), lootRule(), Date.now())
+    const ticking = context.waiting && turn.open === 'killer' && turn.secondsLeft !== null
     if (ticking && this.#timer === null) this.#timer = window.setInterval(() => void this.render(), 1000)
     else if (!ticking) this.#stopTimer()
   }
@@ -270,7 +283,7 @@ async function addJunk(actor: any, quantity: number) {
 
 /** Every body on the scenes, world actors and tokens alike. */
 function bodies(): any[] {
-  const tokens = (game.scenes ?? []).flatMap((scene: any) => scene.tokens.contents.filter((token: any) => !token.actorLink).map((token: any) => token.actor))
+  const tokens = (game.scenes?.contents ?? []).flatMap((scene: any) => scene.tokens.contents.filter((token: any) => !token.actorLink).map((token: any) => token.actor))
   return [...(game.actors ?? []), ...tokens].filter(Boolean)
 }
 
@@ -310,7 +323,7 @@ export function registerLooting() {
       // action, so its Undo takes the gold and junk back too.
       const rolled = actor.type === 'mob' && !actor.system?.master ? mobDeathLoot({ floor: actor.system?.floor, gold: actor._source?.system?.gold, rolled: !!actor.getFlag('crawlspace', 'lootRolled') }) : null
       await actor.update({
-        [`flags.crawlspace.${FLAG}`]: newLootState(uuid, Date.now()),
+        [`flags.crawlspace.${FLAG}`]: newLootState(uuid, Date.now(), combatOf(actor)?.id),
         ...(rolled ? { 'flags.crawlspace.lootRolled': true, 'system.gold': rolled.gold } : {}),
       })
       if (rolled?.junk) await addJunk(actor, rolled.junk)
@@ -320,6 +333,14 @@ export function registerLooting() {
     const actor = effect.parent
     if (!game.user.isActiveGM || actor?.documentName !== 'Actor' || !effect.statuses?.has?.(deadId()) || isDead(actor)) return
     if (actor.getFlag('crawlspace', FLAG) !== undefined) void actor.unsetFlag('crawlspace', FLAG).catch((error: any) => console.error('CrawlSpace | loot', error))
+  })
+  // The fight is over: the bodies that fell in it start their wait now.
+  Hooks.on('deleteCombat', (combat: any) => {
+    if (!game.user.isActiveGM) return
+    for (const body of bodies()) {
+      const next = lootCombatEnded(cleanLootState(body.getFlag('crawlspace', FLAG)), combat.id, Date.now())
+      if (next) void body.update({ [`flags.crawlspace.${FLAG}.diedAt`]: next.diedAt, [`flags.crawlspace.${FLAG}.-=combat`]: null }).catch((error: any) => console.error('CrawlSpace | loot', error))
+    }
   })
   // The killer's player left (or reloaded) with the window open: their turn is over.
   Hooks.on('userConnected', (user: any, connected: boolean) => {

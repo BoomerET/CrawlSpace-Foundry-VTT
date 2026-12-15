@@ -3199,10 +3199,11 @@
       "YouFirst": "Your kill: you loot first. Everyone else may loot once you close this window.",
       "Wait": "{killer} loots first. Everyone may loot in {seconds}s, or as soon as {killer} is done.",
       "WaitOpen": "{killer} is looting. You may loot once they close their loot window.",
+      "WaitCombat": "{killer} loots first. Everyone may loot {seconds}s after combat ends, or as soon as {killer} is done.",
       "FirstPick": "Killer loots first",
-      "FirstPickHint": "The crawler who dealt the killing blow (or whose pet or minion did) loots a body first: once they open its loot window and close it, everyone may loot. Off: anyone may loot a body at once.",
+      "FirstPickHint": "The crawler who dealt the killing blow (or whose pet or minion did) loots a body first: once they open its loot window and close it, or once the head start runs out after the combat ends, everyone may loot. Off: anyone may loot a body at once.",
       "Seconds": "Killer's head start (seconds)",
-      "SecondsHint": "If the killer doesn't open the body's loot window within this many seconds, everyone may loot it. 0 lets everyone in at once."
+      "SecondsHint": "If the killer doesn't open the body's loot window within this many seconds, everyone may loot it. For a body that fell in combat, the seconds start when the combat ends. 0 lets everyone in at once."
     },
     "AutoLoot": {
       "Title": "Auto-loot",

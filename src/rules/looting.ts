@@ -2,6 +2,7 @@
  * Looting the dead: a dead actor's whole inventory (equipped or not) can be taken by crawlers. With the
  * first-to-loot rule on, the crawler who dealt the killing blow (or whose pet or minion did) loots first: once they
  * open the loot window and close it again, or if they haven't opened it within the wait, everyone may loot. A body
+ * that died in a fight waits for the fight to end: its wait starts when the combat is over. A body
  * with no killer (the GM placed it dead, or killed it by hand) is open to everyone at once. Pure module.
  */
 
@@ -14,8 +15,10 @@ export const isLootType = (type: string | undefined) => LOOT_TYPES.includes(Stri
 export type LootState = {
   /** The killer crawler's actor UUID, or '' when nobody gets first pick. */
   killer: string
-  /** When it died, in ms (the GM's clock). */
+  /** When the wait started, in ms (the GM's clock): its death, or the end of the combat it died in. */
   diedAt: number
+  /** The combat it died in, while that combat goes on: the wait hasn't started. */
+  combat?: string
   /** The user who opened the loot window as the killer, while it is open. */
   openedBy?: string
   /** The killer's turn is over: they looked and closed the window. */
@@ -34,7 +37,18 @@ export function lootSeconds(value: unknown) {
 }
 
 /** A fresh state for a body that just died. */
-export const newLootState = (killerUuid: string | null | undefined, now: number): LootState => ({ killer: killerUuid ?? '', diedAt: Math.floor(now) })
+export const newLootState = (killerUuid: string | null | undefined, now: number, combatId?: string | null): LootState => ({
+  killer: killerUuid ?? '',
+  diedAt: Math.floor(now),
+  ...(combatId ? { combat: combatId } : {}),
+})
+
+/** The combat it died in ended: the wait starts now. Null when it wasn't waiting on that combat. */
+export function lootCombatEnded(state: LootState | null | undefined, combatId: string, now: number): LootState | null {
+  if (!state || !state.combat || state.combat !== combatId) return null
+  const { combat: _combat, ...rest } = state
+  return { ...rest, diedAt: Math.floor(now) }
+}
 
 /** A saved state, or null when it isn't one. */
 export function cleanLootState(value: unknown): LootState | null {
@@ -45,6 +59,7 @@ export function cleanLootState(value: unknown): LootState | null {
   return {
     killer: typeof source.killer === 'string' ? source.killer : '',
     diedAt,
+    ...(typeof source.combat === 'string' && source.combat ? { combat: source.combat } : {}),
     ...(typeof source.openedBy === 'string' && source.openedBy ? { openedBy: source.openedBy } : {}),
     ...(source.done ? { done: true } : {}),
   }
@@ -52,13 +67,15 @@ export function cleanLootState(value: unknown): LootState | null {
 
 /**
  * Whose turn it is. `all`: anyone may loot. `killer`: only the killer, with the seconds left before everyone may,
- * or null while the killer has the window open (the wait stops then; closing it ends their turn).
+ * or null while the killer has the window open (the wait stops then; closing it ends their turn) or while the
+ * combat it died in goes on (`afterCombat`: the wait starts when it ends).
  */
-export type LootTurn = { open: 'all' } | { open: 'killer'; killer: string; secondsLeft: number | null }
+export type LootTurn = { open: 'all' } | { open: 'killer'; killer: string; secondsLeft: number | null; afterCombat?: boolean }
 
 export function lootTurn(state: LootState | null | undefined, rule: LootRule, now: number): LootTurn {
   if (!rule.firstPick || !state || !state.killer || state.done) return { open: 'all' }
   if (state.openedBy) return { open: 'killer', killer: state.killer, secondsLeft: null }
+  if (state.combat) return { open: 'killer', killer: state.killer, secondsLeft: null, afterCombat: true }
   const left = lootSeconds(rule.seconds) - Math.floor(Math.max(0, now - state.diedAt) / 1000)
   return left > 0 ? { open: 'killer', killer: state.killer, secondsLeft: left } : { open: 'all' }
 }
