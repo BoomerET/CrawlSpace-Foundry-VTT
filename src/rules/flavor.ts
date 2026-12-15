@@ -24,12 +24,17 @@ export function flavorText(system: { flavor?: string; description?: string } | n
   return text.length > FLAVOR_LIMIT ? `${text.slice(0, FLAVOR_LIMIT - 1).trimEnd()}…` : text
 }
 
+/** A crawler's number as the card writes it, with thousands separators: "8,915,804" ('' when it has none). */
+export function crawlerNumber(details: Record<string, unknown> | null | undefined) {
+  const digits = String(details?.crawlerNumber ?? '').trim().replace(/^#/, '')
+  const plain = digits.replaceAll(',', '')
+  return /^\d+$/.test(plain) ? Number(plain).toLocaleString('en-US') : digits
+}
+
 /** A crawler's card (crawlerTooltip.ts): number, name, level, race and class, nothing more. */
 export function crawlerFlavorText(details: Record<string, unknown> | null | undefined, name: string) {
   const field = (key: string) => String(details?.[key] ?? '').trim()
-  const digits = field('crawlerNumber').replace(/^#/, '')
-  const plain = digits.replaceAll(',', '')
-  const number = /^\d+$/.test(plain) ? Number(plain).toLocaleString('en-US') : digits
+  const number = crawlerNumber(details)
   const label = name.trim()
   const lines = [
     `Crawler #${number || '???'}${label ? ` “${label}”` : ''}`,

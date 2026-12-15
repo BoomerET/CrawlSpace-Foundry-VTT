@@ -2,7 +2,7 @@
  * The crawler sheet's examine roles (actors/examine.ts), kept free of Foundry so they can be tested. Foundry's
  * ownership levels are fixed, so the two roles sit on its Limited level, which CrawlSpace had no other use for:
  *
- * - Crawler Examine: Limited. Name, race, class, level, flavor text and kills.
+ * - Crawler Examine: Limited. Name, crawler number, race, class, level and kills.
  * - Party Examine: Limited plus this flag, keyed like the ownership (a user's id, or default). Crawler Examine, the
  *   equipped gear (what it is, not what it does) and what the party screen shows of the crawler.
  *

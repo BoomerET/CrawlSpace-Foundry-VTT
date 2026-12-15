@@ -8,6 +8,7 @@
         <a {{#unless examine}}data-action="toggleMember" data-tooltip="{{#if member.expanded}}{{localize 'CRAWLSPACE.PartyScreen.HideDetails'}}{{else}}{{localize 'CRAWLSPACE.PartyScreen.ShowDetails'}}{{/if}}" aria-expanded="{{#if member.expanded}}true{{else}}false{{/if}}"{{/unless}}>{{#if member.title.before}}<span class="member-title">{{member.title.text}}</span> {{/if}}{{member.name}}{{#if member.title.after}} <span class="member-title">{{member.title.text}}</span>{{/if}}{{#unless examine}} <i class="fa-solid fa-chevron-{{#if member.expanded}}up{{else}}down{{/if}}"></i>{{/unless}}</a>
         {{#if member.marks.length}}<span class="frame-marks" data-tooltip="{{member.marksTooltip}}" aria-label="{{member.marksLabel}}">{{#each member.marks as |mark|}}<span class="frame-mark mark-{{mark.tier}}"><i class="fa-solid fa-{{mark.icon}}"></i><b>x{{mark.count}}</b></span>{{/each}}</span>{{/if}}
       </h3>
+      {{#if (and examine member.crawlerNumber)}}<div class="member-number">{{localize "CRAWLSPACE.Examine.Number" number=member.crawlerNumber}}</div>{{/if}}
       <div class="member-line">
         <span>{{localize "CRAWLSPACE.Crawler.Level"}} <b>{{member.level}}</b></span>
         <span>{{member.race}}</span>
@@ -35,6 +36,9 @@
       <label><span>{{localize "CRAWLSPACE.PartyScreen.TitleLabel"}}</span><input type="text" name="titles.{{member.id}}.text" value="{{member.title.text}}" maxlength="60" placeholder="{{localize 'CRAWLSPACE.PartyScreen.TitleHint'}}"></label>
       <label><span>{{localize "CRAWLSPACE.PartyScreen.TitlePosition"}}</span><select name="titles.{{member.id}}.position"><option value="before" {{#if (crawlEq member.title.position "before")}}selected{{/if}}>{{localize "CRAWLSPACE.PartyScreen.Position.before"}}</option><option value="after" {{#if (crawlEq member.title.position "after")}}selected{{/if}}>{{localize "CRAWLSPACE.PartyScreen.Position.after"}}</option></select></label>
     </div>
+    {{/if}}
+    {{#if examine}}
+    <div class="member-kills"><h4>{{localize "CRAWLSPACE.Examine.Kills"}}</h4>{{#if member.marks.length}}<span>{{member.marksLabel}}</span>{{else}}<span class="none">{{localize "CRAWLSPACE.Examine.NoKills"}}</span>{{/if}}</div>
     {{/if}}
     <div class="member-facts">
       <span>{{localize "CRAWLSPACE.Crawler.AiFavor"}} <b>{{member.details.aiFavor}}</b></span>

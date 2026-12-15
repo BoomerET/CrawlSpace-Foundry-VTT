@@ -6,7 +6,7 @@
  * drawn, not what the client holds.
  */
 import { examineRole, PARTY_EXAMINE_FLAG, partyExamineFlag, picksPartyExamine, type ExamineRole } from '../rules/examine'
-import { crawlerFlavorText } from '../rules/flavor'
+import { crawlerNumber } from '../rules/flavor'
 import { partyMemberCard } from '../apps/party-screen'
 import { marksOf } from '../apps/frames'
 
@@ -35,9 +35,9 @@ export function examineContext(actor: any, role: ExamineRole) {
     level: details.level ?? '—',
     race: details.race || '—',
     className: details.className || '—',
-    flavor: crawlerFlavorText(details, actor.name),
+    crawlerNumber: crawlerNumber(details),
     ...marks,
-    member: role === 'party' ? partyMemberCard(actor, { expanded: true, brief: true, marks: true }) : null,
+    member: role === 'party' ? { ...partyMemberCard(actor, { expanded: true, brief: true, marks: true }), crawlerNumber: crawlerNumber(details) } : null,
   }
 }
 

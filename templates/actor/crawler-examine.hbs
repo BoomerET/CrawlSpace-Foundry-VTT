@@ -10,6 +10,7 @@
     <img class="examine-portrait" src="{{img}}" alt="{{name}}">
     <div>
       <h2>{{name}}</h2>
+      {{#if crawlerNumber}}<div class="member-number">{{localize "CRAWLSPACE.Examine.Number" number=crawlerNumber}}</div>{{/if}}
       <div class="member-line">
         <span>{{localize "CRAWLSPACE.Crawler.Level"}} <b>{{level}}</b></span>
         <span>{{race}}</span>
@@ -17,13 +18,12 @@
       </div>
     </div>
   </header>
-  {{/if}}
-  {{#if flavor}}<p class="examine-flavor">{{flavor}}</p>{{/if}}
   <h3>{{localize "CRAWLSPACE.Examine.Kills"}}</h3>
   {{#if marks.length}}
   <div class="frame-marks examine-marks">{{#each marks as |mark|}}<span class="frame-mark mark-{{mark.tier}}"><i class="fa-solid fa-{{mark.icon}}"></i><b>x{{mark.count}}</b></span>{{/each}}</div>
   <p class="hint">{{marksLabel}}</p>
   {{else}}
   <p class="hint">{{localize "CRAWLSPACE.Examine.NoKills"}}</p>
+  {{/if}}
   {{/if}}
 </section>
