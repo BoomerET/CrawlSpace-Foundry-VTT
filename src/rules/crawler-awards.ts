@@ -31,3 +31,16 @@ export function bossCardsFor<T extends { id: string; flags?: any }>(messages: It
   }
   return ids
 }
+
+/** Box sources Crawler Awards can give each crawler its own of; a named box already rolls apart for each when opened. */
+const EACH_SOURCES = ['generate', 'prepared']
+
+/** Several crawlers awarded at once get a box each of their own (not copies of one) when the GM asks for it. */
+export function awardsEach(recipients: number, boxEach: boolean, source: string) {
+  return recipients > 1 && boxEach && EACH_SOURCES.includes(source)
+}
+
+/** The recipients, by name, still without a box of their own to award. */
+export function missingBoxes(recipients: { uuid: string; name: string }[], boxes: Record<string, unknown>) {
+  return recipients.filter((actor) => !boxes[actor.uuid]).map((actor) => actor.name)
+}

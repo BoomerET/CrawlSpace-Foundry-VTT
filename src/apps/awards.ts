@@ -1,8 +1,9 @@
 /**
  * Crawler Awards and the Loot Box generator (CrawlerAwardsPopup.tsx, LootBoxGenerator.tsx).
  *
- * Award mode gives one crawler AI Favor, Popularity, an achievement (custom or premade) and a sealed loot box:
- * generated here (previewed, or blind), a GM's prepared box, or a named box that rolls when it is opened.
+ * Award mode gives one crawler or several AI Favor, Popularity, an achievement (custom or premade) and a sealed loot
+ * box: generated here (previewed, or blind), a GM's prepared box, or a named box that rolls when it is opened.
+ * Several crawlers get the same award each, and either copies of one box or a box each of their own.
  * Prepare mode fills a loot box item's contents ahead of time; awarding it later hands out exactly those.
  * Compendium "database picker" choices are drag and drop here: items onto the preview, achievements onto theirs.
  */
@@ -12,7 +13,9 @@ import { lootTiers, lootTypes, tierRules, type LootTier, type LootType } from '.
 import { generateLoot, generateLootEntry, goldAllowed, rollLootGold, xValueLabel, type LootEntry, type LootSettings } from '../crawlspace-shared/shared/lootGenerator'
 import { describeInventoryItem, finalizeLootItem } from '../crawlspace-shared/shared/inventoryItems'
 import { normalizePreparedLoot } from '../crawlspace-shared/shared/preparedLootBoxes'
-import { awardNumber, BOSS_KILL_CARD, boxIdentity } from '../rules/crawler-awards'
+import { awardNumber, awardsEach, BOSS_KILL_CARD, boxIdentity, missingBoxes } from '../rules/crawler-awards'
+import { membersOfParty, partyKeyFor, playersPartyCrawlers } from '../actors/party'
+import { isCrawler } from '../rules/party'
 import { contextFor, inventoryFromFoundry, rowKey, type DatabaseRow } from '../loot/database'
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api
@@ -24,6 +27,9 @@ const t = (key: string, data?: Record<string, unknown>) => (data ? game.i18n.for
 const tierDefaults = (tier: LootTier) => ({ items: tierRules[tier].items, consumables: tierRules[tier].consumables, potions: tierRules[tier].potions })
 const plain = (html: unknown) => String(html ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
 const sentence = (text: unknown) => String(text ?? '').trim().replace(/[.!?]+$/, '')
+const awardsId = (doc: any) => `crawl-awards-${doc.uuid.replace(/\./g, '-')}`
+const blankPreview = (settings: Settings): Preview => ({ settings: { ...settings }, entries: [], gold: 0, confirmGold: true, manual: true })
+const has = (actors: any[], actor: any) => actors.some((entry) => entry.uuid === actor.uuid)
 
 export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS: any = {
@@ -54,9 +60,20 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
     form: { template: 'systems/crawlspace/templates/apps/awards.hbs', scrollable: ['.awards-body'] },
   }
 
-  /** The crawler being awarded (award mode), or the loot box item being filled (prepare mode). Kept off the options, which ApplicationV2 deep-merges. */
+  /** The crawler the window opened for (award mode), or the loot box item being filled (prepare mode). Kept off the options, which ApplicationV2 deep-merges. */
   actor: any
   box: any
+  /** Award mode: the crawlers the award goes to, each getting all of it. */
+  recipients: any[] = []
+  /** Crawlers the window opened with or the GM dropped in, offered alongside the first one's party and the players' party. */
+  extra: any[] = []
+  /** With several crawlers: a box each of their own, rolled or prepared apart, instead of copies of one. */
+  boxEach = false
+  previews: Record<string, Preview> = {}
+  preparedEach: Record<string, string> = {}
+  #contexts = new Map<string, any>()
+  /** The crawler list as last drawn: its checkboxes are named by position. */
+  #candidates: any[] = []
   rows: DatabaseRow[] = []
   context: any = null
   loading = true
@@ -74,10 +91,13 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
   quantitiesOpen = false
   prepared: { uuid: string; name: string; summary: string; awarded: boolean }[] = []
 
-  constructor(target: { actor?: any; box?: any }) {
-    super({ id: `crawl-awards-${(target.actor ?? target.box).uuid.replace(/\./g, '-')}` } as any)
-    this.actor = target.actor ?? null
+  constructor(target: { actor?: any; actors?: any[]; box?: any }) {
+    const actors = target.actors ?? (target.actor ? [target.actor] : [])
+    super({ id: awardsId(actors[0] ?? target.box) } as any)
+    this.actor = actors[0] ?? null
     this.box = target.box ?? null
+    this.recipients = [...actors]
+    this.extra = [...actors]
     if (this.actor) this.floor = Number(this.actor.system.details?.floor) || 1
     if (this.box) {
       const loot = normalizePreparedLoot(this.box.system.loot)
@@ -92,7 +112,33 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   get title() {
-    return this.actor ? t('TitleFor', { name: this.actor.name }) : game.i18n.format('CRAWLSPACE.Loot.PrepareTitle', { name: this.box.name })
+    if (this.actor) return t('TitleFor', { name: (this.recipients.length ? this.recipients : [this.actor]).map((actor) => actor.name).join(', ') })
+    return game.i18n.format('CRAWLSPACE.Loot.PrepareTitle', { name: this.box.name })
+  }
+
+  /** A box each of their own: rolled apart (one preview per crawler) or a prepared box chosen per crawler. */
+  get #each() {
+    return !!this.actor && this.loot.on && awardsEach(this.recipients.length, this.boxEach, this.loot.source)
+  }
+
+  get #eachGenerated() {
+    return this.#each && this.loot.source === 'generate'
+  }
+
+  /** Every crawler the window offers, in a steady order: its own crawlers, the first one's party, the players' party. */
+  #candidateList() {
+    const seen = new Map<string, any>()
+    const party = this.actor ? membersOfParty(partyKeyFor(this.actor)) : []
+    for (const actor of [...this.extra, ...party, ...playersPartyCrawlers()]) if (actor && !seen.has(actor.uuid)) seen.set(actor.uuid, actor)
+    return [...seen.values()]
+  }
+
+  /** A crawler's own loot context (its floor, its Skills and Spells), for a box rolled just for them. */
+  async #contextOf(actor: any) {
+    if (!this.context) throw new Error('CRAWLSPACE.Awards.Loading')
+    if (!actor || actor === this.actor) return this.context
+    if (!this.#contexts.has(actor.uuid)) this.#contexts.set(actor.uuid, (await contextFor(actor)).context)
+    return this.#contexts.get(actor.uuid)
   }
 
   get boxName() {
@@ -119,18 +165,36 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
     const { tier, type } = this.settings
     const preview = this.preview
     const achievements = this.rows.filter((row) => row.content_type === 'achievement').sort((a, b) => a.name.localeCompare(b.name))
+    this.#candidates = this.actor ? this.#candidateList() : []
+    const several = this.recipients.length > 1
+    const one = this.recipients.length === 1 ? this.recipients[0] : null
+    const preparedFor = (chosen: string) => this.prepared.filter((box) => !box.awarded || box.uuid === chosen).map((box) => ({ value: box.uuid, label: box.name }))
+    const eachGenerated = this.#eachGenerated
     return {
       awardMode: !!this.actor,
       actorName: this.actor?.name ?? '',
-      favorNow: this.actor?.system.details.aiFavor ?? 0,
-      popularityNow: this.actor?.system.details.popularity ?? 0,
+      recipients: this.#candidates.map((actor, index) => ({ index, name: actor.name, img: actor.img, chosen: has(this.recipients, actor), favor: actor.system.details?.aiFavor ?? 0, popularity: actor.system.details?.popularity ?? 0 })),
+      several,
+      // Blank with several crawlers: each keeps their own number, and the crawler list shows them.
+      favorNow: one ? (one.system.details.aiFavor ?? 0) : '',
+      popularityNow: one ? (one.system.details.popularity ?? 0) : '',
+      eachOption: several && this.loot.source !== 'named',
+      boxModeChoices: { same: t('BoxSame'), each: t('BoxEach') },
+      boxMode: this.boxEach ? 'each' : 'same',
+      namedSeveral: several && this.loot.source === 'named',
+      preparedEach: this.#each && this.loot.source === 'prepared'
+        ? this.recipients.map((actor, index) => {
+            const chosen = this.preparedEach[actor.uuid] ?? ''
+            return { index, name: actor.name, chosen, choices: preparedFor(chosen), summary: this.prepared.find((box) => box.uuid === chosen)?.summary ?? '' }
+          })
+        : null,
       favor: this.favor,
       popularity: this.popularity,
       achievement: this.achievement,
       premadeChoices: achievements.map((row) => ({ value: row.uuid, label: row.source === 'homebrew' ? row.name : `${row.name} (${game.i18n.localize('CRAWLSPACE.Awards.Game')})` })),
       loot: this.loot,
       sourceChoices: { generate: t('SourceGenerate'), prepared: t('SourcePrepared'), named: t('SourceNamed') },
-      preparedChoices: this.prepared.filter((box) => !box.awarded || box.uuid === this.loot.prepared).map((box) => ({ value: box.uuid, label: box.name })),
+      preparedChoices: preparedFor(this.loot.prepared),
       preparedSummary: this.prepared.find((box) => box.uuid === this.loot.prepared)?.summary ?? '',
       generating: !this.actor || (this.loot.on && this.loot.source === 'generate'),
       loading: this.loading,
@@ -148,24 +212,31 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       gold: goldAllowed(tier, floor, type) ? tierRules[tier].gold : tier === 'Celestial' ? t('NoGold') : t('NoGoldFloor'),
       propertyRolls: tierRules[tier].rolls || t('Mundane'),
       xValues: tier === 'Bronze' ? '—' : t('XValues', { stat: xValueLabel(tier, false, floor), skill: xValueLabel(tier, true, floor), passive: Math.min(15, floor) }),
-      preview: preview && {
-        title: `${preview.settings.tier} ${preview.settings.type} Box`,
-        manual: preview.manual,
-        count: preview.manual ? t('Chosen', { count: preview.entries.length }) : t('Selected', { checked: preview.entries.filter((entry) => entry.checked).length, count: preview.entries.length }),
-        gold: preview.gold,
-        confirmGold: preview.confirmGold,
-        goldAllowed: goldAllowed(preview.settings.tier, floor, preview.settings.type),
-        entries: preview.entries.map((entry, index) => ({
-          index,
-          name: entry.item.name || t('Unnamed'),
-          quantity: entry.item.quantity,
-          checked: entry.checked,
-          rerollable: entry.kind !== 'database' && !preview.manual,
-          tags: entry.item.tags ?? [],
-          description: describeInventoryItem(entry.item),
-          expanded: this.expanded.has(entry.item.id),
-        })),
-      },
+      preview: eachGenerated ? null : this.#previewContext(preview),
+      previews: eachGenerated ? this.recipients.map((actor, recipient) => ({ recipient, prefix: `box${recipient}.`, name: actor.name, box: this.#previewContext(this.previews[actor.uuid]) })) : null,
+    }
+  }
+
+  /** One box's preview for the template: the shared one, or a crawler's own. */
+  #previewContext(preview: Preview | null | undefined) {
+    const floor = this.context?.floor ?? this.floor
+    return preview && {
+      title: `${preview.settings.tier} ${preview.settings.type} Box`,
+      manual: preview.manual,
+      count: preview.manual ? t('Chosen', { count: preview.entries.length }) : t('Selected', { checked: preview.entries.filter((entry) => entry.checked).length, count: preview.entries.length }),
+      gold: preview.gold,
+      confirmGold: preview.confirmGold,
+      goldAllowed: goldAllowed(preview.settings.tier, floor, preview.settings.type),
+      entries: preview.entries.map((entry, index) => ({
+        index,
+        name: entry.item.name || t('Unnamed'),
+        quantity: entry.item.quantity,
+        checked: entry.checked,
+        rerollable: entry.kind !== 'database' && !preview.manual,
+        tags: entry.item.tags ?? [],
+        description: describeInventoryItem(entry.item),
+        expanded: this.expanded.has(entry.item.id),
+      })),
     }
   }
 
@@ -187,6 +258,14 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async #onDrop(event: DragEvent) {
     const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event)
+    // A crawler dropped on the window joins the award.
+    if (data?.type === 'Actor' && this.actor) {
+      const actor = await fromUuid(data.uuid)
+      if (!actor || !isCrawler(actor)) return
+      if (!has(this.extra, actor)) this.extra.push(actor)
+      if (!has(this.recipients, actor)) this.recipients.push(actor)
+      return this.render()
+    }
     if (data?.type !== 'Item') return
     const item = await fromUuid(data.uuid)
     if (!item) return
@@ -202,10 +281,17 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       return this.render()
     }
     if (!['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot'].includes(item.type)) return
-    this.preview ??= { settings: { ...this.settings }, entries: [], gold: 0, confirmGold: true, manual: true }
-    this.preview.entries.push({ item: inventoryFromFoundry(item), kind: 'database', checked: true, index: 0, rolls: [] })
+    for (const preview of this.#dropTargets(event)) preview.entries.push({ item: inventoryFromFoundry(item), kind: 'database', checked: true, index: 0, rolls: [] })
     if (this.actor) this.loot.on = true
     this.render()
+  }
+
+  /** The boxes a dropped item goes into: the shared one, or with a box each, the crawler's it lands on (everyone's when it lands elsewhere). */
+  #dropTargets(event: DragEvent): Preview[] {
+    if (!this.#eachGenerated) return [(this.preview ??= blankPreview(this.settings))]
+    const recipient = (event.target as HTMLElement)?.closest?.<HTMLElement>('[data-recipient]')?.dataset.recipient
+    const actors = recipient === undefined ? this.recipients : [this.recipients[Number(recipient)]].filter(Boolean)
+    return actors.map((actor) => (this.previews[actor.uuid] ??= blankPreview(this.settings)))
   }
 
   async #choosePremade(item: any) {
@@ -224,6 +310,14 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onChange(this: CrawlerAwards, _event: Event, _form: HTMLFormElement, formData: any) {
     const data = foundry.utils.expandObject(formData.object)
     if (this.actor) {
+      // The crawler fields are named by position as drawn, so they're read before the crawler list changes.
+      for (const [index, actor] of this.recipients.entries()) {
+        if (data[`prepared${index}`] !== undefined) this.preparedEach[actor.uuid] = String(data[`prepared${index}`])
+        const own = this.previews[actor.uuid]
+        if (own && data[`box${index}`]) applyPreview(own, data[`box${index}`])
+      }
+      if (this.#candidates.length) this.recipients = this.#candidates.filter((_, index) => data[`recipient${index}`])
+      if (data.boxMode) this.boxEach = data.boxMode === 'each'
       this.favor = String(data.favor ?? '')
       this.popularity = String(data.popularity ?? '')
       const premade = String(data.achievement?.premade ?? '')
@@ -247,17 +341,7 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       this.floor = Math.max(1, Math.min(18, Math.floor(Number(data.floor)) || 1))
       if (this.context) this.context.floor = this.floor
     }
-    if (this.preview) {
-      if (data.gold !== undefined) this.preview.gold = Math.max(0, Math.floor(Number(data.gold) || 0))
-      if ('confirmGold' in data) this.preview.confirmGold = !!data.confirmGold
-      for (const [index, entry] of this.preview.entries.entries()) {
-        const fields = data.entry?.[index]
-        if (fields === undefined) continue
-        if ('checked' in fields || !this.preview.manual) entry.checked = !!fields.checked
-        // The GM's count stands: whole numbers from 1 up.
-        if (fields.quantity !== undefined) entry.item.quantity = String(Math.max(1, Math.floor(Number(fields.quantity)) || 1))
-      }
-    }
+    if (this.preview) applyPreview(this.preview, data)
     this.render()
   }
 
@@ -284,15 +368,16 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
     this.render()
   }
 
-  async #roll() {
-    if (!this.context) throw new Error('CRAWLSPACE.Awards.Loading')
-    const settings: LootSettings = { ...this.settings, mode: 'Random', choices: [] }
+  /** Roll one box with the generator's settings, for a crawler (their own floor and Skills) or the window's crawler. */
+  async #roll(actor: any = this.actor, settings: Settings = this.settings): Promise<Preview> {
+    const context = await this.#contextOf(actor)
+    const lootSettings: LootSettings = { ...settings, mode: 'Random', choices: [] }
     // The built-in generator's cell keeps the adjustable counts; any other cell rolls on its loot table.
-    if (usesGenerator(settings.type, settings.tier)) {
-      const entries = generateLoot(settings, this.context)
-      return { settings: { ...this.settings }, entries, gold: rollLootGold(settings.tier, this.context.floor, settings.type), confirmGold: true, manual: false, table: false }
+    if (usesGenerator(lootSettings.type, lootSettings.tier)) {
+      const entries = generateLoot(lootSettings, context)
+      return { settings: { ...settings }, entries, gold: rollLootGold(lootSettings.tier, context.floor, lootSettings.type), confirmGold: true, manual: false, table: false }
     }
-    const rolled = await rollBox(settings.tier, settings.type, this.context)
+    const rolled = await rollBox(lootSettings.tier, lootSettings.type, context)
     const slots: Record<string, number> = {}
     const note = rolled.notes.join('; ')
     const entries: LootEntry[] = rolled.items.map(({ item, gen }) => ({
@@ -303,12 +388,28 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       index: gen ? (slots[gen] = (slots[gen] ?? -1) + 1) : 0,
       rolls: note ? [note] : [],
     }))
-    return { settings: { ...this.settings }, entries, gold: rolled.gold, confirmGold: true, manual: false, table: true }
+    return { settings: { ...settings }, entries, gold: rolled.gold, confirmGold: true, manual: false, table: true }
+  }
+
+  /** A box rolled for each crawler apart, by UUID. */
+  async #rollEach() {
+    const boxes: Record<string, Preview> = {}
+    for (const actor of this.recipients) boxes[actor.uuid] = await this.#roll(actor)
+    return boxes
+  }
+
+  /** The preview a button sits in: a crawler's own box (data-recipient), or the shared one. */
+  #previewAt(target: HTMLElement) {
+    const recipient = target.closest<HTMLElement>('[data-recipient]')?.dataset.recipient
+    if (recipient === undefined) return { preview: this.preview, actor: this.actor, set: (preview: Preview) => (this.preview = preview) }
+    const actor = this.recipients[Number(recipient)]
+    return { preview: actor ? this.previews[actor.uuid] : null, actor, set: (preview: Preview) => (this.previews[actor.uuid] = preview) }
   }
 
   static #onGenerate(this: CrawlerAwards) {
     return this.#run(async () => {
-      this.preview = await this.#roll()
+      if (this.#eachGenerated) this.previews = await this.#rollEach()
+      else this.preview = await this.#roll()
       this.expanded.clear()
     })
   }
@@ -316,53 +417,51 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Roll and award at once: nobody sees the contents until the box is opened. */
   static #onBlind(this: CrawlerAwards) {
     return this.#run(async () => {
+      if (this.#eachGenerated) return this.#award(await this.#rollEach())
       const preview = await this.#roll()
-      await this.#award(preview)
+      await this.#award(Object.fromEntries(this.recipients.map((actor) => [actor.uuid, preview])))
     })
   }
 
   static #onManual(this: CrawlerAwards) {
-    this.preview = { settings: { ...this.settings }, entries: [], gold: 0, confirmGold: true, manual: true }
+    if (this.#eachGenerated) this.previews = Object.fromEntries(this.recipients.map((actor) => [actor.uuid, blankPreview(this.settings)]))
+    else this.preview = blankPreview(this.settings)
     this.render()
   }
 
-  static #onRerollAll(this: CrawlerAwards) {
+  static #onRerollAll(this: CrawlerAwards, _event: Event, target: HTMLElement) {
     return this.#run(async () => {
-      const preview = this.preview
-      if (!preview || !this.context) return
+      const { preview, actor, set } = this.#previewAt(target)
+      if (!preview) return
       // A loot table roll is rolled again whole: its rows decide what is in the box.
-      if (preview.table) {
-        const settings = this.settings
-        this.settings = { ...preview.settings }
-        this.preview = await this.#roll()
-        this.settings = settings
-        return
-      }
+      if (preview.table) return void set(await this.#roll(actor, preview.settings))
+      const context = await this.#contextOf(actor)
       const settings: LootSettings = { ...preview.settings, mode: 'Random', choices: [] }
-      preview.entries = preview.entries.map((entry) => (entry.kind === 'database' ? entry : { ...generateLootEntry(settings, this.context, entry.kind, entry.index), checked: entry.checked }))
-      preview.gold = rollLootGold(preview.settings.tier, this.context.floor, preview.settings.type)
+      preview.entries = preview.entries.map((entry) => (entry.kind === 'database' ? entry : { ...generateLootEntry(settings, context, entry.kind, entry.index), checked: entry.checked }))
+      preview.gold = rollLootGold(preview.settings.tier, context.floor, preview.settings.type)
     })
   }
 
   static #onReroll(this: CrawlerAwards, _event: Event, target: HTMLElement) {
-    return this.#run(() => {
-      const preview = this.preview
+    return this.#run(async () => {
+      const { preview, actor } = this.#previewAt(target)
       const index = Number(target.closest<HTMLElement>('[data-index]')?.dataset.index)
       const entry = preview?.entries[index]
-      if (!preview || !entry || entry.kind === 'database' || !this.context) return
+      if (!preview || !entry || entry.kind === 'database') return
+      const context = await this.#contextOf(actor)
       const settings: LootSettings = { ...preview.settings, mode: 'Random', choices: [] }
-      preview.entries[index] = { ...generateLootEntry(settings, this.context, entry.kind, entry.index), checked: entry.checked }
+      preview.entries[index] = { ...generateLootEntry(settings, context, entry.kind, entry.index), checked: entry.checked }
     })
   }
 
   static #onRemoveEntry(this: CrawlerAwards, _event: Event, target: HTMLElement) {
     const index = Number(target.closest<HTMLElement>('[data-index]')?.dataset.index)
-    this.preview?.entries.splice(index, 1)
+    this.#previewAt(target).preview?.entries.splice(index, 1)
     this.render()
   }
 
   static #onExpand(this: CrawlerAwards, _event: Event, target: HTMLElement) {
-    const entry = this.preview?.entries[Number(target.closest<HTMLElement>('[data-index]')?.dataset.index)]
+    const entry = this.#previewAt(target).preview?.entries[Number(target.closest<HTMLElement>('[data-index]')?.dataset.index)]
     if (!entry) return
     if (this.expanded.has(entry.item.id)) this.expanded.delete(entry.item.id)
     else this.expanded.add(entry.item.id)
@@ -376,7 +475,7 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static #onAward(this: CrawlerAwards) {
-    return this.#run(() => this.#award(this.loot.on && this.loot.source === 'generate' ? this.preview : null))
+    return this.#run(() => this.#award())
   }
 
   /** Prepare mode: the box keeps exactly these contents until it is awarded and opened. */
@@ -396,72 +495,127 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
     })
   }
 
-  async #award(generated: Preview | null) {
+  /**
+   * Give every chosen crawler the award: the same AI Favor and Popularity change, the same achievement, and a sealed
+   * box each (copies of one, or their own). Everything is checked and built first, so a missing box or a bad number
+   * stops the award before any crawler gets it. Each crawler gets their own chat card and Undo.
+   */
+  async #award(blind: Record<string, Preview> | null = null) {
     if (this.busy) return
-    const actor = this.actor
-    const floor = this.context?.floor ?? this.floor
+    const recipients = [...this.recipients]
+    if (!recipients.length) throw new Error('CRAWLSPACE.Awards.NeedRecipient')
+    const each = this.#each
+    const source = this.loot.source
+    const floorOf = (actor: any) => (actor === this.actor ? (this.context?.floor ?? this.floor) : Number(actor.system.details?.floor) || 1)
     if (this.achievement.on && !this.achievement.name.trim()) throw new Error('CRAWLSPACE.Awards.NeedName')
-    if (this.loot.on && this.loot.source === 'generate' && !generated) throw new Error('CRAWLSPACE.Awards.GenerateFirst')
-    const before = { favor: Number(actor.system.details.aiFavor) || 0, popularity: Number(actor.system.details.popularity) || 0 }
-    const after = { favor: awardNumber(this.favor, before.favor), popularity: awardNumber(this.popularity, before.popularity) }
-    const items: any[] = []
-    let box: any = null
-    let preparedSource: any = null
-    if (this.loot.on) {
-      box = { _id: foundry.utils.randomID(), type: 'lootBox', img: 'icons/svg/chest.svg', system: { sealed: true, quantity: 1, notes: '' } }
-      if (this.loot.source === 'generate') {
-        const preview = generated!
-        const gold = preview.confirmGold && goldAllowed(preview.settings.tier, floor, preview.settings.type) ? preview.gold : 0
-        Object.assign(box, { name: `${preview.settings.tier} ${preview.settings.type} Box` })
-        Object.assign(box.system, { tier: preview.settings.tier, boxType: preview.settings.type, loot: { gold, items: preview.entries.filter((entry) => entry.checked).map((entry) => finalizeLootItem(entry.item)) } })
-      } else if (this.loot.source === 'prepared') {
-        preparedSource = this.loot.prepared ? await fromUuid(this.loot.prepared) : null
-        const loot = normalizePreparedLoot(preparedSource?.system.loot)
-        if (!loot) throw new Error('CRAWLSPACE.Awards.ChoosePrepared')
-        let gold = loot.gold
-        if (gold && !goldAllowed(loot.tier, floor, loot.type)) {
-          const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: t('Title') }, content: `<p>${t('GoldNotAllowed', { gold })}</p>`, rejectClose: false })
-          if (!ok) return
-          gold = 0
-        }
-        // Fresh ids, so the same prepared box can be handed out again.
-        Object.assign(box, { name: preparedSource.name, img: preparedSource.img })
-        Object.assign(box.system, { tier: loot.tier, boxType: loot.type, description: preparedSource.system.description ?? '', loot: { gold, items: loot.items.map((item) => ({ ...item, id: foundry.utils.randomID() })) } })
-      } else {
-        const quantity = Number(this.loot.quantity)
-        if (!this.loot.name.trim() || !Number.isInteger(quantity) || quantity < 1 || quantity > 9999) throw new Error('CRAWLSPACE.Awards.InvalidQuantity')
-        const identity = boxIdentity(this.loot.name, lootTypes)
-        Object.assign(box, { name: identity.name })
-        Object.assign(box.system, { tier: identity.tier, boxType: identity.boxType, quantity, notes: this.loot.notes, loot: null })
+    const generated: Record<string, Preview> = this.loot.on && source === 'generate' ? (blind ?? (each ? this.previews : Object.fromEntries(this.preview ? recipients.map((actor) => [actor.uuid, this.preview!]) : []))) : {}
+    if (this.loot.on && source === 'generate') {
+      const missing = missingBoxes(recipients, generated)
+      if (missing.length) throw new Error(each ? t('GenerateFirstFor', { names: missing.join(', ') }) : 'CRAWLSPACE.Awards.GenerateFirst')
+    }
+    const prepared: Record<string, any> = {}
+    /** Crawlers whose floor bars their prepared box's Gold, which the GM agreed to leave out. */
+    const noGold = new Set<string>()
+    if (this.loot.on && source === 'prepared') {
+      const sources = new Map<string, any>()
+      for (const actor of recipients) {
+        const uuid = each ? this.preparedEach[actor.uuid] : this.loot.prepared
+        if (uuid && !sources.has(uuid)) sources.set(uuid, await fromUuid(uuid))
+        const item = uuid ? sources.get(uuid) : null
+        if (!normalizePreparedLoot(item?.system.loot)) throw new Error(each ? t('ChoosePreparedFor', { name: actor.name }) : 'CRAWLSPACE.Awards.ChoosePrepared')
+        prepared[actor.uuid] = item
       }
-      items.push(box)
-    }
-    let notification = ''
-    if (this.achievement.on) {
-      const premade = this.achievement.premade ? await fromUuid(this.achievement.premade) : null
-      const data = premade ? premade.toObject() : { name: '', type: 'achievement', img: 'icons/svg/trophy.svg', system: {} }
-      delete data._id
-      const linked = this.achievement.link && box
-      const reward = linked ? box.name : this.achievement.reward
-      foundry.utils.mergeObject(data, {
-        name: this.achievement.name.trim(),
-        system: { description: premade && this.achievement.description === plain(premade.system.description) ? premade.system.description : `<p>${foundry.utils.escapeHTML(this.achievement.description)}</p>`, reward },
-        flags: { crawlspace: { lootBoxId: linked ? box._id : null } },
+      // Gold a crawler's floor doesn't allow: one question for all of them.
+      const barred = recipients.filter((actor) => {
+        const loot = normalizePreparedLoot(prepared[actor.uuid].system.loot)!
+        return loot.gold && !goldAllowed(loot.tier, floorOf(actor), loot.type)
       })
-      items.push(data)
-      notification = t('Notification', { name: sentence(data.name), description: sentence(this.achievement.description), reward: reward || t('None') })
+      if (barred.length) {
+        const gold = normalizePreparedLoot(prepared[barred[0].uuid].system.loot)!.gold
+        const question = recipients.length > 1 ? t('GoldNotAllowedFor', { names: barred.map((actor) => actor.name).join(', ') }) : t('GoldNotAllowed', { gold })
+        const ok = await foundry.applications.api.DialogV2.confirm({ window: { title: t('Title') }, content: `<p>${foundry.utils.escapeHTML(question)}</p>`, rejectClose: false })
+        if (!ok) return
+        for (const actor of barred) noGold.add(actor.uuid)
+      }
     }
+    if (this.loot.on && source === 'named') {
+      const quantity = Number(this.loot.quantity)
+      if (!this.loot.name.trim() || !Number.isInteger(quantity) || quantity < 1 || quantity > 9999) throw new Error('CRAWLSPACE.Awards.InvalidQuantity')
+    }
+    const premade = this.achievement.on && this.achievement.premade ? await fromUuid(this.achievement.premade) : null
+    const plans = recipients.map((actor) => {
+      const before = { favor: Number(actor.system.details.aiFavor) || 0, popularity: Number(actor.system.details.popularity) || 0 }
+      const after = { favor: awardNumber(this.favor, before.favor), popularity: awardNumber(this.popularity, before.popularity) }
+      const items: any[] = []
+      const box = this.loot.on ? this.#boxFor(generated[actor.uuid], prepared[actor.uuid], floorOf(actor), noGold.has(actor.uuid)) : null
+      if (box) items.push(box)
+      let notification = ''
+      if (this.achievement.on) {
+        const data = premade ? premade.toObject() : { name: '', type: 'achievement', img: 'icons/svg/trophy.svg', system: {} }
+        delete data._id
+        const linked = this.achievement.link && box
+        const reward = linked ? box.name : this.achievement.reward
+        foundry.utils.mergeObject(data, {
+          name: this.achievement.name.trim(),
+          system: { description: premade && this.achievement.description === plain(premade.system.description) ? premade.system.description : `<p>${foundry.utils.escapeHTML(this.achievement.description)}</p>`, reward },
+          flags: { crawlspace: { lootBoxId: linked ? box._id : null } },
+        })
+        items.push(data)
+        notification = t('Notification', { name: sentence(data.name), description: sentence(this.achievement.description), reward: reward || t('None') })
+      }
+      return { actor, before, after, items, box, notification }
+    })
     this.busy = true
     try {
-      const created = items.length ? await actor.createEmbeddedDocuments('Item', items, { keepId: true }) : []
-      await actor.update({ 'system.details.aiFavor': after.favor, 'system.details.popularity': after.popularity })
+      for (const { actor, before, after, items, box, notification } of plans) {
+        const created = items.length ? await actor.createEmbeddedDocuments('Item', items, { keepId: true }) : []
+        await actor.update({ 'system.details.aiFavor': after.favor, 'system.details.popularity': after.popularity })
+        await awardMessage(actor, { notification, before, after, box, itemIds: created.map((item: any) => item.id) })
+      }
       // A world prepared box is marked awarded, like the app's planning marker; compendium copies stay as they are.
-      if (preparedSource && !preparedSource.pack && preparedSource.isOwner) await preparedSource.setFlag('crawlspace', 'awardedTo', actor.name)
-      await awardMessage(actor, { notification, before, after, box, itemIds: created.map((item: any) => item.id) })
+      const given = new Map<any, string[]>()
+      for (const actor of recipients) {
+        const item = prepared[actor.uuid]
+        if (item) given.set(item, [...(given.get(item) ?? []), actor.name])
+      }
+      for (const [item, names] of given) if (!item.pack && item.isOwner) await item.setFlag('crawlspace', 'awardedTo', names.join(', '))
     } finally {
       this.busy = false
     }
     await this.close()
+  }
+
+  /** One crawler's sealed box: from a generated preview, a prepared box (its Gold dropped when their floor bars it), or a name. */
+  #boxFor(preview: Preview | undefined, source: any, floor: number, noGold: boolean) {
+    const box: any = { _id: foundry.utils.randomID(), type: 'lootBox', img: 'icons/svg/chest.svg', system: { sealed: true, quantity: 1, notes: '' } }
+    if (this.loot.source === 'generate') {
+      const gold = preview!.confirmGold && goldAllowed(preview!.settings.tier, floor, preview!.settings.type) ? preview!.gold : 0
+      Object.assign(box, { name: `${preview!.settings.tier} ${preview!.settings.type} Box` })
+      Object.assign(box.system, { tier: preview!.settings.tier, boxType: preview!.settings.type, loot: { gold, items: preview!.entries.filter((entry) => entry.checked).map((entry) => finalizeLootItem(entry.item)) } })
+    } else if (this.loot.source === 'prepared') {
+      const loot = normalizePreparedLoot(source.system.loot)!
+      // Fresh ids, so the same prepared box can be handed out again.
+      Object.assign(box, { name: source.name, img: source.img })
+      Object.assign(box.system, { tier: loot.tier, boxType: loot.type, description: source.system.description ?? '', loot: { gold: noGold ? 0 : loot.gold, items: loot.items.map((item) => ({ ...item, id: foundry.utils.randomID() })) } })
+    } else {
+      const identity = boxIdentity(this.loot.name, lootTypes)
+      Object.assign(box, { name: identity.name })
+      Object.assign(box.system, { tier: identity.tier, boxType: identity.boxType, quantity: Number(this.loot.quantity), notes: this.loot.notes, loot: null })
+    }
+    return box
+  }
+}
+
+/** A box preview's form fields: its Gold, and each item's tick and count. */
+function applyPreview(preview: Preview, data: any) {
+  if (data.gold !== undefined) preview.gold = Math.max(0, Math.floor(Number(data.gold) || 0))
+  if ('confirmGold' in data) preview.confirmGold = !!data.confirmGold
+  for (const [index, entry] of preview.entries.entries()) {
+    const fields = data.entry?.[index]
+    if (fields === undefined) continue
+    if ('checked' in fields || !preview.manual) entry.checked = !!fields.checked
+    // The GM's count stands: whole numbers from 1 up.
+    if (fields.quantity !== undefined) entry.item.quantity = String(Math.max(1, Math.floor(Number(fields.quantity)) || 1))
   }
 }
 
@@ -523,21 +677,21 @@ export async function undoAward(message: any) {
   await message.update({ 'flags.crawlspace.undone': true })
 }
 
-/** Open the Awards window for each crawler. */
+/** Open one Awards window for these crawlers, all of them ticked; a window already open for the first one takes the rest in. */
 export async function openAwards(actors: any[]) {
-  if (!game.user.isGM) return
+  if (!game.user.isGM || !actors.length) return
+  const open = foundry.applications.instances.get(awardsId(actors[0])) as CrawlerAwards | undefined
+  if (!open) return new CrawlerAwards({ actors }).render({ force: true })
   for (const actor of actors) {
-    const id = `crawl-awards-${actor.uuid.replace(/\./g, '-')}`
-    const open = foundry.applications.instances.get(id)
-    if (open) open.render({ force: true })
-    else new CrawlerAwards({ actor }).render({ force: true })
+    if (!has(open.extra, actor)) open.extra.push(actor)
+    if (!has(open.recipients, actor)) open.recipients.push(actor)
   }
+  return open.render({ force: true })
 }
 
 /** Fill a loot box item's contents ahead of time. */
 export function prepareLootBox(box: any) {
-  const id = `crawl-awards-${box.uuid.replace(/\./g, '-')}`
-  const open = foundry.applications.instances.get(id)
+  const open = foundry.applications.instances.get(awardsId(box))
   if (open) return open.render({ force: true })
   return new CrawlerAwards({ box }).render({ force: true })
 }

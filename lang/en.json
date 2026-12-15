@@ -2682,7 +2682,18 @@
       "InvalidQuantity": "Enter a loot box name and a whole quantity from 1 to 9999.",
       "BossPrompt": "A boss is down. Open Crawler Awards for {names}?",
       "BossPromptOpen": "Open Crawler Awards",
-      "BossPromptLater": "Later"
+      "BossPromptLater": "Later",
+      "Recipients": "Crawlers",
+      "RecipientsHint": "Everything below goes to each ticked crawler. Drop a crawler from the Actors list to add them.",
+      "NumberEach": "Each crawler's own value changes.",
+      "BoxSame": "Same box for everyone",
+      "BoxEach": "A different box for each",
+      "NamedEach": "Each crawler gets their own named box, and each rolls its contents when opened.",
+      "NoBoxYet": "{name}: no box yet. Generate, or drop items here.",
+      "NeedRecipient": "Tick at least one crawler.",
+      "GenerateFirstFor": "Generate a box for {names} first.",
+      "ChoosePreparedFor": "Choose a prepared loot box for {name}.",
+      "GoldNotAllowedFor": "The Gold in the prepared box can't be awarded on the floor of {names}. Award their boxes without the Gold?"
     },
     "Loot": {
       "Generator": "Loot Box",

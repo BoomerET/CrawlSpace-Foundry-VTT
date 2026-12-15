@@ -1,14 +1,56 @@
 {{!-- Crawler Awards / loot box preparation. Context: CrawlerAwards._prepareContext. --}}
+{{#*inline "crawlAwardBox"}}
+  <section class="loot-preview" {{#if prefix}}data-recipient="{{recipient}}"{{/if}}>
+    <header>
+      <h3>{{#if name}}{{name}}: {{/if}}{{box.title}}</h3>
+      {{#unless box.manual}}<button type="button" data-action="rerollAll"><i class="fa-solid fa-rotate"></i> {{localize "CRAWLSPACE.Loot.RerollAll"}}</button>{{/unless}}
+    </header>
+    <p class="hint">{{box.count}} · {{#if @root.awardMode}}{{localize "CRAWLSPACE.Loot.SealedHint"}}{{else}}{{localize "CRAWLSPACE.Loot.PreparedHint"}}{{/if}}</p>
+    <ol class="loot-entries">
+      {{#each box.entries as |entry|}}
+      <li class="loot-entry" data-index="{{entry.index}}">
+        <div class="loot-entry-head">
+          {{#if ../box.manual}}<span class="loot-entry-name">{{entry.name}}</span>
+          {{else}}<label class="loot-entry-name"><input type="checkbox" name="{{../prefix}}entry.{{entry.index}}.checked" {{checked entry.checked}}> {{entry.name}}</label>{{/if}}
+          <label class="loot-entry-quantity" data-tooltip="{{localize 'CRAWLSPACE.Item.Quantity'}}">×<input type="number" name="{{../prefix}}entry.{{entry.index}}.quantity" value="{{entry.quantity}}" min="1" step="1"></label>
+          <button type="button" class="icon" data-action="expand" aria-expanded="{{entry.expanded}}" data-tooltip="{{localize 'CRAWLSPACE.Loot.Details'}}"><i class="fa-solid fa-{{#if entry.expanded}}chevron-up{{else}}chevron-down{{/if}}"></i></button>
+          {{#if entry.rerollable}}<button type="button" class="icon" data-action="reroll" data-tooltip="{{localize 'CRAWLSPACE.Loot.Reroll'}}"><i class="fa-solid fa-dice"></i></button>{{/if}}
+          <button type="button" class="icon" data-action="removeEntry" data-tooltip="{{localize 'CRAWLSPACE.Loot.Remove'}}"><i class="fa-solid fa-trash"></i></button>
+        </div>
+        {{#if entry.tags.length}}<p class="loot-tags">{{#each entry.tags}}<span class="tag">{{this}}</span>{{/each}}</p>{{/if}}
+        {{#if entry.expanded}}<p class="loot-entry-details">{{entry.description}}</p>{{/if}}
+      </li>
+      {{/each}}
+    </ol>
+    <p class="loot-drop hint"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.Loot.DropItems"}} {{crawlBrowse tab="items"}}</p>
+    <label class="loot-gold">
+      <input type="checkbox" name="{{prefix}}confirmGold" {{checked box.confirmGold}} {{disabled (not box.goldAllowed)}}>
+      {{localize "CRAWLSPACE.Loot.GoldToAward"}}
+      <input type="number" name="{{prefix}}gold" value="{{box.gold}}" min="0" step="1" {{disabled (not box.goldAllowed)}}>
+    </label>
+  </section>
+{{/inline}}
 <div class="awards-layout">
 <div class="awards-body">
   {{#if awardMode}}
+  <fieldset class="award-recipients">
+    <legend>{{localize "CRAWLSPACE.Awards.Recipients"}}</legend>
+    <ul class="award-recipient-list">
+      {{#each recipients}}
+      <li><label class="award-toggle"><input type="checkbox" name="recipient{{index}}" {{checked chosen}}> <img src="{{img}}" alt=""> {{name}}</label>
+        <small>{{localize "CRAWLSPACE.Awards.aiFavor"}} {{favor}} · {{localize "CRAWLSPACE.Awards.popularity"}} {{popularity}}</small></li>
+      {{/each}}
+    </ul>
+    <p class="hint">{{localize "CRAWLSPACE.Awards.RecipientsHint"}}</p>
+  </fieldset>
+
   <fieldset class="award-numbers">
     <legend>{{localize "CRAWLSPACE.Awards.Standing"}}</legend>
-    <label>{{localize "CRAWLSPACE.Awards.aiFavor"}} <small>({{favorNow}})</small>
+    <label>{{localize "CRAWLSPACE.Awards.aiFavor"}} {{#unless several}}<small>({{favorNow}})</small>{{/unless}}
       <input type="text" name="favor" value="{{favor}}" placeholder="{{favorNow}}"></label>
-    <label>{{localize "CRAWLSPACE.Awards.popularity"}} <small>({{popularityNow}})</small>
+    <label>{{localize "CRAWLSPACE.Awards.popularity"}} {{#unless several}}<small>({{popularityNow}})</small>{{/unless}}
       <input type="text" name="popularity" value="{{popularity}}" placeholder="{{popularityNow}}"></label>
-    <p class="hint">{{localize "CRAWLSPACE.Awards.NumberHint"}}</p>
+    <p class="hint">{{localize "CRAWLSPACE.Awards.NumberHint"}}{{#if several}} {{localize "CRAWLSPACE.Awards.NumberEach"}}{{/if}}</p>
   </fieldset>
 
   <fieldset class="award-achievement">
@@ -36,7 +78,25 @@
     <div class="award-source">
       {{radioBoxes "loot.source" sourceChoices checked=loot.source}}
     </div>
-    {{#if (eq loot.source "prepared")}}
+    {{#if eachOption}}
+    <div class="award-source award-box-mode">
+      {{radioBoxes "boxMode" boxModeChoices checked=boxMode}}
+    </div>
+    {{/if}}
+    {{#if namedSeveral}}<p class="hint">{{localize "CRAWLSPACE.Awards.NamedEach"}}</p>{{/if}}
+    {{#if preparedEach}}
+    {{#each preparedEach}}
+    <div class="form-group">
+      <label>{{name}}</label>
+      <select name="prepared{{index}}">
+        <option value=""></option>
+        {{selectOptions choices selected=chosen valueAttr="value" labelAttr="label"}}
+      </select>
+    </div>
+    {{#if summary}}<p class="loot-summary">{{summary}}</p>{{/if}}
+    {{/each}}
+    <p class="hint">{{localize "CRAWLSPACE.Awards.PreparedHint"}}</p>
+    {{else if (eq loot.source "prepared")}}
     <div class="form-group">
       <label>{{localize "CRAWLSPACE.Awards.SourcePrepared"}}</label>
       <select name="loot.prepared">
@@ -98,37 +158,11 @@
     </div>
   </fieldset>
 
-  {{#if preview}}
-  <section class="loot-preview">
-    <header>
-      <h3>{{preview.title}}</h3>
-      {{#unless preview.manual}}<button type="button" data-action="rerollAll"><i class="fa-solid fa-rotate"></i> {{localize "CRAWLSPACE.Loot.RerollAll"}}</button>{{/unless}}
-    </header>
-    <p class="hint">{{preview.count}} · {{#if awardMode}}{{localize "CRAWLSPACE.Loot.SealedHint"}}{{else}}{{localize "CRAWLSPACE.Loot.PreparedHint"}}{{/if}}</p>
-    <ol class="loot-entries">
-      {{#each preview.entries as |entry|}}
-      <li class="loot-entry" data-index="{{entry.index}}">
-        <div class="loot-entry-head">
-          {{#if ../preview.manual}}<span class="loot-entry-name">{{entry.name}}</span>
-          {{else}}<label class="loot-entry-name"><input type="checkbox" name="entry.{{entry.index}}.checked" {{checked entry.checked}}> {{entry.name}}</label>{{/if}}
-          <label class="loot-entry-quantity" data-tooltip="{{localize 'CRAWLSPACE.Item.Quantity'}}">×<input type="number" name="entry.{{entry.index}}.quantity" value="{{entry.quantity}}" min="1" step="1"></label>
-          <button type="button" class="icon" data-action="expand" aria-expanded="{{entry.expanded}}" data-tooltip="{{localize 'CRAWLSPACE.Loot.Details'}}"><i class="fa-solid fa-{{#if entry.expanded}}chevron-up{{else}}chevron-down{{/if}}"></i></button>
-          {{#if entry.rerollable}}<button type="button" class="icon" data-action="reroll" data-tooltip="{{localize 'CRAWLSPACE.Loot.Reroll'}}"><i class="fa-solid fa-dice"></i></button>{{/if}}
-          <button type="button" class="icon" data-action="removeEntry" data-tooltip="{{localize 'CRAWLSPACE.Loot.Remove'}}"><i class="fa-solid fa-trash"></i></button>
-        </div>
-        {{#if entry.tags.length}}<p class="loot-tags">{{#each entry.tags}}<span class="tag">{{this}}</span>{{/each}}</p>{{/if}}
-        {{#if entry.expanded}}<p class="loot-entry-details">{{entry.description}}</p>{{/if}}
-      </li>
-      {{/each}}
-    </ol>
-    <p class="loot-drop hint"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.Loot.DropItems"}} {{crawlBrowse tab="items"}}</p>
-    <label class="loot-gold">
-      <input type="checkbox" name="confirmGold" {{checked preview.confirmGold}} {{disabled (not preview.goldAllowed)}}>
-      {{localize "CRAWLSPACE.Loot.GoldToAward"}}
-      <input type="number" name="gold" value="{{preview.gold}}" min="0" step="1" {{disabled (not preview.goldAllowed)}}>
-    </label>
-  </section>
-  {{/if}}
+  {{#if preview}}{{> crawlAwardBox box=preview prefix=""}}{{/if}}
+  {{#each previews}}
+  {{#if box}}{{> crawlAwardBox box=box name=name recipient=recipient prefix=prefix}}
+  {{else}}<p class="loot-preview loot-preview-empty hint" data-recipient="{{recipient}}">{{localize "CRAWLSPACE.Awards.NoBoxYet" name=name}}</p>{{/if}}
+  {{/each}}
   {{/if}}
 
   {{#if error}}<p class="award-error" role="alert">{{error}}</p>{{/if}}
