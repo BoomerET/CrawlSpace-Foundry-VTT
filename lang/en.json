@@ -4447,6 +4447,8 @@
       "GMOnly": "Only the GM can do that.",
       "BossLevels": "{name} ({tier} Boss) is down: each party member gains levels.",
       "CrawlerLevels": "{killer} killed {name}",
+      "BossAgain": "{name} ({tier} Boss) is down again",
+      "BossAgainNote": "This boss was already counted, so it gives no more stars or levels.",
       "CrawlerLevelsNote": "1d6 rolled {roll}, adjusted by the level gap ({killer} vs {victim}); at least 1, at most 15.",
       "QuestLevels": "Quest completed: {name}",
       "QuestLevelsNote": "At least one level each. Change it by hand if the quest was worth more.",

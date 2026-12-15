@@ -234,9 +234,11 @@ export async function awardLevels(button: HTMLElement) {
 }
 
 /** A Boss or a crawler went down to a crawler's damage (effects/kill-marks.ts): offer the levels. */
-export async function offerKillLevels(killer: any, victim: any, party: any[] = [killer]) {
+export async function offerKillLevels(killer: any, victim: any, party: any[] = [killer], { again = false } = {}) {
   if (victim.type === 'mob' && victim.system?.kind === 'boss') {
     const tier = String(victim.system.bossTier ?? 'Neighborhood')
+    // Killed again after it was counted: no more levels, only the awards.
+    if (again) return offerLevels(t('BossAgain', { name: victim.name, tier }), party, 0, t('BossAgainNote'), { victimUuid: victim.uuid })
     return offerLevels(t('BossLevels', { name: victim.name, tier }), party, bossLevels(tier), '', { victimUuid: victim.uuid })
   }
   if (victim.type === 'crawler' || (victim.type === 'mob' && victim.system?.crawler)) {

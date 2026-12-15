@@ -39,7 +39,12 @@ export const sharedKillActors = (victim: any, killer: any): any[] => (victim?.ty
 /** The victim just dropped to 0 health from this attacker's damage: count it on the killer's crawler. */
 export async function countKill(victim: any, attackerUuid: string | undefined) {
   const killer = await killerCrawlerOf(attackerUuid)
-  if (!killer || !creditsKill(killer.uuid, victim.uuid, !!victim.getFlag('crawlspace', 'killCounted'))) return
+  if (!killer) return
+  // A boss healed and killed again counts once, but the GM is still offered Crawler Awards for the party that downed it.
+  if (!creditsKill(killer.uuid, victim.uuid, !!victim.getFlag('crawlspace', 'killCounted'))) {
+    if (victim.type === 'mob' && victim.system?.kind === 'boss' && killer.uuid !== victim.uuid) await offerKillLevels(killer, victim, [killer, ...killerParty(killer)], { again: true })
+    return
+  }
   const rows = cleanLeaderboard(game.settings.get('crawlspace', 'leaderboard')).rows
   const key = killKindOf({ type: victim.type, system: victim.system, onLeaderboard: onLeaderboard(rows, victim) })
   if (!key) return
