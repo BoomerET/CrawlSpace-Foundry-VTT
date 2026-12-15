@@ -185,8 +185,10 @@ async function onAction(message: any, button: HTMLElement) {
       return giveClueEdge(partyCrawlers())
     case 'open-awards': {
       if (!game.user.isGM) return
-      const actor = await fromUuid(button.dataset.actor ?? '')
-      return actor ? openAwards([actor]) : undefined
+      // One crawler (data-actor), or a boss's party (data-uuids).
+      const uuids = button.dataset.uuids ? button.dataset.uuids.split(',') : [button.dataset.actor ?? '']
+      const actors = (await Promise.all(uuids.filter(Boolean).map((uuid) => fromUuid(uuid).catch(() => null)))).filter(Boolean)
+      return actors.length ? openAwards(actors) : undefined
     }
     case 'group-check-roll':
       return rollGroupCheck(message, button.dataset.actor ?? '')

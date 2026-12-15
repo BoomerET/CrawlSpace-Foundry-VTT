@@ -3,6 +3,7 @@ import { createBuiltCrawler, type Draft } from './apps/builder'
 import { giveCondition, mayGive } from './effects/use-conditions'
 import { triggerRequest } from './effects/triggers'
 import { applyUndo } from './documents/undo'
+import { bossCardsFor } from './rules/crawler-awards'
 import { formMissingRequest } from './actors/forms'
 import { closeAllocationWindows, promptAllocation, type GrindingAnswer, type GrindingAsk } from './apps/grinding'
 import { performShop, shopBroadcast, type ShopRequest } from './apps/shop'
@@ -169,6 +170,9 @@ async function undoCard(message: any, user: any) {
   // Marked first, so a second click while this runs does nothing.
   await message.update({ 'flags.crawlspace.undone': true })
   await applyUndo(flags.undo, message.author ?? user)
+  // A boss it killed is back up: its level and awards card goes, and with it the GM's awards prompt (apps/awards.ts).
+  const cards = bossCardsFor(game.messages, flags.actorUuid).filter((id) => game.messages.get(id)?.canUserModify(game.user, 'delete'))
+  if (cards.length) await ChatMessage.deleteDocuments(cards)
 }
 
 /** The card's Undo button: on the GM's client when one is here, otherwise for what this user may write. */

@@ -5,7 +5,7 @@ import { registerLootTools } from './apps/loot-tools'
 import { createAuraBehavior, registerAreas } from './effects/areas'
 import { CrawlRoll } from './dice/crawl-roll'
 import { openGrinding } from './apps/grinding'
-import { openAwards } from './apps/awards'
+import { openAwards, registerBossAwardsPrompt } from './apps/awards'
 import { registerImmunity } from './effects/immunity'
 import { registerGrantedSkills } from './actors/granted-skills'
 import { registerPets } from './actors/pets'
@@ -364,6 +364,7 @@ Hooks.once('init', () => {
   registerConditionItems()
   registerTriggers()
   registerKillMarks()
+  registerBossAwardsPrompt()
   registerTableAids()
   registerBuffs()
   registerTableTools()

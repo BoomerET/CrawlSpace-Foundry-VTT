@@ -12,7 +12,7 @@ import { lootTiers, lootTypes, tierRules, type LootTier, type LootType } from '.
 import { generateLoot, generateLootEntry, goldAllowed, rollLootGold, xValueLabel, type LootEntry, type LootSettings } from '../crawlspace-shared/shared/lootGenerator'
 import { describeInventoryItem, finalizeLootItem } from '../crawlspace-shared/shared/inventoryItems'
 import { normalizePreparedLoot } from '../crawlspace-shared/shared/preparedLootBoxes'
-import { awardNumber, boxIdentity } from '../rules/crawler-awards'
+import { awardNumber, BOSS_KILL_CARD, boxIdentity } from '../rules/crawler-awards'
 import { contextFor, inventoryFromFoundry, rowKey, type DatabaseRow } from '../loot/database'
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api
@@ -542,3 +542,33 @@ export function prepareLootBox(box: any) {
   return new CrawlerAwards({ box }).render({ force: true })
 }
 
+/**
+ * A boss went down (apps/table-tools.ts offerLevels): the active GM is asked whether to open Crawler Awards for the
+ * killer's party. The question lives as long as its card: an Undo that brings the boss back deletes the card, and
+ * the question closes with it. Later, the card's own Crawler Awards button does the same.
+ */
+export function registerBossAwardsPrompt() {
+  const open = new Map<string, any>()
+  Hooks.on('createChatMessage', async (message: any) => {
+    const flags = message.flags?.crawlspace
+    if (flags?.kind !== BOSS_KILL_CARD || !game.user.isActiveGM) return
+    const actors = (await Promise.all((flags.actorUuids ?? []).map((uuid: string) => fromUuid(uuid).catch(() => null)))).filter(Boolean)
+    if (!actors.length) return
+    const esc = foundry.utils.escapeHTML
+    const dialog = new foundry.applications.api.DialogV2({
+      window: { title: t('Title'), icon: 'fa-solid fa-trophy' },
+      content: `<p>${esc(t('BossPrompt', { names: actors.map((actor: any) => actor.name).join(', ') }))}</p>`,
+      buttons: [
+        { action: 'open', label: t('BossPromptOpen'), icon: 'fa-solid fa-trophy', default: true, callback: () => openAwards(actors) },
+        { action: 'later', label: t('BossPromptLater'), icon: 'fa-solid fa-clock' },
+      ],
+    })
+    dialog.addEventListener('close', () => open.delete(message.id))
+    open.set(message.id, dialog)
+    await dialog.render({ force: true })
+  })
+  Hooks.on('deleteChatMessage', (message: any) => {
+    open.get(message.id)?.close()
+    open.delete(message.id)
+  })
+}

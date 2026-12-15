@@ -242,3 +242,17 @@ test('bosses lead their side: one group of their own, first, marked to stand abo
   assert.equal(sent.enemies[0].lead, true)
   assert.equal('lead' in sent.enemies[1], false)
 })
+
+test("an undone boss kill finds only that boss's level and awards card", async () => {
+  const { BOSS_KILL_CARD, bossCardsFor } = await import('../src/rules/crawler-awards.ts')
+  const messages = [
+    { id: 'a', flags: { crawlspace: { kind: BOSS_KILL_CARD, victimUuid: 'Actor.boss' } } },
+    { id: 'b', flags: { crawlspace: { kind: BOSS_KILL_CARD, victimUuid: 'Actor.other' } } },
+    { id: 'c', flags: { crawlspace: { kind: 'healthChange', actorUuid: 'Actor.boss' } } },
+    { id: 'd', flags: {} },
+    { id: 'e' },
+  ]
+  assert.deepEqual(bossCardsFor(messages, 'Actor.boss'), ['a'])
+  assert.deepEqual(bossCardsFor(messages, 'Actor.nobody'), [])
+  assert.deepEqual(bossCardsFor(messages, ''), [])
+})

@@ -2667,7 +2667,10 @@
       "UndoHint": "Remove this award's items and restore AI Favor and Popularity",
       "UndoOpened": "This loot box was opened or removed, so the award can no longer be undone.",
       "InvalidNumber": "Enter a number or a modifier such as +5 or -2.",
-      "InvalidQuantity": "Enter a loot box name and a whole quantity from 1 to 9999."
+      "InvalidQuantity": "Enter a loot box name and a whole quantity from 1 to 9999.",
+      "BossPrompt": "A boss is down. Open Crawler Awards for {names}?",
+      "BossPromptOpen": "Open Crawler Awards",
+      "BossPromptLater": "Later"
     },
     "Loot": {
       "Generator": "Loot Box",

@@ -8,6 +8,7 @@ import { gmTool, registerGmTool } from '../socket'
 import { advanceTime } from '../time'
 import { gameDay } from '../game-day'
 import { partyCrawlers } from '../actors/party'
+import { BOSS_KILL_CARD } from '../rules/crawler-awards'
 import { naturalD20, penaltyModifiers, rollCheck, rollDamage, type Modifier } from '../dice/rolls'
 import { STATS, type StatKey } from '../config'
 import { floorCheckDc } from '../rules/floor-checks'
@@ -200,14 +201,20 @@ async function openTravel() {
 /*  Level awards                                                       */
 /* ------------------------------------------------------------------ */
 
-/** GM: a card offering levels to some crawlers, with the button that gives them. */
-export async function offerLevels(title: string, actors: any[], amount: number, note = '') {
-  if (!actors.length || amount <= 0) return
-  const uuids = actors.map((actor) => actor.uuid).join(',')
+/**
+ * GM: a card offering levels to some crawlers, with the button that gives them. A boss's card also offers Crawler
+ * Awards for them (awards: the boss it was for), and the GM is asked about that when it arrives (apps/awards.ts).
+ */
+export async function offerLevels(title: string, actors: any[], amount: number, note = '', awards?: { victimUuid: string }) {
+  if (!actors.length || (amount <= 0 && !awards)) return
+  const uuids = esc(actors.map((actor) => actor.uuid).join(','))
+  const levels = amount > 0 ? `<button type="button" data-crawl-action="award-levels" data-uuids="${uuids}" data-amount="${amount}"><i class="fa-solid fa-arrow-up"></i> ${esc(t('AwardLevels', { n: amount }))}</button>` : ''
+  const prize = awards ? `<button type="button" data-crawl-action="open-awards" data-uuids="${uuids}"><i class="fa-solid fa-trophy"></i> ${esc(game.i18n.localize('CRAWLSPACE.Awards.Title'))}</button>` : ''
   await ChatMessage.create({
     speaker: SYSTEM_SPEAKER(),
     whisper: ChatMessage.getWhisperRecipients('GM'),
-    content: `<div class="crawl-card level-award"><h4 class="card-title">${esc(title)}</h4>${note ? `<p class="hint">${esc(note)}</p>` : ''}<p>${esc(actors.map((actor) => actor.name).join(', '))}</p><div class="card-buttons"><button type="button" data-crawl-action="award-levels" data-uuids="${esc(uuids)}" data-amount="${amount}"><i class="fa-solid fa-arrow-up"></i> ${esc(t('AwardLevels', { n: amount }))}</button></div></div>`,
+    content: `<div class="crawl-card level-award"><h4 class="card-title">${esc(title)}</h4>${note ? `<p class="hint">${esc(note)}</p>` : ''}<p>${esc(actors.map((actor) => actor.name).join(', '))}</p><div class="card-buttons">${levels}${prize}</div></div>`,
+    ...(awards ? { flags: { crawlspace: { kind: BOSS_KILL_CARD, victimUuid: awards.victimUuid, actorUuids: actors.map((actor) => actor.uuid) } } } : {}),
   })
 }
 
@@ -230,7 +237,7 @@ export async function awardLevels(button: HTMLElement) {
 export async function offerKillLevels(killer: any, victim: any, party: any[] = [killer]) {
   if (victim.type === 'mob' && victim.system?.kind === 'boss') {
     const tier = String(victim.system.bossTier ?? 'Neighborhood')
-    return offerLevels(t('BossLevels', { name: victim.name, tier }), party, bossLevels(tier))
+    return offerLevels(t('BossLevels', { name: victim.name, tier }), party, bossLevels(tier), '', { victimUuid: victim.uuid })
   }
   if (victim.type === 'crawler' || (victim.type === 'mob' && victim.system?.crawler)) {
     const roll = await Roll.create('1d6').evaluate()

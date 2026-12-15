@@ -14,3 +14,20 @@ export function boxIdentity(name: string, types: readonly string[] = []) {
   const type = types.find((known) => known.toLowerCase() === typed.toLowerCase()) ?? typed
   return { tier, boxType: type, name: `${tier} ${type} Box` }
 }
+
+/** The boss level card's kind (apps/table-tools.ts offerLevels): it also offers Crawler Awards to the killer's party. */
+export const BOSS_KILL_CARD = 'bossKill'
+
+/**
+ * The boss cards an undone damage card leaves behind: those for the victim it brought back. The kill no longer
+ * happened, so neither its levels nor its awards prompt should stay.
+ */
+export function bossCardsFor<T extends { id: string; flags?: any }>(messages: Iterable<T>, victimUuid: string) {
+  const ids: string[] = []
+  if (!victimUuid) return ids
+  for (const message of messages) {
+    const flags = message.flags?.crawlspace
+    if (flags?.kind === BOSS_KILL_CARD && flags.victimUuid === victimUuid) ids.push(message.id)
+  }
+  return ids
+}
