@@ -1,5 +1,5 @@
-<div class="crawl-card declaration">
-  <h4 class="card-title"><i class="fa-solid fa-skull"></i> {{declaration.mobName}}: {{declaration.attack.name}}</h4>
+<div class="crawl-card declaration{{#if grouped}} grouped{{/if}}" data-declaration-id="{{declaration.id}}">
+  <h4 class="card-title"><i class="fa-solid fa-skull"></i> {{declaration.mobName}}: {{declaration.attack.name}}{{#if grouped}}{{#if resolved}} <i class="fa-solid fa-check declaration-done" data-tooltip="{{localize 'CRAWLSPACE.Combat.Group.Resolved'}}"></i>{{/if}}{{/if}}</h4>
   <p class="damage-tags">
     <span class="tag">{{localize "CRAWLSPACE.Mob.ToHitShort"}} {{toHit}}</span>
     {{#if mode}}<span class="tag">{{mode}}</span>{{/if}}

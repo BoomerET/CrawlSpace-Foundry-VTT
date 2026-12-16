@@ -219,11 +219,12 @@ async function writeEntry(combat: any, combatantId: string, entry: EconomyEntry)
 
 /**
  * The GM's economy writes, one after another for each combat. Each reads this round's entry and writes it back, so two
- * at once (two attacks submitted together, an attack and a move) would otherwise keep only the last.
+ * at once (two attacks submitted together, an attack and a move) would otherwise keep only the last. `lane` keeps other
+ * read-and-write-back work (a combat's declarations) in a queue of its own, so one can wait on the other.
  */
 const queues = new Map<string, Promise<unknown>>()
-export function queued<T>(combat: any, work: () => Promise<T>): Promise<T> {
-  const key = combat?.id ?? ''
+export function queued<T>(combat: any, work: () => Promise<T>, lane = 'economy'): Promise<T> {
+  const key = `${combat?.id ?? ''}:${lane}`
   const next = (queues.get(key) ?? Promise.resolve()).catch(() => undefined).then(work)
   const settled = next.catch(() => undefined)
   queues.set(key, settled)

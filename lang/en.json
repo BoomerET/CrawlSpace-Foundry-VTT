@@ -922,6 +922,12 @@
       "EvadeAgainst": "Evade: {attack}",
       "ResolveDamage": "Roll damage",
       "ResolveHint": "Roll damage for every target that was hit. Unanswered targets count as tanking.",
+      "Group": {
+        "Title": "{count} attacks on {targets}",
+        "Resolved": "Resolved: damage rolled, or every target avoided it",
+        "RollAll": "Roll all damage",
+        "RollAllHint": "Roll damage for every attack on this card that hasn't had it rolled yet."
+      },
       "Unanswered": "Not answered yet: {names}",
       "AllAvoided": "Every target avoided the attack.",
       "MarkDone": "Done for this phase",

@@ -128,14 +128,15 @@ export async function applyCardIntervene(messageId: string, name: string, value:
 /* ------------------------------------------------------------------ */
 
 /** Any client: Intervene on a target's failed Evade on a mob's declaration card. */
-export async function interveneOnDefense(message: any, combatantId: string) {
+export async function interveneOnDefense(message: any, combatantId: string, declarationId?: string) {
   const flags = message.flags?.crawlspace ?? {}
   const combat = game.combats.get(flags.combatId)
-  const target = combat?.crawl.declarations.find((entry: any) => entry.id === flags.declarationId)?.targets.find((entry: any) => entry.combatantId === combatantId)
+  const id = declarationId ?? flags.declarationId
+  const target = combat?.crawl.declarations.find((entry: any) => entry.id === id)?.targets.find((entry: any) => entry.combatantId === combatantId)
   if (!combat || !target) return
   const rolled = await rollIntervene(target.actorUuid, target.name)
   if (!rolled) return
-  return combatAction(combat, 'interveneDefense', flags.declarationId, combatantId, rolled.helper.name, rolled.value)
+  return combatAction(combat, 'interveneDefense', id, combatantId, rolled.helper.name, rolled.value)
 }
 
 /* ------------------------------------------------------------------ */
@@ -172,10 +173,11 @@ function helperCombatant(combat: any, targetCombatantId: string) {
  * Catch (an Interrupt): the catcher takes the hit in the target's place and Tanks it, no roll. Taunt (an Interrupt):
  * an INT check against the mob's INT Difficulty; on a success the attack turns on the taunter, who may still Evade.
  */
-export async function redirectOnDefense(message: any, combatantId: string, how: 'catch' | 'taunt') {
+export async function redirectOnDefense(message: any, combatantId: string, how: 'catch' | 'taunt', declarationId?: string) {
   const flags = message.flags?.crawlspace ?? {}
   const combat = game.combats.get(flags.combatId)
-  const declaration = combat?.crawl.declarations.find((entry: any) => entry.id === flags.declarationId)
+  const id = declarationId ?? flags.declarationId
+  const declaration = combat?.crawl.declarations.find((entry: any) => entry.id === id)
   if (!combat || !declaration) return
   const helper = helperCombatant(combat, combatantId)
   if (!helper) return
@@ -187,5 +189,5 @@ export async function redirectOnDefense(message: any, combatantId: string, how: 
     success = result.success
   }
   await useAction(helper.actor, { kind: 'interrupt', label: t(how === 'catch' ? 'Catch' : 'Taunt') })
-  if (success) return combatAction(combat, 'redirectDeclaration', flags.declarationId, combatantId, helper.id, how)
+  if (success) return combatAction(combat, 'redirectDeclaration', id, combatantId, helper.id, how)
 }

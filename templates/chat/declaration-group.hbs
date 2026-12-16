@@ -1,0 +1,9 @@
+<div class="crawl-card declaration-group">
+  <h4 class="card-title"><i class="fa-solid fa-bullhorn"></i> {{title}}</h4>
+  {{#each sections}}{{{this}}}{{/each}}
+  {{#if pending}}
+  <div class="card-buttons">
+    <button type="button" data-crawl-action="declaration-damage-all" data-tooltip="{{localize 'CRAWLSPACE.Combat.Group.RollAllHint'}}"><i class="fa-solid fa-burst"></i> {{localize "CRAWLSPACE.Combat.Group.RollAll"}}</button>
+  </div>
+  {{/if}}
+</div>

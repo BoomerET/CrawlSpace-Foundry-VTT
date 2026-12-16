@@ -15,8 +15,9 @@ import { mobActionsPerRound } from '../rules/mob-kinds'
 import { mobCrawlerCount } from '../actors/elite'
 import { manaRecoveryHouseRuleOn } from '../settings/mana'
 import { combatRecoveryMana } from '../rules/mana-recovery'
-import { adjustEconomy, mobMoveActions, recordEconomyUse, settlePhaseSteps, storedEntry } from './economy'
-import { autoDone } from '../rules/phase-done'
+import { adjustEconomy, mobMoveActions, queued, recordEconomyUse, settlePhaseSteps, storedEntry } from './economy'
+import { cardToJoin } from '../rules/declaration-groups'
+import { autoDone, resolved } from '../rules/phase-done'
 import { isSurpriseRound, roundText, startSurpriseRound } from './surprise'
 import { CRAWLER_ACTION_PHASE, pvpSkipsMobPhases, rollPvpInitiative, roundStartPhase } from './pvp'
 import { recordAiFavorUse } from './ai-favor'
@@ -310,9 +311,50 @@ export class CrawlCombat extends Combat {
    * (from its effects, or `mode` when the GM picks one) moves the attack's Difficulty 5 up or down.
    */
   async declareAttack(mobCombatantId: string, attackId: string, targetCombatantIds: string[], mode?: RollModeName) {
+    return this.declareAttacks([{ mobCombatantId, attackId }], targetCombatantIds, mode)
+  }
+
+  /**
+   * GM: several mob attacks at once (Declare for all mobs), all against the same crawlers, on one card. Attacks on
+   * the same crawlers as a card this round with an attack still unresolved join that card instead, reposted at the
+   * bottom of the chat so each crawler's incoming attacks stay together (rules/declaration-groups.ts).
+   */
+  async declareAttacks(picks: { mobCombatantId: string; attackId: string }[], targetCombatantIds: string[], mode?: RollModeName) {
+    return queued(this, () => this.#declareAttacks(picks, targetCombatantIds, mode), 'declarations')
+  }
+
+  async #declareAttacks(picks: { mobCombatantId: string; attackId: string }[], targetCombatantIds: string[], mode?: RollModeName) {
+    const fresh = picks.map((pick) => this.#buildDeclaration(pick.mobCombatantId, pick.attackId, targetCombatantIds, mode)).filter(Boolean) as Declaration[]
+    if (!fresh.length) return
+    const all = [...this.crawl.declarations]
+    const joined = cardToJoin(all, this.round, fresh[0].targets.map((target) => target.combatantId))
+    const cardDeclarations = [...(joined ? all.filter((entry) => entry.messageId === joined) : []), ...fresh]
+    const mobs = [...new Set(cardDeclarations.map((entry) => entry.mobCombatantId))]
+    const speakerMob = mobs.length === 1 ? this.combatants.get(mobs[0])?.actor : null
+    const message = await ChatMessage.create({
+      content: await this.#renderCard(cardDeclarations),
+      speaker: speakerMob ? ChatMessage.getSpeaker({ actor: speakerMob }) : { alias: game.i18n.localize('CRAWLSPACE.Combat.SystemAI') },
+      flags: { crawlspace: { kind: 'declaration', combatId: this.id, declarationId: cardDeclarations[0].id, declarationIds: cardDeclarations.map((entry) => entry.id) } },
+    })
+    for (const entry of fresh) entry.messageId = message.id
+    const declarations = [...all.map((entry) => (joined && entry.messageId === joined ? { ...entry, messageId: message.id } : entry)), ...fresh]
+    await this.update({ 'flags.crawlspace.declarations': declarations })
+    // The joined card moved to the bottom of the chat as this one.
+    if (joined) await game.messages.get(joined)?.delete()
+    for (const actor of new Set(fresh.map((entry) => this.combatants.get(entry.mobCombatantId)?.actor).filter(Boolean))) {
+      // Mobs don't roll: declaring the attack is their check and action, so conditions lasting until then end here.
+      await endConditionsOn(actor, 'check')
+      await endConditionsOn(actor, 'action')
+    }
+    // A mob is done declaring once all its Actions are declared; its targets have new attacks to answer.
+    await this.syncDone([...new Set(fresh.flatMap((entry) => entry.targets.map((target) => target.combatantId)))])
+  }
+
+  /** One mob attack against these crawlers, its Difficulty for each worked out, not yet posted or stored. */
+  #buildDeclaration(mobCombatantId: string, attackId: string, targetCombatantIds: string[], mode?: RollModeName): Declaration | null {
     const mob = this.combatants.get(mobCombatantId)
     const attack = mob?.actor?.system?.attacks?.find((entry: any) => entry.id === attackId)
-    if (!mob || !attack) return
+    if (!mob || !attack) return null
     const floor = Number(mob.actor.system.floor) || 0
     const sources = attackSources(attack)
     // Debuffs' check penalties lower the Mob's to-hit as they would a crawler's roll (Minor Injury −2…).
@@ -362,18 +404,7 @@ export class CrawlCombat extends Combat {
         .filter(Boolean)
         .map((combatant: any) => ({ combatantId: combatant.id, actorUuid: combatant.actor?.uuid ?? '', name: combatant.name, ...forTarget(combatant) })),
     }
-    const message = await ChatMessage.create({
-      content: await this.#renderDeclaration(declaration),
-      speaker: ChatMessage.getSpeaker({ actor: mob.actor }),
-      flags: { crawlspace: { kind: 'declaration', combatId: this.id, declarationId: declaration.id } },
-    })
-    declaration.messageId = message.id
-    await this.update({ 'flags.crawlspace.declarations': [...this.crawl.declarations, declaration] })
-    // Mobs don't roll: declaring the attack is their check and action, so conditions lasting until then end here.
-    await endConditionsOn(mob.actor, 'check')
-    await endConditionsOn(mob.actor, 'action')
-    // The mob is done declaring once all its Actions are declared; its targets have a new attack to answer.
-    await this.syncDone(declaration.targets.map((target) => target.combatantId))
+    return declaration
   }
 
   /** Player side: roll the defense locally (so the roller sees their dice), then hand the result to the GM. */
@@ -418,15 +449,12 @@ export class CrawlCombat extends Combat {
     return combatAction(this, 'respondToDeclaration', declarationId, combatantId, kind, total ?? null, natural ?? null)
   }
 
-  /** GM: record a crawler's response and its outcome (combat.ts defenseOutcome). */
-  async respondToDeclaration(
-    declarationId: string,
-    combatantId: string,
-    kind: DefenseKind,
-    total: number | null,
-    natural: number | null,
-    context: { userId?: string } = {},
-  ) {
+  /** GM: record a crawler's response and its outcome (combat.ts defenseOutcome). One change to the declarations at a time. */
+  async respondToDeclaration(declarationId: string, combatantId: string, kind: DefenseKind, total: number | null, natural: number | null, context: { userId?: string } = {}) {
+    return queued(this, () => this.#respondToDeclaration(declarationId, combatantId, kind, total, natural, context), 'declarations')
+  }
+
+  async #respondToDeclaration(declarationId: string, combatantId: string, kind: DefenseKind, total: number | null, natural: number | null, context: { userId?: string } = {}) {
     const declarations = foundry.utils.deepClone(this.crawl.declarations) as Declaration[]
     const declaration = declarations.find((entry) => entry.id === declarationId)
     const target = declaration?.targets.find((entry) => entry.combatantId === combatantId)
@@ -451,15 +479,15 @@ export class CrawlCombat extends Combat {
     const evadeSpent = this.#evadeSpent(combatantId)
     if (kind !== 'tank' && !freeEvade)
       await recordEconomyUse(this, combatantId, { kind: 'interrupt', label: game.i18n.localize(DEFENSE_LABELS[kind]), ...(kind === 'clap' ? {} : { key: kind }), phase: this.phase.id }, context)
-    const message = game.messages.get(declaration.messageId)
-    if (message) await message.update({ content: await this.#renderDeclaration(declaration) })
+    await this.#refreshCard(declaration.messageId)
     // The round's Evade was just spent: other cards offering this crawler an Evade Again now say it is free.
     if (!evadeSpent && this.#evadeSpent(combatantId))
-      for (const other of this.crawl.declarations) {
-        if (other.id === declaration.id || other.round !== this.round || !other.targets.some((entry) => entry.combatantId === combatantId)) continue
-        const otherMessage = game.messages.get(other.messageId)
-        if (otherMessage) await otherMessage.update({ content: await this.#renderDeclaration(other) })
-      }
+      for (const messageId of new Set(
+        this.crawl.declarations
+          .filter((other) => other.messageId !== declaration.messageId && other.round === this.round && other.targets.some((entry) => entry.combatantId === combatantId))
+          .map((other) => other.messageId),
+      ))
+        await this.#refreshCard(messageId)
     await this.#animateResolved(declarationId)
     await this.syncDone()
   }
@@ -469,6 +497,10 @@ export class CrawlCombat extends Combat {
    * damage already rolled for the attack is not taken back.
    */
   async rerollDefense(declarationId: string, combatantId: string, total: number, natural: number, context: { userId?: string } = {}) {
+    return queued(this, () => this.#rerollDefense(declarationId, combatantId, total, natural, context), 'declarations')
+  }
+
+  async #rerollDefense(declarationId: string, combatantId: string, total: number, natural: number, context: { userId?: string } = {}) {
     const declarations = foundry.utils.deepClone(this.crawl.declarations) as Declaration[]
     const declaration = declarations.find((entry) => entry.id === declarationId)
     const target = declaration?.targets.find((entry) => entry.combatantId === combatantId)
@@ -481,8 +513,7 @@ export class CrawlCombat extends Combat {
     if (again && target.response) target.response.again = true
     await this.update({ 'flags.crawlspace.declarations': declarations })
     if (kind === 'evade') await setEvadeEdge(this.combatants.get(combatantId)?.actor, declaration.mobActorUuid, !!target.response?.edge)
-    const message = game.messages.get(declaration.messageId)
-    if (message) await message.update({ content: await this.#renderDeclaration(declaration) })
+    await this.#refreshCard(declaration.messageId)
     await this.#animateResolved(declarationId)
     await this.syncDone()
   }
@@ -502,6 +533,10 @@ export class CrawlCombat extends Combat {
   /** GM: an ally's Intervene die added to a target's failed Evade; the Evade is graded again. */
   async interveneDefense(declarationId: string, combatantId: string, name: string, value: number, context: { userId?: string } = {}) {
     if (!this.#mayIntervene(context)) return
+    return queued(this, () => this.#interveneDefense(declarationId, combatantId, name, value), 'declarations')
+  }
+
+  async #interveneDefense(declarationId: string, combatantId: string, name: string, value: number) {
     const declarations = foundry.utils.deepClone(this.crawl.declarations) as Declaration[]
     const declaration = declarations.find((entry) => entry.id === declarationId)
     const target = declaration?.targets.find((entry) => entry.combatantId === combatantId)
@@ -512,8 +547,7 @@ export class CrawlCombat extends Combat {
     target.response = { ...defenseResponse('evade', targetToHit(declaration, target), response.total + added, response.natural ?? null, !!declaration.attack.isArea), intervened, ...(response.again ? { again: true } : {}) }
     await this.update({ 'flags.crawlspace.declarations': declarations })
     await setEvadeEdge(this.combatants.get(combatantId)?.actor, declaration.mobActorUuid, !!target.response?.edge)
-    const message = game.messages.get(declaration.messageId)
-    if (message) await message.update({ content: await this.#renderDeclaration(declaration) })
+    await this.#refreshCard(declaration.messageId)
     await this.#animateResolved(declarationId)
     await this.syncDone()
   }
@@ -523,6 +557,10 @@ export class CrawlCombat extends Combat {
    * taunter answers it as usual. A catcher already targeted by the same attack takes it once.
    */
   async redirectDeclaration(declarationId: string, fromCombatantId: string, toCombatantId: string, how: 'catch' | 'taunt', context: { userId?: string } = {}) {
+    return queued(this, () => this.#redirectDeclaration(declarationId, fromCombatantId, toCombatantId, how, context), 'declarations')
+  }
+
+  async #redirectDeclaration(declarationId: string, fromCombatantId: string, toCombatantId: string, how: 'catch' | 'taunt', context: { userId?: string } = {}) {
     const to = this.combatants.get(toCombatantId)
     const user = game.users.get(context.userId ?? game.user.id)
     if (!to?.actor || !user || (!user.isGM && !to.actor.testUserPermission(user, 'OWNER')) || !['catch', 'taunt'].includes(how)) return
@@ -537,8 +575,7 @@ export class CrawlCombat extends Combat {
     if (how === 'catch' && !taker.response) taker.response = { kind: 'tank', hit: true, half: false }
     declaration.targets.splice(index, 1, ...(existing ? [] : [taker]))
     await this.update({ 'flags.crawlspace.declarations': declarations })
-    const message = game.messages.get(declaration.messageId)
-    if (message) await message.update({ content: await this.#renderDeclaration(declaration) })
+    await this.#refreshCard(declaration.messageId)
     await this.syncDone([toCombatantId])
   }
 
@@ -554,6 +591,17 @@ export class CrawlCombat extends Combat {
 
   /** GM: roll the attack's damage once and post it for the crawlers it hit (shared pool, as in CrawlSpace). */
   async rollDeclarationDamage(declarationId: string) {
+    return queued(this, () => this.#rollDeclarationDamage(declarationId), 'declarations')
+  }
+
+  /** GM: roll the damage of every attack on a card that still needs it (Roll all damage). */
+  async rollCardDamage(messageId: string) {
+    // Attacks every target avoided have nothing to roll.
+    const ids = this.crawl.declarations.filter((entry) => entry.messageId === messageId && !resolved(entry)).map((entry) => entry.id)
+    for (const id of ids) await this.rollDeclarationDamage(id)
+  }
+
+  async #rollDeclarationDamage(declarationId: string) {
     const declarations = foundry.utils.deepClone(this.crawl.declarations) as Declaration[]
     const declaration = declarations.find((entry) => entry.id === declarationId)
     if (!declaration) return
@@ -590,8 +638,7 @@ export class CrawlCombat extends Combat {
     declaration.damageRolled = true
     declaration.animated = true
     await this.update({ 'flags.crawlspace.declarations': declarations })
-    const message = game.messages.get(declaration.messageId)
-    if (message) await message.update({ content: await this.#renderDeclaration(declaration) })
+    await this.#refreshCard(declaration.messageId)
     await this.syncDone()
   }
 
@@ -616,13 +663,39 @@ export class CrawlCombat extends Combat {
     })
   }
 
-  async #renderDeclaration(declaration: Declaration) {
+  /** Redraw a declaration card from every declaration it holds. */
+  async #refreshCard(messageId?: string) {
+    const message = messageId ? game.messages.get(messageId) : null
+    if (!message) return
+    const declarations = this.crawl.declarations.filter((entry) => entry.messageId === messageId)
+    if (declarations.length) await message.update({ content: await this.#renderCard(declarations) })
+  }
+
+  /**
+   * A declaration card: one attack as it always was, or several (Declare for all mobs, attacks on the same crawlers)
+   * under one heading, each with its own answers and damage, and Roll all damage at the bottom.
+   */
+  async #renderCard(declarations: Declaration[]) {
+    if (declarations.length === 1) return this.#renderDeclaration(declarations[0])
+    const sections = await Promise.all(declarations.map((entry) => this.#renderDeclaration(entry, true)))
+    const targets = [...new Set(declarations.flatMap((entry) => entry.targets.map((target) => target.name)))]
+    return foundry.applications.handlebars.renderTemplate('systems/crawlspace/templates/chat/declaration-group.hbs', {
+      title: game.i18n.format('CRAWLSPACE.Combat.Group.Title', { count: declarations.length, targets: targets.join(', ') }),
+      sections,
+      pending: declarations.some((entry) => !resolved(entry)),
+    })
+  }
+
+  async #renderDeclaration(declaration: Declaration, grouped = false) {
     const canBlock = (uuid: string, entry: Declaration) => {
       const block = shieldBlockFor(fromUuidSync(uuid))
       return !!block && shieldBlockAllowed({ area: entry.attack.isArea, types: entry.attack.damageTypes }, block.rank)
     }
     return foundry.applications.handlebars.renderTemplate('systems/crawlspace/templates/chat/declaration.hbs', {
       declaration,
+      grouped,
+      // Damage rolled, or every target avoided it: a tick by its name.
+      resolved: resolved(declaration),
       combatId: this.id,
       toHit: declaration.attack.toHit ?? game.i18n.localize('CRAWLSPACE.Combat.AutoHit'),
       mode: declaration.attack.mode && declaration.attack.mode !== 'normal' ? game.i18n.localize(`CRAWLSPACE.Combat.MobMode.${declaration.attack.mode}`) : '',

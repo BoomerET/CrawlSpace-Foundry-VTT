@@ -4,7 +4,7 @@ import { combatAction } from '../socket'
 import { partyOrder } from '../actors/companions'
 import { mobCrawlerCount } from '../actors/elite'
 import { mobActionsPerRound } from '../rules/mob-kinds'
-import { onEconomyControl, renderEconomy } from './economy'
+import { mobMoveActions, onEconomyControl, renderEconomy } from './economy'
 import { isSurpriseRound, roundText, startSurpriseRound } from './surprise'
 import { surpriseRoundOf } from '../rules/surprise'
 import { PVP_SKIPS, pvpActingIds, pvpSkipsMobPhases } from './pvp'
@@ -153,6 +153,7 @@ export function createCombatTracker() {
 export function actionsUsed(combat: any, combatant: any) {
   const total = mobActionsPerRound(combatant.actor?.system, mobCrawlerCount(combatant.actor, combat))
   if (!total) return null
-  const declared = (combat.crawl?.declarations ?? []).filter((entry: any) => entry.round === combat.round && entry.mobCombatantId === combatant.id).length
+  // Actions spent moving count as used, like declared attacks.
+  const declared = (combat.crawl?.declarations ?? []).filter((entry: any) => entry.round === combat.round && entry.mobCombatantId === combatant.id).length + mobMoveActions(combat, combatant.id)
   return { declared, total, spent: declared >= total }
 }

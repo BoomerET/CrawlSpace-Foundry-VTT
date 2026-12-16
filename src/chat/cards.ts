@@ -168,17 +168,22 @@ async function onAction(message: any, button: HTMLElement) {
       if (!combat) return
       const actor = await fromUuid(button.dataset.actor ?? '')
       if (!actor?.isOwner) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NotYours'))
-      return combat.defendDeclaration(flags.declarationId, button.dataset.target, button.dataset.kind, actor)
+      return combat.defendDeclaration(declarationOf(button, flags), button.dataset.target, button.dataset.kind, actor)
     }
     case 'declaration-damage': {
       const combat = game.combats.get(flags.combatId)
-      if (combat && game.user.isGM) return combat.rollDeclarationDamage(flags.declarationId)
+      if (combat && game.user.isGM) return combat.rollDeclarationDamage(declarationOf(button, flags))
+      return
+    }
+    case 'declaration-damage-all': {
+      const combat = game.combats.get(flags.combatId)
+      if (combat && game.user.isGM) return combat.rollCardDamage(message.id)
       return
     }
     case 'intervene':
       return interveneOnCard(message)
     case 'intervene-defense':
-      return interveneOnDefense(message, button.dataset.target ?? '')
+      return interveneOnDefense(message, button.dataset.target ?? '', declarationOf(button, flags))
     case 'pvp-evade':
       return pvpEvade(message, button.dataset.target ?? '')
     case 'clue-edge':
@@ -197,9 +202,9 @@ async function onAction(message: any, button: HTMLElement) {
     case 'reflect-damage':
       return reflectDamage(message, button)
     case 'catch-hit':
-      return redirectOnDefense(message, button.dataset.target ?? '', 'catch')
+      return redirectOnDefense(message, button.dataset.target ?? '', 'catch', declarationOf(button, flags))
     case 'taunt-hit':
-      return redirectOnDefense(message, button.dataset.target ?? '', 'taunt')
+      return redirectOnDefense(message, button.dataset.target ?? '', 'taunt', declarationOf(button, flags))
     case 'end-turn': {
       const combat = game.combats.get(button.dataset.combat ?? '')
       if (combat) return combatAction(combat, 'markDone', button.dataset.combatant)
@@ -245,6 +250,9 @@ async function renderFooter(message: any) {
     rows,
   })
 }
+
+/** The declaration a button on a declaration card answers: its own section's on a card holding several attacks. */
+const declarationOf = (button: HTMLElement, flags: any): string => button.closest<HTMLElement>('[data-declaration-id]')?.dataset.declarationId ?? flags.declarationId
 
 export function registerChatHandlers() {
   Hooks.on('renderChatMessageHTML', (message: any, html: HTMLElement) => {

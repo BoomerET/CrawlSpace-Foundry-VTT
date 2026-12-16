@@ -638,6 +638,17 @@
     padding: 0 0.3rem;
     white-space: nowrap;
   }
+  /* A card holding several declared attacks: each attack is a section under the card's heading. */
+  .crawl-card.declaration-group > .crawl-card.declaration {
+    margin: 0.35rem 0 0;
+    padding: 0.3rem 0 0;
+    border: none;
+    border-top: 1px solid var(--crawl-border);
+    background: none;
+    box-shadow: none;
+  }
+  .crawl-card.declaration.grouped .card-title { font-size: 0.9rem; border-bottom: none; }
+  .crawl-card.declaration .declaration-done { color: var(--crawl-success, #4caf50); font-size: 0.8rem; }
   /* Defense choices get their own full-width row under the target's name. */
   .crawl-card .declaration-targets .defend-buttons {
     flex: 1 1 100%;
