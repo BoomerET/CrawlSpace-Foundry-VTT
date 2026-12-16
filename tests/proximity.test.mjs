@@ -4,7 +4,19 @@ import { attackAtRange, coverApplies, edgeDistance, spellAtRange, withinReach } 
 
 test('melee spells are not ranged; ranged spells are', () => {
   for (const range of ['Melee', 'Touch', 'Self', '5 ft', '5 feet', '5 ft Burst', '', null]) assert.equal(spellAtRange(range), false, String(range))
-  for (const range of ['30 feet', '30 ft', '100 ft', 'Line of Sight', '20 ft Cone', '50 ft Burst', '10 ft']) assert.equal(spellAtRange(range), true, String(range))
+  for (const range of ['30 feet', '30 ft', '100 ft', 'Line of Sight', '10 ft', '80 ft Blast']) assert.equal(spellAtRange(range), true, String(range))
+})
+
+test('areas from the caster are not at range; areas thrown at a point are', () => {
+  for (const range of ['20 ft Cone', '50 ft Burst', '30 ft Line', '15 ft Emanation', 'Self (10 ft radius around you)', '10 ft Aura']) assert.equal(spellAtRange(range), false, range)
+  // Read from the spell's area when its Range is only a distance.
+  assert.equal(spellAtRange('30 ft', [{ type: 'cone' }]), false)
+  assert.equal(spellAtRange('60 ft', [{ type: 'ray' }]), false)
+  assert.equal(spellAtRange('30 ft', [{ type: 'circle', aura: { kind: 'aura' } }]), false)
+  // A Fireball: a circle placed where it lands, or at the end of its line.
+  assert.equal(spellAtRange('80 ft', [{ type: 'circle' }]), true)
+  assert.equal(spellAtRange('80 ft', [{ type: 'ray' }, { type: 'circle', atEnd: true }]), false)
+  assert.equal(spellAtRange('80 ft', [{ type: 'cone', atEnd: true }]), true)
 })
 
 test('what is made at range: ranged weapons and ranged spells, not magic melee weapons', () => {
