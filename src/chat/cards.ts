@@ -260,6 +260,14 @@ export function registerChatHandlers() {
     }
     if (message.flags?.crawlspace?.repaired) html.querySelector('[data-crawl-action="repair-item"]')?.setAttribute('disabled', '')
     if (message.flags?.crawlspace?.undone) html.querySelector('[data-crawl-action="undo"], [data-crawl-action="undo-award"]')?.setAttribute('disabled', '')
+    // An undone damage or healing card has its change struck through, so it no longer reads as applied.
+    if (message.flags?.crawlspace?.undone && message.flags.crawlspace.kind === 'healthChange') {
+      const card = html.querySelector('.crawl-card.health-change')
+      if (card && !card.classList.contains('undone')) {
+        card.classList.add('undone')
+        card.querySelector('[data-crawl-action="undo"]')?.insertAdjacentHTML('afterend', `<span class="undone-tag"><i class="fa-solid fa-rotate-left"></i> ${foundry.utils.escapeHTML(game.i18n.localize('CRAWLSPACE.Damage.Undone'))}</span>`)
+      }
+    }
     // One delegated listener, so buttons added below (the footer) work too.
     html.addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-crawl-action]')

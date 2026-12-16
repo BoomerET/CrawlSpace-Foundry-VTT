@@ -566,6 +566,10 @@
   }
 
   /* ---------- Chat cards ---------- */
+  /* An undone damage or healing change: struck through, and the Undo button gives way to "Undone". */
+  .crawl-card.health-change.undone > p { text-decoration: line-through; opacity: 0.6; }
+  .crawl-card.health-change.undone [data-crawl-action="undo"] { display: none; }
+  .crawl-card.health-change .undone-tag { font-size: 0.8rem; font-style: italic; opacity: 0.8; }
   .crawl-card .card-title {
     margin: 0 0 0.25rem;
     font-size: 1rem;

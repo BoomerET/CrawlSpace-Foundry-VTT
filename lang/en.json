@@ -805,6 +805,7 @@
       "BlockUnavailable": "Shield Block can't stop area damage, or magic below Rank 5.",
       "CannotBlock": "{name} can't Shield Block this damage.",
       "Undo": "Undo",
+      "Undone": "Undone",
       "AmazingHint": "Amazing hit: + floor damage",
       "CriticalHint": "Critical hit: double the dice",
       "Tier": {
