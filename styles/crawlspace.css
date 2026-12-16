@@ -5241,6 +5241,7 @@
   .crawl-browser .browser-name { display: flex; flex-direction: column; min-width: 0; }
   .crawl-browser .browser-name .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .crawl-browser .browser-name small { font-size: 10px; color: var(--crawl-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crawl-browser .browser-name small.browser-world { color: var(--crawl-accent, var(--crawl-muted)); }
   .crawl-browser .browser-col { flex: 0 1 70px; min-width: 0; font-size: 11px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   @container (width < 460px) { .crawl-browser .browser-col { display: none; } }
   .crawl-browser .browser-price { flex: 0 0 56px; font-size: 11px; text-align: right; white-space: nowrap; color: #e5c158; }
