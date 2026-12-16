@@ -3,8 +3,8 @@
  * orb that follows its caster; Foundry already lights tokens, so while an actor has an active Light condition
  * its tokens shine with the orb's bright and dim radii. The token's own light is saved and comes back when the
  * condition ends. Where the caster has placed an orb token on a scene (Torch, actors/torch.ts), the orb shines
- * there instead of the caster, and it goes away with the condition. The active GM's client makes the change,
- * since players can't always update every token.
+ * there instead of the caster, and it goes away with the condition. Gear with a Light rule shines while it is
+ * equipped. The active GM's client makes the change, since players can't always update every token.
  */
 import { CUSTOM_CHANGE_TYPES } from '../effects/mapping'
 
@@ -93,6 +93,19 @@ export function registerLight() {
   Hooks.on('createActiveEffect', fromEffect)
   Hooks.on('updateActiveEffect', fromEffect)
   Hooks.on('deleteActiveEffect', fromEffect)
+  // Gear with a Light rule: adding, equipping, breaking, ranking up or removing the item fires no effect hook.
+  const fromItem = (item: any) => {
+    const actor = item.parent
+    if (!game.user.isActiveGM || actor?.documentName !== 'Actor') return
+    refreshLight(actor).catch((error: any) => console.error('CrawlSpace | light', error))
+  }
+  Hooks.on('createItem', fromItem)
+  Hooks.on('updateItem', fromItem)
+  Hooks.on('deleteItem', fromItem)
+  // The actor switched one of its items' effects off or on for itself (flags.crawlspace.offEffects).
+  Hooks.on('updateActor', (actor: any, change: any) => {
+    if (game.user.isActiveGM && foundry.utils.hasProperty(change, 'flags.crawlspace.offEffects')) refreshLight(actor).catch((error: any) => console.error('CrawlSpace | light', error))
+  })
   // A token placed while its actor already carries a light shines at once.
   Hooks.on('createToken', (token: any) => {
     if (!game.user.isActiveGM) return
