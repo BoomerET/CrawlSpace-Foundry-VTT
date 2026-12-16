@@ -6,9 +6,9 @@
 import { lootTypes, tierRules, type LootTier, type LootType } from '../crawlspace-shared/shared/lootData'
 import { finalizeLootItem, type InventoryItem } from '../crawlspace-shared/shared/inventoryItems'
 import { boxSummary, contextFor, foundryItemData } from './database'
-import { rollBox } from './loot-tables'
+import { rollBox, rollBoxGold } from './loot-tables'
 import { markFromBox } from '../actors/item-value'
-import { stacksFromBox } from '../rules/box-contents'
+import { openingGold, stacksFromBox } from '../rules/box-contents'
 
 export type BoxContents = { gold: number; items: InventoryItem[]; note?: string }
 
@@ -18,15 +18,19 @@ const sourceBox = new WeakMap<object, any>()
 export const isSealedBox = (item: any) => item.type === 'lootBox' && item.system.sealed && (Number(item.system.quantity) || 0) > 0
 
 /**
- * The contents one unit of a box gives: its sealed contents, or a fresh roll for its tier and type on the selected
- * loot ruleset (loot/loot-tables.ts).
+ * The contents one unit of a box gives: its sealed contents (with its Gold rolled now when the box says so), or a
+ * fresh roll for its tier and type on the selected loot ruleset (loot/loot-tables.ts).
  */
 async function unitContents(actor: any, box: any): Promise<BoxContents> {
   const sealed = box.system.loot
-  if (sealed && Array.isArray(sealed.items)) return { gold: Math.max(0, Math.floor(Number(sealed.gold) || 0)), items: sealed.items }
   const tier = (Object.keys(tierRules).includes(box.system.tier) ? box.system.tier : 'Bronze') as LootTier
   const type = (lootTypes.find((known) => known.toLowerCase() === String(box.system.boxType).toLowerCase()) ?? 'Custom') as LootType
   const { context } = await contextFor(actor)
+  // Sealed items, and Gold either sealed too or rolled now (each unit its own roll) for the opener's floor.
+  if (sealed && Array.isArray(sealed.items)) {
+    const rolled = box.system.goldOnOpen ? await rollBoxGold(tier, type, context) : 0
+    return { gold: openingGold(sealed.gold, !!box.system.goldOnOpen, () => rolled), items: sealed.items }
+  }
   const rolled = await rollBox(tier, type, context)
   return { gold: rolled.gold, items: rolled.items.map((entry) => entry.item), note: rolled.isDefault ? undefined : rolled.notes.join('; ') || undefined }
 }

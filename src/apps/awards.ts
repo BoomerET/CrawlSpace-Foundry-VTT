@@ -70,6 +70,8 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
   extra: any[] = []
   /** With several crawlers: a box each of their own, rolled or prepared apart, instead of copies of one. */
   boxEach = false
+  /** Generated and prepared boxes: their Gold isn't fixed now but rolls when the box is opened, on the opener's floor. */
+  goldOnOpen = false
   previews: Record<string, Preview> = {}
   preparedEach: Record<string, string> = {}
   #contexts = new Map<string, any>()
@@ -101,6 +103,7 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
     this.extra = [...actors]
     if (this.actor) this.floor = Number(this.actor.system.details?.floor) || 1
     if (this.box) {
+      this.goldOnOpen = !!this.box.system.goldOnOpen
       const loot = normalizePreparedLoot(this.box.system.loot)
       const tier = (lootTiers.includes(this.box.system.tier) ? this.box.system.tier : 'Bronze') as LootTier
       this.settings = { tier, type: (lootTypes.includes(this.box.system.boxType) ? this.box.system.boxType : 'Adventurer') as LootType, ...tierDefaults(tier) }
@@ -198,6 +201,7 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       preparedChoices: preparedFor(this.loot.prepared),
       preparedSummary: this.prepared.find((box) => box.uuid === this.loot.prepared)?.summary ?? '',
       generating: !this.actor || (this.loot.on && this.loot.source === 'generate'),
+      goldOnOpen: this.goldOnOpen,
       loading: this.loading,
       busy: this.busy,
       error: this.error,
@@ -227,7 +231,8 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       count: preview.manual ? t('Chosen', { count: preview.entries.length }) : t('Selected', { checked: preview.entries.filter((entry) => entry.checked).length, count: preview.entries.length }),
       gold: preview.gold,
       confirmGold: preview.confirmGold,
-      goldAllowed: goldAllowed(preview.settings.tier, floor, preview.settings.type),
+      goldAllowed: goldAllowed(preview.settings.tier, floor, preview.settings.type) && !this.goldOnOpen,
+      goldOnOpen: this.goldOnOpen,
       entries: preview.entries.map((entry, index) => ({
         index,
         name: entry.item.name || t('Unnamed'),
@@ -342,6 +347,7 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       this.floor = Math.max(1, Math.min(18, Math.floor(Number(data.floor)) || 1))
       if (this.context) this.context.floor = this.floor
     }
+    if (data.goldOnOpen !== undefined) this.goldOnOpen = !!data.goldOnOpen
     if (this.preview) applyPreview(this.preview, data)
     this.render()
   }
@@ -489,7 +495,8 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       await this.box.update({
         'system.tier': preview.settings.tier,
         'system.boxType': preview.settings.type,
-        'system.loot': { tier: preview.settings.tier, type: preview.settings.type, floor: this.floor, gold, items },
+        'system.loot': { tier: preview.settings.tier, type: preview.settings.type, floor: this.floor, gold: this.goldOnOpen ? 0 : gold, items },
+        'system.goldOnOpen': this.goldOnOpen,
       })
       ui.notifications.info(game.i18n.format('CRAWLSPACE.Loot.Saved', { name: this.box.name }))
       await this.close()
@@ -592,12 +599,12 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
     if (this.loot.source === 'generate') {
       const gold = preview!.confirmGold && goldAllowed(preview!.settings.tier, floor, preview!.settings.type) ? preview!.gold : 0
       Object.assign(box, { name: `${preview!.settings.tier} ${preview!.settings.type} Box` })
-      Object.assign(box.system, { tier: preview!.settings.tier, boxType: preview!.settings.type, loot: { gold, items: preview!.entries.filter((entry) => entry.checked).map((entry) => finalizeLootItem(entry.item)) } })
+      Object.assign(box.system, { tier: preview!.settings.tier, boxType: preview!.settings.type, goldOnOpen: this.goldOnOpen, loot: { gold: this.goldOnOpen ? 0 : gold, items: preview!.entries.filter((entry) => entry.checked).map((entry) => finalizeLootItem(entry.item)) } })
     } else if (this.loot.source === 'prepared') {
       const loot = normalizePreparedLoot(source.system.loot)!
       // Fresh ids, so the same prepared box can be handed out again.
       Object.assign(box, { name: source.name, img: source.img })
-      Object.assign(box.system, { tier: loot.tier, boxType: loot.type, description: source.system.description ?? '', loot: { gold: noGold ? 0 : loot.gold, items: loot.items.map((item) => ({ ...item, id: foundry.utils.randomID() })) } })
+      Object.assign(box.system, { tier: loot.tier, boxType: loot.type, description: source.system.description ?? '', goldOnOpen: !!source.system.goldOnOpen, loot: { gold: noGold ? 0 : loot.gold, items: loot.items.map((item) => ({ ...item, id: foundry.utils.randomID() })) } })
     } else {
       const identity = boxIdentity(this.loot.name, lootTypes)
       Object.assign(box, { name: identity.name })
@@ -633,7 +640,7 @@ async function preparedBoxes() {
 
 function preparedEntry(item: any) {
   const loot = normalizePreparedLoot(item.system.loot)!
-  const summary = [`${loot.tier} ${loot.type} (${game.i18n.format('CRAWLSPACE.Loot.FloorN', { floor: loot.floor })})`, loot.gold ? `${loot.gold} ${game.i18n.localize('CRAWLSPACE.Crawler.Gold')}` : '', loot.items.map((entry) => `${entry.name} ×${entry.quantity ?? 1}`).join(', ')]
+  const summary = [`${loot.tier} ${loot.type} (${game.i18n.format('CRAWLSPACE.Loot.FloorN', { floor: loot.floor })})`, item.system?.goldOnOpen ? game.i18n.localize('CRAWLSPACE.Loot.GoldOnOpenShort') : loot.gold ? `${loot.gold} ${game.i18n.localize('CRAWLSPACE.Crawler.Gold')}` : '', loot.items.map((entry) => `${entry.name} ×${entry.quantity ?? 1}`).join(', ')]
   return { uuid: item.uuid, name: item.name, summary: summary.filter(Boolean).join(' · '), awarded: !!item.flags?.crawlspace?.awardedTo }
 }
 

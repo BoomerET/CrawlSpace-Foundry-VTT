@@ -20,3 +20,14 @@ export const keepsRecord = (type: string | undefined) => RECORD_TYPES.includes(S
  * different things.
  */
 export const stacksFromBox = (type: string | undefined) => type !== 'lootBox'
+
+/**
+ * The Gold in a loot system's roll plan (rules/loot-tables.ts planCell): what its gold rewards came to, rounded down.
+ * Reward rows that give gold come with their items, so a box whose Gold rolls when it is opened leaves them out.
+ */
+export const planGold = (plan: { draws: { entry: { kind: string }; count: number }[] }) =>
+  Math.max(0, Math.floor(plan.draws.filter((draw) => draw.entry.kind === 'gold').reduce((sum, draw) => sum + (Number(draw.count) || 0), 0)))
+
+/** What one unit of a sealed box gives in Gold: its sealed amount, or with Gold rolled at opening, the roll instead. */
+export const openingGold = (sealed: unknown, goldOnOpen: boolean, roll: () => number) =>
+  goldOnOpen ? Math.max(0, Math.floor(roll())) : Math.max(0, Math.floor(Number(sealed) || 0))

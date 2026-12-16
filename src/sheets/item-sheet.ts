@@ -156,7 +156,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       skillNames: names('skill'),
       spellNames: names('spell'),
       damageEffect: item.type === 'skill' ? this.#damageEffectContext(names('skill')) : null,
-      lootSummary: item.type === 'lootBox' && system.loot ? boxSummary(system.loot) : [],
+      lootSummary: item.type === 'lootBox' && system.loot ? [...boxSummary(system.goldOnOpen ? { ...system.loot, gold: 0 } : system.loot), ...(system.goldOnOpen ? [game.i18n.localize('CRAWLSPACE.Loot.GoldOnOpenShort')] : [])] : [],
       achievementRewards:
         item.type === 'achievement'
           ? (item._source.system.rewards ?? []).map((reward: any, index: number) => ({ ...reward, index, img: reward.img || 'icons/svg/item-bag.svg', missing: !!reward.uuid && !fromUuidSync(reward.uuid) }))

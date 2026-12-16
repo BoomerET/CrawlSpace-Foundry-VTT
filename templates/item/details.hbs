@@ -111,7 +111,8 @@
           </li>
           {{/each}}
         </ul>
-        <label class="loot-box-gold">{{localize "CRAWLSPACE.Crawler.Gold"}}<input type="number" data-loot-gold value="{{lootContents.gold}}" min="0" step="1"></label>
+        {{#unless systemSource.goldOnOpen}}<label class="loot-box-gold">{{localize "CRAWLSPACE.Crawler.Gold"}}<input type="number" data-loot-gold value="{{lootContents.gold}}" min="0" step="1"></label>{{/unless}}
+        <label class="check loot-box-gold-on-open" data-tooltip="{{localize 'CRAWLSPACE.Loot.GoldOnOpenHint'}}"><input type="checkbox" name="system.goldOnOpen" {{checked systemSource.goldOnOpen}}> {{localize "CRAWLSPACE.Loot.GoldOnOpen"}}</label>
         {{else}}<p class="hint">{{localize "CRAWLSPACE.Loot.RollsOnOpen"}}</p>{{/if}}
         <p class="loot-drop hint"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.Loot.DropOnSheet"}} {{crawlBrowse tab="items"}}</p>
       {{else}}

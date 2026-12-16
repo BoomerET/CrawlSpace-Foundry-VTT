@@ -452,6 +452,8 @@ export class LootBoxData extends foundry.abstract.TypeDataModel {
       sealed: new fields.BooleanField({ initial: true }),
       /** Sealed contents (sealedLootBoxes.ts): gold and CrawlSpace inventory items, given out when opened. Empty boxes roll at opening. */
       loot: new fields.ObjectField({ required: false, nullable: true, initial: null }),
+      /** Sealed contents' Gold isn't fixed: it rolls when the box is opened, for its tier and type on the opener's floor. */
+      goldOnOpen: new fields.BooleanField({ initial: false }),
     }
   }
 }

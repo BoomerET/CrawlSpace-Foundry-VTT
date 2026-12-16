@@ -2751,7 +2751,10 @@
       "NewBox": "New box",
       "NewBoxName": "Loot Box",
       "Unsealed": "not sealed",
-      "RollsOnOpenShort": "rolls its contents when opened"
+      "RollsOnOpenShort": "rolls its contents when opened",
+      "GoldOnOpen": "Roll Gold when opened",
+      "GoldOnOpenHint": "The items stay sealed, but the Gold isn't fixed: it rolls when the box is opened, as the active loot system gives Gold for the box's tier and type, on the floor of the crawler who opens it (no Gold on Floor 1).",
+      "GoldOnOpenShort": "Gold rolls when opened"
     },
     "Minion": {
       "Of": "Minion of {caster}",

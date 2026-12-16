@@ -35,6 +35,7 @@ import {
 import type { RewardRow } from '../rules/reward-tables'
 import { inventoryFromFoundry } from './database'
 import { rowItems } from './reward-tables'
+import { planGold } from '../rules/box-contents'
 
 const tl = (key: string, data?: Record<string, unknown>) => (data ? game.i18n.format(`CRAWLSPACE.LootTables.${key}`, data) : game.i18n.localize(`CRAWLSPACE.LootTables.${key}`))
 
@@ -218,6 +219,26 @@ export async function rollBox(tier: LootTier, type: LootType, context: LootConte
   const system = activeSystem()
   const { cell } = resolveCell(system, type, tier)
   return { ...(await rollCell(cell, `${type}|${tier}`, tier, type, context, system)), isDefault: usesGenerator(type, tier, system) }
+}
+
+/**
+ * Only a box's Gold, rolled on the active system for its tier and type on the opener's floor: for a box whose items
+ * are sealed but whose Gold rolls when it is opened. Its gold rewards and Homebrew gold rows count, as rollCell counts
+ * them; nothing else is rolled, so no Roll Table is drawn from and no item is made.
+ */
+export async function rollBoxGold(tier: LootTier, type: LootType, context: LootContext, system: LootSystem = activeSystem()) {
+  const { cell } = resolveCell(system, type, tier)
+  const options = planOptions(system, cell, `${type}|${tier}`, tier, type, context.floor)
+  const plan = planCell(cell, options)
+  let gold = planGold(plan)
+  const siblings = cell.entries.filter((other) => other.kind === 'reward').map((other) => other.row) as RewardRow[]
+  for (const draw of plan.draws) {
+    const row = draw.entry.kind === 'reward' ? draw.entry.row : undefined
+    if (row?.kind !== 'gold' || !options.goldAllowed || !options.settings.gold) continue
+    const from = parseCellKey(draw.from) ?? { tier, type }
+    gold += Math.floor((await rowItems(row, siblings, from.tier, from.type, context)).gold * options.settings.generosity)
+  }
+  return Math.max(0, Math.floor(gold))
 }
 
 /** Many boxes of one kind and tier rolled without making anything (the Loot Simulator). */

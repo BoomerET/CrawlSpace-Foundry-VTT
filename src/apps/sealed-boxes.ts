@@ -13,8 +13,9 @@ const esc = (value: unknown) => foundry.utils.escapeHTML(String(value ?? ''))
 /** What the GM sees of a box: its sealed contents, or that it rolls them when opened. */
 function contentsLine(box: any) {
   const loot = box.system.loot
-  const sealed = loot && Array.isArray(loot.items) ? boxSummary({ gold: loot.gold, items: loot.items }) : null
+  const sealed = loot && Array.isArray(loot.items) ? boxSummary({ gold: box.system.goldOnOpen ? 0 : loot.gold, items: loot.items }) : null
   const parts = sealed ? (sealed.length ? sealed : [t('Empty')]) : [t('RollsOnOpenShort')]
+  if (sealed && box.system.goldOnOpen) parts.push(t('GoldOnOpenShort'))
   return parts.join(', ')
 }
 
