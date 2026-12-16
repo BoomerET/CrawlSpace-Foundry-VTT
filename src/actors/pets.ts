@@ -7,6 +7,7 @@ import { STATS } from '../config'
 import { rollCheck } from '../dice/rolls'
 import { findCompendiumEntry } from '../import/fill-damage'
 import { DAY_SECONDS } from '../rules/time'
+import { canAssignStats } from '../rules/upkeep'
 import {
   PET_START,
   PET_STAT_KEYS,
@@ -125,10 +126,14 @@ export async function levelPetsWith(crawler: any, gained = 1): Promise<string[]>
   return lines
 }
 
-/** Place a pet's waiting stat points: 3 per level gained, anywhere but INT. */
+/**
+ * Place a pet's waiting stat points: 3 per level gained, anywhere but INT. They work like a crawler's, so they wait
+ * for Floor 3 as a crawler's do; until then they bank.
+ */
 export async function assignPetStats(actor: any) {
   const points = petPendingStatPoints(actor.system.level, actor.system.pet.allocatedThrough)
   if (!points) return ui.notifications.info(game.i18n.localize('CRAWLSPACE.Upkeep.NoPoints'))
+  if (!canAssignStats(Number(actor.system.floor) || 0)) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Upkeep.FloorThree'))
   const content = `<p>${esc(t('AssignHint', { points }))}</p>${PET_STAT_KEYS.map(
     (key) => `<div class="form-group"><label>${STATS[key].label} (${actor.system.attributes[key].value ?? 0})</label><input type="number" name="${key}" value="0" min="0" step="1"></div>`,
   ).join('')}`
