@@ -1,5 +1,6 @@
 import { endConditionsOn } from '../effects/end-triggers'
 import { floorCheckDc } from '../rules/floor-checks'
+import { coverApplies } from '../rules/proximity'
 import { changesDice, dieChangeFor, itemRollName, resizeFormula } from '../rules/die-size'
 import { attackOutcome, doubleDice, outcomeLabel, resolveFormulaTokens, SUCCESS_OUTCOMES, type AttackOutcome } from '../rules/core'
 import { debuffById } from '../rules/debuffs'
@@ -15,7 +16,7 @@ import type { AttackDamage } from '../actors/attacks'
 import { playItemAnimation } from '../tokens/animations'
 import { hasEvadeEdge, spendEvadeEdge } from '../effects/crb-effects'
 import { calledPlayUse, isNearMiss, isStatSources, mobPenalized } from '../rules/crb-rules'
-import { afterHideCheck, consumePending, cureBloodTrail, firstAidPatients, isFirstAid, coverModifier, hostileInReach, noteFailedRetry, paceEffect, pendingModifiers, retryWarning, pvpTarget, revealOnAttack, showOffAward, showOffModifier, spendClueEdge } from '../effects/table-aids'
+import { afterHideCheck, consumePending, cureBloodTrail, firstAidPatients, isFirstAid, coverModifier, hostileInReach, targetsInReach, noteFailedRetry, paceEffect, pendingModifiers, retryWarning, pvpTarget, revealOnAttack, showOffAward, showOffModifier, spendClueEdge } from '../effects/table-aids'
 
 export type RollModeName = 'normal' | 'advantage' | 'disadvantage'
 export type Modifier = {
@@ -334,6 +335,8 @@ export type AttackSource = {
   /** Run before rolling: spend mana or ammunition; false cancels. */
   pay?: () => Promise<boolean>
   ranged?: boolean
+  /** Made at range (a ranged weapon, a ranged spell), for the reach and Cover rules; else `ranged`. */
+  atRange?: boolean
   /** HTML under the title (an attack's conditions). */
   details?: string
   /** The skill or spell the attack is made with, and its Rank, for the card's tags. */
@@ -410,14 +413,16 @@ export async function rollAttack(actor: any, attack: AttackSource, options: { fa
   // An Amazing or Critical Evade against these mobs earned Advantage on this Attack (CRB Degrees of Success in Combat).
   const edge = hasEvadeEdge(actor, targets)
   if (edge) sizeNotes.push(game.i18n.localize('CRAWLSPACE.Combat.EvadeEdgeUsed'))
-  // A Ranged or Spell Attack with a hostile within 5 ft has Disadvantage; beyond reach, Cover is the dialog's toggle.
-  const distant = !!attack.ranged || !!attack.damage.magic
+  // A Ranged Attack or Ranged Spell Attack with a hostile within 5 ft has Disadvantage (rules/proximity.ts); a melee
+  // spell (Melee, Touch) doesn't. Cover is the dialog's toggle, offered only when a target is beyond melee reach.
+  const distant = attack.atRange ?? !!attack.ranged
   const reach = distant ? hostileInReach(actor) : null
   if (reach) sizeNotes.push(game.i18n.format('CRAWLSPACE.Aid.InReach', { name: reach.name }))
+  const cover = coverApplies(distant, targetsInReach(actor, [...game.user.targets]))
   const result = await rollD20(actor, {
     label: attack.label,
     kind: 'attack',
-    modifiers: distant ? [...attack.modifiers, coverModifier()] : attack.modifiers,
+    modifiers: cover ? [...attack.modifiers, coverModifier()] : attack.modifiers,
     sources: [...attack.sources, ...(attack.ranged ? ['Ranged'] : []), ...(attack.damage.magic ? ['Spells'] : [])],
     fast: options.fast,
     targets,

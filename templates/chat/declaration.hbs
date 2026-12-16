@@ -9,6 +9,7 @@
     {{#if declaration.attack.armorPiercing}}<span class="tag">{{localize "CRAWLSPACE.Item.ArmorPiercing"}}</span>{{/if}}
   </p>
   {{#if declaration.attack.notes}}<p class="hint">{{declaration.attack.notes}}</p>{{/if}}
+  {{#if declaration.attack.reachNote}}<p class="hint reach-note">{{declaration.attack.reachNote}}</p>{{/if}}
   {{#if freeEvade}}<p class="hint">{{localize "CRAWLSPACE.Combat.FreeEvadeHint"}}</p>{{/if}}
   <ul class="declaration-targets">
     {{#each targets as |target|}}

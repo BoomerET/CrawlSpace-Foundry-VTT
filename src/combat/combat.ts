@@ -25,7 +25,7 @@ import { canIntervene, comparePvpInitiative, evadeEarnsEdge, evadeFailDamage, ev
 import { applyInjuriesOwed, clearEvadeEdges, setEvadeEdge } from '../effects/crb-effects'
 import { applyCardIntervene, degreeText, interveneReach, type InterveneEntry } from './intervene'
 import { killerCrawler } from '../effects/kill-marks'
-import { spendClueEdge } from '../effects/table-aids'
+import { hostileInReach, spendClueEdge } from '../effects/table-aids'
 import { mobAttackAnimationItem, playItemAnimation } from '../tokens/animations'
 import { animationHitIds, attackAvoided } from '../tokens/mob-attack-animation'
 
@@ -61,7 +61,8 @@ export type Declaration = {
   mobActorUuid: string
   mobName: string
   /** `toHit` is the Difficulty after the Mob's Advantage or Disadvantage (`mode`); `baseToHit` is the attack's own. */
-  attack: { id: string; name: string; toHit: number | null; baseToHit?: number | null; mode?: RollModeName; damage: string; damageTypes: string[]; isArea: boolean; armorPiercing: boolean; magic: boolean; ranged?: boolean; failedDebuff: string; notes: string }
+  /** `reachNote`: why a Ranged Attack has Disadvantage (a crawler within the mob's melee reach). */
+  attack: { id: string; name: string; toHit: number | null; baseToHit?: number | null; mode?: RollModeName; damage: string; damageTypes: string[]; isArea: boolean; armorPiercing: boolean; magic: boolean; ranged?: boolean; failedDebuff: string; notes: string; reachNote?: string }
   targets: DeclarationTarget[]
   messageId?: string
   damageRolled?: boolean
@@ -316,8 +317,10 @@ export class CrawlCombat extends Combat {
     const sources = attackSources(attack)
     // Debuffs' check penalties lower the Mob's to-hit as they would a crawler's roll (Minor Injury −2…).
     const baseToHit = mobPenalized(attack.toHit ?? null, mob.actor.system.checkPenalty)
+    // A Ranged Attack with a crawler within the mob's melee reach has Disadvantage, as a crawler's does (rules/proximity.ts).
+    const reach = attack.ranged ? hostileInReach(mob.token?.object ?? mob.actor) : null
     // The GM's pick replaces the Mob's own reasons; each target's conditions still count against them.
-    const own: string[] = mode ? (mode === 'normal' ? [] : [mode]) : mobModes(mob.actor, 'attackMode', sources)
+    const own: string[] = mode ? (mode === 'normal' ? [] : [mode]) : [...mobModes(mob.actor, 'attackMode', sources), ...(reach ? ['disadvantage'] : [])]
     const attackMode = netMode(own) as Mode
     // The Size rule is the target's own reason, like its conditions: the Difficulty moves 5, and a crawler facing
     // a Disadvantaged attack gets the free Evade. A Disadvantaged melee hit adds the mob's size to the damage.
@@ -352,6 +355,7 @@ export class CrawlCombat extends Combat {
         ranged: !!attack.ranged,
         failedDebuff: attack.failedDebuff ?? '',
         notes: attack.notes ?? '',
+        ...(reach && !mode ? { reachNote: game.i18n.format('CRAWLSPACE.Aid.InReach', { name: reach.name }) } : {}),
       },
       targets: targetCombatantIds
         .map((id) => this.combatants.get(id))

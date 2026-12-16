@@ -9,6 +9,7 @@ import { useAction } from '../combat/economy'
 import { attackOutcome, SUCCESS_OUTCOMES } from '../rules/core'
 import { registerActionBehavior } from '../apps/action-behaviors'
 import { combatantFor } from '../combat/economy'
+import { edgeDistance, withinReach } from '../rules/proximity'
 import { missingNamedChanges } from '../rules/debuffs'
 import { EXTERNAL_BUFF_LIMIT, helpDie, isStatSources, paceMode, potionTooSoon, tooManyExternalBuffs } from '../rules/crb-rules'
 import { naturalD20, penaltyModifiers, rollD20, type Modifier } from '../dice/rolls'
@@ -139,9 +140,26 @@ export function paceEffect(actor: any, kind: string, sources: string[] = []) {
 /*  Attacks: ranged in melee reach, cover, Hide in Shadows             */
 /* ------------------------------------------------------------------ */
 
-/** A hostile token within 5 ft of the attacker's token (by token disposition). */
+/** The actor's token on the canvas: its own (unlinked) token, or its first. A token passes through. */
+const tokenOf = (actorOrToken: any) => (actorOrToken?.center ? actorOrToken : (actorOrToken?.token?.object ?? actorOrToken?.getActiveTokens?.()[0] ?? null))
+
+/** Are two tokens within melee reach (5 ft), edge to edge? */
+export function tokensInReach(a: any, b: any) {
+  if (!a || !b || !canvas?.grid) return false
+  const distance = canvas.grid.measurePath([a.center, b.center]).distance
+  const size = (token: any) => Math.max(token.document.width, token.document.height)
+  return withinReach(edgeDistance(distance, size(a), size(b), canvas.grid.distance))
+}
+
+/** Which of these targeted tokens are within the attacker's melee reach (for the Cover rule). */
+export function targetsInReach(actor: any, targets: any[]) {
+  const token = tokenOf(actor)
+  return token ? targets.map((target: any) => tokensInReach(token, target)) : []
+}
+
+/** A hostile token within 5 ft of the attacker's token (by token disposition). `actor` may be the token itself. */
 export function hostileInReach(actor: any) {
-  const token = actor?.getActiveTokens?.()[0]
+  const token = tokenOf(actor)
   if (!token || !canvas?.grid) return null
   const side = token.document.disposition
   return (
@@ -150,11 +168,7 @@ export function hostileInReach(actor: any) {
       const disposition = other.document.disposition
       if (disposition === side || disposition === CONST.TOKEN_DISPOSITIONS.NEUTRAL || disposition === CONST.TOKEN_DISPOSITIONS.SECRET) return false
       if (other.actor.system?.health?.value === 0 || other.document.actor?.statuses?.has?.('dead')) return false
-      const distance = canvas.grid.measurePath([token.center, other.center]).distance
-      // Edge to edge for big tokens: subtract the extra half-sizes beyond one square.
-      const grid = canvas.grid.distance || 5
-      const reach = distance - ((Math.max(token.document.width, token.document.height) - 1) * grid) / 2 - ((Math.max(other.document.width, other.document.height) - 1) * grid) / 2
-      return reach <= 5 + 0.01
+      return tokensInReach(token, other)
     }) ?? null
   )
 }

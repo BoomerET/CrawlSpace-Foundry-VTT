@@ -4364,7 +4364,7 @@
       "HelpOtherHint": "Skill name (adds 1d2)",
       "HelpCard": "Help for {name} ({skill})",
       "NoRetry": "{skill} already had a Major or Critical Fail this scene: by the book it can't be tried again until things change. Rolling anyway.",
-      "InReach": "{name} is within 5 ft: Ranged and Spell Attacks have Disadvantage.",
+      "InReach": "{name} is within 5 ft: Ranged Attacks and Ranged Spell Attacks have Disadvantage.",
       "Cover": "Target in cover",
       "CoverDetail": "Disadvantage (beyond melee reach)",
       "Invisible": "Invisible (Hidden)",
