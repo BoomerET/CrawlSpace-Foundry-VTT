@@ -30,6 +30,8 @@ import { castOptionAt, choiceLabel, chooseCastOption, spellCastChoices } from '.
 import { afterSpellCast } from '../actors/spell-automation'
 import { applyTableUpgrade, tableUpgradeOf } from '../actors/crafting'
 import { noteFavorUse } from '../combat/ai-favor'
+import { useAction } from '../combat/economy'
+import { useCountsAsAction } from '../rules/action-economy'
 
 /** Targeted tokens, or the user themself when nothing is targeted. */
 const healTargets = (actor: any): string[] => {
@@ -162,17 +164,30 @@ export class CrawlItem extends Item {
 
   /**
    * Main "use" action from sheets, hotbar macros and the hotlist. A spell with cast options open at its Rank asks
-   * which to use first (actors/cast-options.ts); `castOption` is the choice (−1 the usual cast).
+   * which to use first (actors/cast-options.ts); `castOption` is the choice (−1 the usual cast). In combat a skill,
+   * spell or consumable used counts as an Action (combat/economy.ts); `noAction` when the caller counts it itself (an
+   * action row, an attack row, a scroll's spell).
    */
-  async use(options: { fast?: boolean; castOption?: number } = {}) {
+  async use(options: { fast?: boolean; castOption?: number; noAction?: boolean } = {}) {
     const result = await this.#use(options)
     // "On use" rules on this item (effects/trigger-events.ts) fire once it has been used.
     if (result && this.actor) await fireTriggers(this.actor, ['onUse'], { timing: 'before', afterPhase: false, sources: [this.name] })
+    if (result && this.actor && !options.noAction && this.#countsAsAction()) await useAction(this.actor, { kind: 'action', label: this.name })
     if (result) await this.removeIfUsedUp()
     return result
   }
 
-  async #use(options: { fast?: boolean; castOption?: number }) {
+  #countsAsAction() {
+    return useCountsAsAction({
+      type: this.type,
+      checkType: this.system?.checkType,
+      explosive: this.type === 'consumable' && this.system?.consumableType === 'explosives',
+      tome: !!tomeSpell(this),
+      upgrade: !!tableUpgradeOf(this),
+    })
+  }
+
+  async #use(options: { fast?: boolean; castOption?: number; noAction?: boolean }) {
     const actor = this.actor
     if (!actor) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NoActor'))
     // Broken gear can't be used until it is repaired.
@@ -313,7 +328,7 @@ export class CrawlItem extends Item {
     })
   }
 
-  async #useWeapon(options: { fast?: boolean }) {
+  async #useWeapon(options: { fast?: boolean; noAction?: boolean }) {
     // A saved Attacks row for this weapon keeps its overrides; otherwise use the weapon as is.
     const saved = (this.actor.system.attacks ?? []).find((row: any) => row.sourceId === this.id)
     return attackWithRow(this.actor, saved ?? rowForItem(this), options)

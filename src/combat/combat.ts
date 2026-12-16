@@ -15,7 +15,7 @@ import { mobActionsPerRound } from '../rules/mob-kinds'
 import { mobCrawlerCount } from '../actors/elite'
 import { manaRecoveryHouseRuleOn } from '../settings/mana'
 import { combatRecoveryMana } from '../rules/mana-recovery'
-import { adjustEconomy, recordEconomyUse, settlePhaseSteps, storedEntry } from './economy'
+import { adjustEconomy, mobMoveActions, recordEconomyUse, settlePhaseSteps, storedEntry } from './economy'
 import { autoDone } from '../rules/phase-done'
 import { isSurpriseRound, roundText, startSurpriseRound } from './surprise'
 import { CRAWLER_ACTION_PHASE, pvpSkipsMobPhases, rollPvpInitiative, roundStartPhase } from './pvp'
@@ -281,8 +281,10 @@ export class CrawlCombat extends Combat {
     if (phaseId === 'crawlerReaction')
       for (const id of reopen) reopened = done.delete(id) || reopened
     for (const combatant of this.activeCombatants) {
-      const actions = combatantSide(combatant) === 'mob' ? mobActionsPerRound(combatant.actor?.system, mobCrawlerCount(combatant.actor, this)) : null
-      if (autoDone(phaseId, combatant.id, this.crawl.declarations, this.round, actions)) done.add(combatant.id)
+      const mob = combatantSide(combatant) === 'mob'
+      const actions = mob ? mobActionsPerRound(combatant.actor?.system, mobCrawlerCount(combatant.actor, this)) : null
+      // A mob that spent Actions moving has that many fewer to declare.
+      if (autoDone(phaseId, combatant.id, this.crawl.declarations, this.round, actions, mob ? mobMoveActions(this, combatant.id) : 0)) done.add(combatant.id)
     }
     if (done.size === before && !reopened) return this.#advanceIfDone()
     await this.update({ 'flags.crawlspace.done': [...done] })
@@ -734,9 +736,11 @@ function defenseResponse(kind: DefenseKind, toHit: number | null, total: number 
 /** A mob's name in the declare dialog, with its actions this round when it acts once per crawler. */
 function actionsLabel(combat: CrawlCombat, mob: any) {
   const total = mobActionsPerRound(mob.actor?.system, mobCrawlerCount(mob.actor, combat))
-  if (!total) return mob.name
-  const declared = combat.crawl.declarations.filter((entry) => entry.round === combat.round && entry.mobCombatantId === mob.id).length
-  return `${mob.name} (${game.i18n.format('CRAWLSPACE.Combat.ActionsUsed', { declared, total })})`
+  // Actions spent moving count as used, like declared attacks.
+  const moved = mobMoveActions(combat, mob.id)
+  if (!total && !moved) return mob.name
+  const declared = combat.crawl.declarations.filter((entry) => entry.round === combat.round && entry.mobCombatantId === mob.id).length + moved
+  return `${mob.name} (${game.i18n.format('CRAWLSPACE.Combat.ActionsUsed', { declared, total: total || 1 })})`
 }
 
 export async function promptDeclaration(combat: CrawlCombat, mobCombatantId?: string, attackId?: string) {

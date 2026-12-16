@@ -198,6 +198,10 @@ const mayChange = (combatant: any, userId?: string) => {
  */
 export async function settlePhaseSteps(combat: any, endingPhase: string) {
   if (!game.user.isGM || !combat?.started || !economyOn()) return
+  return queued(combat, () => settlePhaseStepsNow(combat, endingPhase))
+}
+
+async function settlePhaseStepsNow(combat: any, endingPhase: string) {
   const updates: Record<string, unknown> = {}
   for (const combatant of combat.combatants) {
     const economy = economyOf(combat, combatant)
@@ -213,8 +217,33 @@ async function writeEntry(combat: any, combatantId: string, entry: EconomyEntry)
   await combat.update({ [`flags.crawlspace.economy.${combatantId}`]: { round: combat.round, used: entry.used, adjust: entry.adjust, favor: entry.favor ?? 0 } })
 }
 
+/**
+ * The GM's economy writes, one after another for each combat. Each reads this round's entry and writes it back, so two
+ * at once (two attacks submitted together, an attack and a move) would otherwise keep only the last.
+ */
+const queues = new Map<string, Promise<unknown>>()
+export function queued<T>(combat: any, work: () => Promise<T>): Promise<T> {
+  const key = combat?.id ?? ''
+  const next = (queues.get(key) ?? Promise.resolve()).catch(() => undefined).then(work)
+  const settled = next.catch(() => undefined)
+  queues.set(key, settled)
+  settled.then(() => {
+    if (queues.get(key) === settled) queues.delete(key)
+  })
+  return next
+}
+
+/** Actions a mob spent moving this round (each past its free Step and Move); it has that many fewer to declare. */
+export function mobMoveActions(combat: any, combatantId: string) {
+  return storedEntry(combat, combatantId).used.filter((use) => use.kind === 'move').length
+}
+
 /** GM: record a use (CrawlCombat#recordEconomyUse). */
-export async function recordEconomyUse(combat: any, combatantId: string, entry: UsedAction, context: { userId?: string } = {}) {
+export function recordEconomyUse(combat: any, combatantId: string, entry: UsedAction, context: { userId?: string } = {}) {
+  return queued(combat, () => recordEconomyUseNow(combat, combatantId, entry, context))
+}
+
+async function recordEconomyUseNow(combat: any, combatantId: string, entry: UsedAction, context: { userId?: string } = {}) {
   const combatant = combat.combatants.get(combatantId)
   if (!combatant || !mayChange(combatant, context.userId) || !['action', 'interrupt', 'move'].includes(entry?.kind)) return
   const stored = storedEntry(combat, combatantId)
@@ -230,7 +259,11 @@ export async function recordEconomyUse(combat: any, combatantId: string, entry: 
  * GM: the manual controls. `add`/`remove` change this round's Actions; `undo` drops the last use; `resetMovement`;
  * `favor` spends 1 of a crawler's AI Favor on an extra Action, once a round (rules/ai-favor.ts).
  */
-export async function adjustEconomy(combat: any, combatantId: string, op: string, context: { userId?: string } = {}) {
+export function adjustEconomy(combat: any, combatantId: string, op: string, context: { userId?: string } = {}) {
+  return queued(combat, () => adjustEconomyNow(combat, combatantId, op, context))
+}
+
+async function adjustEconomyNow(combat: any, combatantId: string, op: string, context: { userId?: string } = {}) {
   const combatant = combat.combatants.get(combatantId)
   if (!combatant || !mayChange(combatant, context.userId)) return
   const stored = storedEntry(combat, combatantId)
@@ -257,20 +290,29 @@ export function favorActionRefusal(combat: any, combatant: any) {
   return block ? t(`Favor.${block}`, { name: combatant?.name ?? '' }) : ''
 }
 
-/** After a token's move: each unused Action's Move it went into becomes a Move Action (active GM's client). */
+/**
+ * After a token's move: each unused Action's Move it went into becomes a Move Action (active GM's client). A mob's
+ * free Step and Move use nothing; past them, it spends an Action it hasn't declared.
+ */
 async function onMoveToken(token: any, movement: any) {
   if (!game.user.isActiveGM || !economyOn() || movement?.pending?.waypoints?.length) return
   const combat = game.combats?.find((entry: any) => entry.started && entry.combatants.some((combatant: any) => combatant.tokenId === token.id)) ?? null
   const combatant = combat?.combatants.find((entry: any) => entry.tokenId === token.id)
   if (!combatant) return
+  return queued(combat, () => recordMoves(combat, combatant))
+}
+
+async function recordMoves(combat: any, combatant: any) {
   const economy = economyOf(combat, combatant)
-  if (!economy || economy.mob) return
+  if (!economy) return
   const moves = movesUsed(economy.pattern, economy.moved)
   if (!moves) return
   const stored = storedEntry(combat, combatant.id)
   let used = stored.used
   for (let index = 0; index < moves; index++) used = recordUse(used, { kind: 'move', label: t('Used.move'), phase: phaseId(combat) }) ?? used
   await writeEntry(combat, combatant.id, { ...stored, used })
+  // A mob that moved with its last undeclared Action has nothing left to declare: it may be done now.
+  if (economy.mob) combat.syncDone?.().catch?.((error: any) => console.error('CrawlSpace | action economy', error))
 }
 
 let pending = 0

@@ -47,3 +47,13 @@ test('an attack every target avoided is resolved without a damage roll', () => {
   assert.equal(autoDone('mobResolution', 'm1', oneHit, 1), false)
   assert.equal(autoDone('mobResolution', 'm1', [decl('m1', [{ combatantId: 'c1', response: { kind: 'evade', hit: false } }, 'c2'])], 1), false)
 })
+
+test('a mob that spent Actions moving has that many fewer to declare', () => {
+  const declared = [{ round: 1, mobCombatantId: 'boss', targets: [{ combatantId: 'c1' }] }]
+  // 3 Actions, 1 spent moving: 2 to declare, 1 declared.
+  assert.equal(autoDone('mobDeclaration', 'boss', declared, 1, 3, 1), false)
+  assert.equal(autoDone('mobDeclaration', 'boss', declared, 1, 3, 2), true)
+  // A normal mob that moved with its one Action has nothing to declare or resolve.
+  assert.equal(autoDone('mobDeclaration', 'goblin', [], 1, null, 1), true)
+  assert.equal(autoDone('mobResolution', 'goblin', [], 1, null, 1), true)
+})

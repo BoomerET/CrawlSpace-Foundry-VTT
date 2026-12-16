@@ -13,6 +13,7 @@ import {
   remaining,
   settleSteps,
   usesMobMovement,
+  useCountsAsAction,
 } from '../src/rules/action-economy.ts'
 
 const crawler = (extra = {}) => ({ base: 2, used: [], step: 10, move: 20, actionPhase: true, ...extra })
@@ -209,4 +210,42 @@ test("Reaction Phase before any Interrupt: the next Action's Step is yellow, bey
   // No Actions left, or Staggered: nothing to Step with.
   assert.equal(reach(movementPattern(crawler({ actionPhase: false, nextStep: true, used: [{ kind: 'action' }, { kind: 'action', noStep: true }] }))), 10)
   assert.equal(reach(movementPattern(crawler({ actionPhase: false, nextStep: true, limits: combineLimits(['staggered']) }))), 0)
+})
+
+test('mobs: moving past the free Step and Move spends an Action not yet declared', () => {
+  const mob = (used) => movementPattern({ base: 2, used, step: 10, move: 25, actionPhase: false, freeMovement: true })
+  // Nothing declared: free Step 10 + Move 25, then a Step and Move for each of its 2 Actions.
+  const fresh = mob([])
+  assert.deepEqual(shape(fresh), ['step:0-10*', 'move:10-35*', 'step:35-45', 'move:45-70', 'step:70-80', 'move:80-105'])
+  assert.equal(movesUsed(fresh, 35), 0)
+  // Inside the next Step: still free.
+  assert.equal(movesUsed(fresh, 45), 0)
+  assert.equal(movesUsed(fresh, 50), 1)
+  assert.equal(movesUsed(fresh, 90), 2)
+  // One attack declared, one Action spent moving: the free movement, then that Move Action's, and nothing more.
+  const spent = mob([{ kind: 'action' }, { kind: 'move' }])
+  assert.deepEqual(shape(spent), ['step:0-10*', 'move:10-35*', 'step:35-45*', 'move:45-70*'])
+  assert.equal(movesUsed(spent, 70), 0)
+  assert.equal(classify(spent, 75), 'over')
+  // All its Actions declared: only the free movement.
+  assert.deepEqual(shape(mob([{ kind: 'action' }, { kind: 'action' }])), ['step:0-10*', 'move:10-35*'])
+})
+
+test('which items used count as an Action', () => {
+  assert.equal(useCountsAsAction({ type: 'spell' }), true)
+  assert.equal(useCountsAsAction({ type: 'skill', checkType: 'Unopposed' }), true)
+  assert.equal(useCountsAsAction({ type: 'skill', checkType: 'Passive' }), false)
+  assert.equal(useCountsAsAction({ type: 'consumable' }), true)
+  // Bombs count through their attack; tomes and table upgrades aren't combat Actions.
+  assert.equal(useCountsAsAction({ type: 'consumable', explosive: true }), false)
+  assert.equal(useCountsAsAction({ type: 'consumable', tome: true }), false)
+  assert.equal(useCountsAsAction({ type: 'consumable', upgrade: true }), false)
+  assert.equal(useCountsAsAction({ type: 'weapon' }), false)
+  assert.equal(useCountsAsAction({ type: 'equipment' }), false)
+})
+
+test('the same Action twice counts twice', () => {
+  const once = recordUse([], { kind: 'action', label: 'Club' })
+  const twice = recordUse(once, { kind: 'action', label: 'Club' })
+  assert.equal(twice.length, 2)
 })

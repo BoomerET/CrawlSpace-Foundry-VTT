@@ -18,12 +18,14 @@ export type DoneDeclaration = {
 export const resolved = (entry: DoneDeclaration) =>
   !!entry.damageRolled || (entry.targets.length > 0 && entry.targets.every((target) => !!target.response && target.response.hit === false))
 
-/** `actions`: the mob's Actions this round (null for one). */
-export function autoDone(phaseId: string, combatantId: string, declarations: DoneDeclaration[], round: number, actions: number | null = null) {
+/** `actions`: the mob's Actions this round (null for one). `moved`: those it spent moving, so it has none to declare. */
+export function autoDone(phaseId: string, combatantId: string, declarations: DoneDeclaration[], round: number, actions: number | null = null, moved = 0) {
   const current = declarations.filter((entry) => entry.round === round)
   if (phaseId === 'mobDeclaration' || phaseId === 'mobResolution') {
     const own = current.filter((entry) => entry.mobCombatantId === combatantId)
-    if (!own.length || own.length < Math.max(1, Math.floor(Number(actions) || 1))) return false
+    const toDeclare = Math.max(1, Math.floor(Number(actions) || 1)) - Math.max(0, Math.floor(Number(moved) || 0))
+    if (toDeclare <= 0) return phaseId === 'mobDeclaration' || own.every(resolved)
+    if (!own.length || own.length < toDeclare) return false
     return phaseId === 'mobDeclaration' || own.every(resolved)
   }
   if (phaseId === 'crawlerReaction') {

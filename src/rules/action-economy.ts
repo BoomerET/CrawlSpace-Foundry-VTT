@@ -10,7 +10,8 @@
  * inside an unused Action's Move uses that Action; one that stays inside a Step never does.
  *
  * Mobs (and minions) work differently: they take their Actions as declared attacks and get one Step and one Move a
- * round on top, in any phase. Nothing here ever blocks movement or actions: the GM can always adjust.
+ * round on top, in any phase. Moving past that free movement spends an Action not yet declared as a Move Action (its
+ * own Step and Move), in any phase. Nothing here ever blocks movement or actions: the GM can always adjust.
  */
 
 export type UsedKind = 'action' | 'interrupt' | 'move'
@@ -85,7 +86,19 @@ export function movementPattern(input: PatternInput): Pattern {
   const left = Math.max(0, total - used.length)
   const pieces: { kind: SegmentKind; length: number; pending: boolean; action: number }[] = []
   if (input.freeMovement) {
+    // Mobs: the free Step and Move first, then each Action already spent moving, then (in any phase) a Step and Move
+    // for each Action not yet declared or spent: moving into one of those uses it.
     pieces.push({ kind: 'step', length: step, pending: false, action: -1 }, { kind: 'move', length: move, pending: false, action: -1 })
+    used.forEach((entry, index) => {
+      if (entry.kind !== 'move') return
+      if (!entry.noStep) pieces.push({ kind: 'step', length: step, pending: false, action: index })
+      pieces.push({ kind: 'move', length: move, pending: false, action: index })
+    })
+    for (let index = 0; index < left; index++) {
+      if (index === 0 && limits.noStepNextAction) continue
+      pieces.push({ kind: 'step', length: step, pending: true, action: used.length + index })
+      pieces.push({ kind: 'move', length: move, pending: true, action: used.length + index })
+    }
   } else {
     used.forEach((entry, index) => {
       const kept = entry.stepKept === undefined ? step : Math.min(step, feet(entry.stepKept))
@@ -220,6 +233,18 @@ export function baseActions(input: { type: string; kind?: string; followerAction
 
 /** Mobs and minions use mob movement: a free Step and Move a round on top of their Actions. */
 export const usesMobMovement = (type: string) => type !== 'crawler' && type !== 'companion'
+
+/**
+ * Does using this item from a sheet, the HUD or a macro count as an Action in combat? Skills (not Passive ones, which
+ * only post their card), spells, and consumables (potions, scrolls). Weapons and thrown explosives count through
+ * their attack; tomes, table upgrades, loot boxes and gear don't.
+ */
+export function useCountsAsAction(item: { type?: string; checkType?: string; explosive?: boolean; tome?: boolean; upgrade?: boolean }) {
+  if (item.type === 'spell') return true
+  if (item.type === 'skill') return String(item.checkType ?? '').trim() !== 'Passive'
+  if (item.type === 'consumable') return !item.explosive && !item.tome && !item.upgrade
+  return false
+}
 
 /** Pips for display: one per Action, used first (Interrupts marked), then those left; extra used past the total too. */
 export function actionPips(used: UsedAction[], total: number) {

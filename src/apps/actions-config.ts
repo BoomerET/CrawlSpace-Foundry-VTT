@@ -73,7 +73,8 @@ export async function runAction(actor: any, action: any, options: { fast?: boole
 async function performAction(actor: any, action: any, options: { fast?: boolean } = {}) {
   if (action.gear) return useGearAbility(actor, action.gear)
   const source = action.sourceId ? actor.items.get(action.sourceId) : null
-  if (source) return source.use({ fast: options.fast })
+  // The row counts as the Action (runAction), not the item it uses as well.
+  if (source) return source.use({ fast: options.fast, noAction: true })
   // Behaviors other parts of the system register (Bump Fists: apps/messenger.ts).
   const registered = actionBehavior(action.behavior)
   if (registered) return registered(actor, action)
@@ -167,7 +168,7 @@ async function useFromHotlist(actor: any, healingOnly: boolean, options: { fast?
     .map((id) => (id ? actor.items.get(id) : null))
     .filter((item: any) => item && !item.system?.broken && (!healingOnly || isHealing(item)))
   if (!items.length) return ui.notifications.warn(t(healingOnly ? 'Hotlist.NoHealing' : 'Hotlist.Nothing'))
-  if (items.length === 1) return items[0].use({ fast: options.fast })
+  if (items.length === 1) return items[0].use({ fast: options.fast, noAction: true })
   const picked = await DialogV2.wait({
     window: { title: t('Hotlist.UseTitle') },
     content: `<p>${t('Hotlist.UseHint')}</p>`,
@@ -175,7 +176,7 @@ async function useFromHotlist(actor: any, healingOnly: boolean, options: { fast?
     rejectClose: false,
   })
   const item = picked ? actor.items.get(picked) : null
-  return item?.use({ fast: options.fast })
+  return item?.use({ fast: options.fast, noAction: true })
 }
 
 /** Drop data from an event, as the item it names. */

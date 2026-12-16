@@ -351,11 +351,16 @@ export function previewAttack(actor: any, row: AttackRow) {
   }
 }
 
-export async function attackWithRow(actor: any, row: AttackRow, options: { fast?: boolean } = {}) {
+/** Roll an Attacks row. In combat it is an Action, unless the caller counts it (`noAction`: an action row). */
+export async function attackWithRow(actor: any, row: AttackRow, options: { fast?: boolean; noAction?: boolean } = {}) {
   const source = actor.items.get(row.sourceId)
   if (source?.system?.broken) return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Warn.Broken', { name: source.name }))
   // A scroll casts its spell (which rolls this attack) and is used up.
-  if (scrollSpell(source)) return source.use(options)
+  if (scrollSpell(source)) {
+    const cast = await source.use({ ...options, noAction: true })
+    if (cast && !options.noAction) await useAction(actor, { kind: 'action', label: String(row.name ?? '') })
+    return cast
+  }
   // A hotlisted weapon is swapped in for the one in hand as part of the attack; cancelling the roll swaps back.
   // A bomb asks each throw whether to roll its handling check first (documents/item.ts handle).
   if (isExplosive(source)) {
@@ -369,7 +374,7 @@ export async function attackWithRow(actor: any, row: AttackRow, options: { fast?
   // The last thrown explosive leaves the inventory.
   if (result) await source?.removeIfUsedUp?.()
   // In combat an attack is an Action (combat/economy.ts).
-  if (result) await useAction(actor, { kind: 'action', label: String(row.name ?? '') })
+  if (result && !options.noAction) await useAction(actor, { kind: 'action', label: String(row.name ?? '') })
   return result
 }
 
@@ -391,7 +396,7 @@ async function askHandleFirst(bomb: any): Promise<boolean | null> {
 
 async function attackWithSource(actor: any, row: AttackRow, source: any, options: { fast?: boolean }) {
   // A spell with cast options open at its Rank asks which to use; casting it does that and rolls this same attack.
-  if (source?.type === 'spell' && spellCastChoices(source).length > 1) return source.use(options)
+  if (source?.type === 'spell' && spellCastChoices(source).length > 1) return source.use({ ...options, noAction: true })
   const skill = actor.items.get(row.skillId) ?? (['weapon', 'consumable'].includes(source?.type) ? source.weaponSkill() : null)
   const uses = [source, skill].filter((item) => item && ['skill', 'spell'].includes(item.type)).map(itemCooldown)
   // The card offers what the weapon and its skill give at their Rank (a Rank 5 poison), as using the skill does.

@@ -137,7 +137,8 @@ export async function castScroll(item: any, options: { fast?: boolean } = {}) {
   if ((Number(item.system.quantity) || 0) <= 0) return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Warn.NoneLeft', { name: item.name }))
   const data = await findSpellData(spell.name)
   if (!data) return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Warn.SpellNotFound', { name: spell.name }))
-  const result = await spellCopy(actor, data, spell.rank).use(options)
+  // The scroll is the Action used, not its spell as well.
+  const result = await spellCopy(actor, data, spell.rank).use({ ...options, noAction: true })
   if (result) {
     await recordUse(item)
     const name = item.name
