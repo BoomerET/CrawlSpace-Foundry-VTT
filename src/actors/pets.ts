@@ -12,7 +12,7 @@ import {
   PET_STAT_KEYS,
   animalDifficulty,
   guideResult,
-  petLevelAfterCrawlerLevel,
+  petLevelAfterCrawlerLevels,
   petPendingStatPoints,
   regenerationAfterDeath,
   tameResult,
@@ -106,13 +106,19 @@ export async function tameFollower(actor: any, options: { fast?: boolean } = {})
   return card(actor, `<p>${t(`TameResult.${result.outcome}`, { name: esc(actor.name), attitude: t(`Attitude.${result.attitude}`) })}</p>`)
 }
 
-/** A crawler's level-up: each pet gains two levels until level 15, then one. Returns report lines. */
-export async function levelPetsWith(crawler: any): Promise<string[]> {
+/**
+ * A crawler's level-up, however it came (Party Upkeep, grinding, Personal Space training, a level award): each pet
+ * gains two levels per crawler level until level 15, then one. Grinding hours themselves never reach the pet; only
+ * the crawler's levels do. Returns report lines.
+ */
+export async function levelPetsWith(crawler: any, gained = 1): Promise<string[]> {
   const lines: string[] = []
+  if (!(gained > 0)) return lines
   for (const pet of followersOf(crawler).filter((actor: any) => actor.type === 'companion' && actor.system.kind === 'pet')) {
     const before = Number(pet.system.level) || 1
-    const level = petLevelAfterCrawlerLevel(before)
-    if (level === before) continue
+    const level = petLevelAfterCrawlerLevels(before, gained)
+    // A pet follows its crawler's owners (companions.ts); one this user can't edit is left to its own owners.
+    if (level === before || !pet.isOwner) continue
     await pet.update({ 'system.level': level })
     lines.push(t('LevelledUp', { name: pet.name, level, points: petPendingStatPoints(level, pet.system.pet.allocatedThrough) }))
   }

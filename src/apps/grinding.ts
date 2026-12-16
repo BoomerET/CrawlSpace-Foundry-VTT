@@ -8,6 +8,7 @@ import { rollD20, naturalD20, penaltyModifiers } from '../dice/rolls'
 import { advanceTime } from '../time'
 import { holdCalm, restartCalm } from '../actors/calm'
 import { askGrindingOwner, cancelGrindingAsks } from '../socket'
+import { levelPetsWith } from '../actors/pets'
 
 const t = (key: string, data?: any) => data ? game.i18n.format(`CRAWLSPACE.Grinding.${key}`, data) : game.i18n.localize(`CRAWLSPACE.Grinding.${key}`)
 const esc = (value: unknown) => foundry.utils.escapeHTML(String(value))
@@ -73,6 +74,10 @@ async function askAll(tasks: (() => Promise<GrindingAnswer>)[]) {
 
 export async function openGrinding(actors: any[], hours = 1, policy: { advance?: boolean } = {}) {
   if (!game.user.isGM) return
+  // Grinding hours are the crawlers' alone: pets, mounts and minions never grind (their ranks follow the floor and
+  // their levels follow their crawler's level-ups, actors/pets.ts levelPetsWith).
+  actors = actors.filter((actor: any) => actor?.type === 'crawler')
+  if (!actors.length) return
   if (!Number.isSafeInteger(hours) || hours < 1 || hours > 30) throw new Error(t('HoursError'))
   // Modules may add their own sections to the window (CrawlSpace Atlas: the grinding areas used), and read them back
   // from `crawlspace.grindingComplete` once the session is done.
@@ -173,7 +178,10 @@ export async function openGrinding(actors: any[], hours = 1, policy: { advance?:
   await restartCalm(prepared.map((entry) => entry.actor))
   for (const entry of prepared) {
     if (entry.updates.length) await entry.actor.updateEmbeddedDocuments('Item', entry.updates)
+    const gained = entry.level - (Number(entry.actor.system.details.level) || 0)
     await entry.actor.update({ 'flags.crawlspace.grinding': entry.state, 'system.details.level': entry.level })
+    // A level reached through grinding levels the crawler's pets as any level-up does; the hours stay the crawler's.
+    if (gained > 0) entry.lines.push(...(await levelPetsWith(entry.actor, gained)))
     for (let index = 0; index < entry.fatigue; index++) await entry.actor.addDebuff('fatigued')
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: entry.actor }), content: `<div class="crawlspace chat-card"><h3>${t('Title')}</h3><p>${t('Summary', { hours, productive: entry.state.productiveToday, level: entry.state.levelHours })}</p><ul>${entry.lines.map((line: string) => `<li>${esc(line)}</li>`).join('')}</ul></div>` })
   }

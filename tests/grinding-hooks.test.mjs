@@ -23,3 +23,11 @@ test('the search check uses the floor skill Difficulty and the system roll', () 
   assert.match(explore, /rollCheck\(actor/)
   assert.match(readFileSync(new URL('../src/crawlspace.ts', import.meta.url), 'utf8'), /exploreCheck \}/)
 })
+
+test('grinding hours are the crawlers\' alone, and a level they bring levels the crawler\'s pets', () => {
+  const grinding = readFileSync(new URL('../src/apps/grinding.ts', import.meta.url), 'utf8')
+  assert.match(grinding, /actors = actors\.filter\(\(actor: any\) => actor\?\.type === 'crawler'\)/)
+  assert.match(grinding, /levelPetsWith\(entry\.actor, gained\)/)
+  assert.match(readFileSync(new URL('../src/actors/space-training.ts', import.meta.url), 'utf8'), /levelPetsWith\(crawler, level - startLevel\)/)
+  assert.match(readFileSync(new URL('../src/apps/table-tools.ts', import.meta.url), 'utf8'), /levelPetsWith\(actor, amount\)/)
+})
