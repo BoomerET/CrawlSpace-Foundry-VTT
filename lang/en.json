@@ -2727,7 +2727,7 @@
       "Remove": "Remove",
       "Details": "Details",
       "DropItems": "Drop items from a compendium or the sidebar to add them.",
-      "WrongDrop": "Only weapons, equipment, consumables, tattoos, loot and materials go in a loot box.",
+      "WrongDrop": "Only things a crawler can carry go in a loot box: weapons, equipment, consumables, ammunition, tattoos, loot, crafting materials, crafting tables and other loot boxes.",
       "DropOnSheet": "Drop items here to seal them in the box. Removing every item and the Gold makes the box roll its contents when opened.",
       "SealedHint": "Items and Gold stay sealed until the box is opened.",
       "PreparedHint": "These exact contents are awarded later; nothing is rerolled.",

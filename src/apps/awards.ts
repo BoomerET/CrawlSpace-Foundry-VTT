@@ -17,6 +17,7 @@ import { awardNumber, awardsEach, BOSS_KILL_CARD, boxIdentity, missingBoxes } fr
 import { membersOfParty, partyKeyFor, playersPartyCrawlers } from '../actors/party'
 import { isCrawler } from '../rules/party'
 import { contextFor, inventoryFromFoundry, rowKey, type DatabaseRow } from '../loot/database'
+import { fitsInBox } from '../rules/box-contents'
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api
 
@@ -280,7 +281,7 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
       Object.assign(this.loot, { on: true, source: 'prepared', prepared: item.uuid })
       return this.render()
     }
-    if (!['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot'].includes(item.type)) return
+    if (!fitsInBox(item.type) || item.uuid === this.box?.uuid) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Loot.WrongDrop'))
     for (const preview of this.#dropTargets(event)) preview.entries.push({ item: inventoryFromFoundry(item), kind: 'database', checked: true, index: 0, rolls: [] })
     if (this.actor) this.loot.on = true
     this.render()

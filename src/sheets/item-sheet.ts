@@ -2,6 +2,7 @@ import { areaEditorContext, bindAreaEditor, hasAreas } from '../effects/areas'
 import { CHECK_TYPES, DAMAGE_TYPES, GEAR_SLOTS, STATS } from '../config'
 import { prepareLootBox } from '../apps/awards'
 import { boxSummary, databaseRows, inventoryFromFoundry, rowKey } from '../loot/database'
+import { fitsInBox } from '../rules/box-contents'
 import { lootTiers, lootTypes } from '../crawlspace-shared/shared/lootData'
 import { REWARD_TYPES } from '../actors/achievement-rewards'
 import { linkSpec, type BuildLink, type LinkKind } from '../rules/build-links'
@@ -578,7 +579,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     event.stopPropagation()
     const dropped: any = await fromUuid(data.uuid)
     if (!dropped || dropped.uuid === this.item.uuid) return
-    if (!['weapon', 'equipment', 'consumable', 'tattoo', 'loot', 'material'].includes(dropped.type)) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Loot.WrongDrop'))
+    if (!fitsInBox(dropped.type)) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Loot.WrongDrop'))
     // A blank scroll ("Spell Scroll (Standard)") gets its spell and Rank picked first.
     let source = dropped
     if (isEmptyScroll(dropped)) {

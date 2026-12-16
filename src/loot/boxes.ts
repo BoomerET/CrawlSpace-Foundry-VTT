@@ -8,6 +8,7 @@ import { finalizeLootItem, type InventoryItem } from '../crawlspace-shared/share
 import { boxSummary, contextFor, foundryItemData } from './database'
 import { rollBox } from './loot-tables'
 import { markFromBox } from '../actors/item-value'
+import { stacksFromBox } from '../rules/box-contents'
 
 export type BoxContents = { gold: number; items: InventoryItem[]; note?: string }
 
@@ -53,10 +54,11 @@ export async function openLootBoxes(actor: any, boxes?: any[]) {
     const data = foundryItemData(entry)
     const box = sourceBox.get(entry)
     if (box) markFromBox(data, box)
-    const match = actor.items.find((item: any) => item.name === data.name && item.type === data.type && !item.system.equipped && 'quantity' in item.system)
+    const stacks = stacksFromBox(data.type)
+    const match = stacks && actor.items.find((item: any) => item.name === data.name && item.type === data.type && !item.system.equipped && 'quantity' in item.system)
     if (match) updates.set(match.id, (updates.get(match.id) ?? (Number(match.system.quantity) || 0)) + (Number(data.system.quantity) || 1))
     else {
-      const pending = creates.find((item) => item.name === data.name && item.type === data.type)
+      const pending = stacks && creates.find((item) => item.name === data.name && item.type === data.type)
       if (pending) pending.system.quantity = (Number(pending.system.quantity) || 1) + (Number(data.system.quantity) || 1)
       else creates.push(data)
     }
