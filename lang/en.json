@@ -463,6 +463,7 @@
       "ItemEffects": "Effects",
       "Create": "Create effect",
       "AtRank": "Rank {rank}+",
+      "BelowRank": "Below Rank {rank}",
       "OnTarget": "On target",
       "ApplyHint": "Click to switch. On self: the owner has it while holding the item. On target: it is listed on the item's attack or use card (a weapon's, its ammunition's, a skill's or a spell's), to apply to the targets or drag onto a token.",
       "ItemHint": "Effects that apply to the owner are active while the item is held (weapons, equipment and tattoos must be equipped). Effects with a rank requirement switch on when the skill or spell reaches that rank.",
@@ -483,6 +484,8 @@
       "PerSlot": "Per slot",
       "Remaining": "Remaining",
       "RequiredRank": "Required Rank",
+      "UntilRank": "Until Rank",
+      "UntilRankHint": "On a skill or spell: the effect stops once its Rank reaches this (a cost a higher Rank takes away).",
       "ShieldSlots": "Shield slots",
       "Stacks": "Stacks",
       "Transfer": "Applies to the owner",
@@ -499,6 +502,7 @@
         "broken": "Broken",
         "unequipped": "Not equipped",
         "rank": "Rank too low",
+        "rankPast": "Rank too high",
         "off": "Off",
         "cast": "When cast"
       },
@@ -2436,13 +2440,15 @@
         "popularity": "Popularity",
         "gold": "Gold",
         "aiFavor": "AI Favor",
-        "heal": "Heal Health Bar slots"
+        "heal": "Heal Health Bar slots",
+        "loseSlots": "Lose Health Bar slots (a cost)"
       },
       "Reward": {
         "popularity": "+{amount} Popularity",
         "gold": "+{amount} gold",
         "aiFavor": "+{amount} AI Favor",
-        "heal": "healed {amount} Health Bar slot(s)"
+        "heal": "healed {amount} Health Bar slot(s)",
+        "loseSlots": "lost {amount} Health Bar slot(s)"
       },
       "Limit": {
         "none": "No limit",

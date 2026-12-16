@@ -2,6 +2,8 @@
  * ActiveEffect system data. Extends core's V14 model (which owns `changes`) with the CrawlSpace condition
  * fields: buff/debuff kind, stacks, cast rank, rank gating, Clean Up damage and shield slots.
  */
+import { inRankWindow } from '../rules/rank-values'
+
 const f = () => foundry.data.fields
 
 /** The key an actor uses to switch one of its items' effects off for itself. */
@@ -29,6 +31,8 @@ export function createEffectDataModel() {
         rank: new fields.NumberField({ required: false, nullable: true, integer: true, initial: null }),
         /** On a skill or spell: only active once the parent's Rank reaches this. */
         requiredRank: new fields.NumberField({ required: false, nullable: true, integer: true, initial: null }),
+        /** On a skill or spell: only active until the parent's Rank reaches this (a cost a higher Rank takes away). */
+        untilRank: new fields.NumberField({ required: false, nullable: true, integer: true, initial: null }),
         /** Legacy: moved into a Clean Up Damage rule on load. */
         cleanup: new fields.SchemaField({
           formula: new fields.StringField({ required: true, blank: true, initial: '' }),
@@ -75,17 +79,18 @@ export function createEffectDataModel() {
 
     /**
      * Core reads this to decide whether an otherwise enabled effect applies. Gear only works while equipped,
-     * and a skill or spell's rank-gated effect waits for its Rank (CrawlSpace `requiredRank`).
+     * and a skill or spell's rank-gated effect waits for its Rank (CrawlSpace `requiredRank`), or stops at one (`untilRank`).
      */
     get isSuppressed() {
       return !!this.suppression
     }
 
     /**
-     * Why an enabled effect doesn't apply: 'expired', 'unequipped' gear, a Rank not yet reached, or 'off' when
+     * Why an enabled effect doesn't apply: 'expired', 'unequipped' gear, a Rank not yet reached ('rank') or already
+   * past its Until Rank ('rankPast'), or 'off' when
      * the owning actor switched an item's effect off for itself (the item keeps its own on/off).
      */
-    get suppression(): '' | 'expired' | 'broken' | 'unequipped' | 'rank' | 'off' | 'cast' | 'benefit' {
+    get suppression(): '' | 'expired' | 'broken' | 'unequipped' | 'rank' | 'rankPast' | 'off' | 'cast' | 'benefit' {
       const effect = this.parent
       if (effect?.duration?.expired) return 'expired'
       const item = effect?.parent?.documentName === 'Item' ? effect.parent : null
@@ -100,13 +105,15 @@ export function createEffectDataModel() {
       // A spell's own effects aren't always on: casting it puts a copy on the caster (applyCastEffects).
       if (item.type === 'spell' && effect.transfer) return 'cast'
       if (['weapon', 'equipment', 'tattoo'].includes(item.type) && !item.system.equipped) return 'unequipped'
-      if (this.requiredRank !== null && this.requiredRank !== undefined && ['skill', 'spell'].includes(item.type)) {
+      const from = this.requiredRank ?? null
+      const until = this.untilRank ?? null
+      if ((from !== null || until !== null) && ['skill', 'spell'].includes(item.type)) {
         const actor = item.actor
         const prepass = actor?.rankPrepass?.(item.type) ?? {}
         const rank =
           item.system.rank?.override ??
           (Number(item.system.rank?.value) || 0) + (Number(prepass[item.name.trim().toLowerCase()]) || 0)
-        if (rank < this.requiredRank) return 'rank'
+        if (!inRankWindow(rank, from, until)) return from !== null && rank < from ? 'rank' : 'rankPast'
       }
       return ''
     }

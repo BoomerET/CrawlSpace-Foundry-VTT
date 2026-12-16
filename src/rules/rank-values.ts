@@ -56,3 +56,13 @@ export function damageTypesAtRank(base: readonly string[], upgrades: Record<stri
   }
   return [...(base ?? [])]
 }
+
+/**
+ * A skill's or spell's Rank-gated effect: on from Rank `from` (Required Rank) and until Rank `until` (Until Rank), so
+ * Noggin Nocker's Health Bar slot cost stops at Rank 5. Blank (null) leaves that end open.
+ */
+export function inRankWindow(rank: number, from: number | null | undefined, until: number | null | undefined) {
+  if (from !== null && from !== undefined && rank < from) return false
+  if (until !== null && until !== undefined && rank >= until) return false
+  return true
+}

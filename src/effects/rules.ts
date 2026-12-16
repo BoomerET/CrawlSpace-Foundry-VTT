@@ -11,6 +11,7 @@ import { TRIGGER_GROUPS, TRIGGER_LIMITS, unwrapTriggered, wrapTriggered } from '
 import { formConfig } from '../rules/forms.ts'
 import { MOVEMENT_RULES } from '../rules/action-economy.ts'
 import { DIE_LADDER, DIE_TARGETS } from '../rules/die-size.ts'
+import { REWARD_KINDS } from './benefit-rules.ts'
 
 /** Where a race's or class's choice goes (benefit-rules.ts CHOICE_TOKEN). */
 const CHOICE = '{choice}'
@@ -477,7 +478,7 @@ const OPTIONS: Record<string, () => { value: string; label: string }[]> = {
   formPart: () => ['yes', 'no', 'roll'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Form.Part.${value}`) })),
   formLasts: () => ['revert', 'floor'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Form.Lasts.${value}`) })),
   checkTier: () => ['success', 'amazing', 'critical'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.CheckTier.${value}`) })),
-  rewardKind: () => ['popularity', 'gold', 'aiFavor', 'heal'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.RewardKind.${value}`) })),
+  rewardKind: () => REWARD_KINDS.map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.RewardKind.${value}`) })),
   limit: () => TRIGGER_LIMITS.map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.Limit.${value || 'none'}`) })),
   dieValue: () => [
     ...[-3, -2, -1, 1, 2, 3].map((step) => ({ value: step > 0 ? `+${step}` : String(step), label: game.i18n.format(`CRAWLSPACE.Rules.DieValue.${step > 0 ? 'up' : 'down'}`, { n: Math.abs(step) }) })),

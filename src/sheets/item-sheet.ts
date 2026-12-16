@@ -393,6 +393,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
           disabled: effect.disabled,
           transfer: effect.transfer,
           requiredRank: effect.system?.requiredRank,
+          untilRank: effect.system?.untilRank,
           // A gear set's bonus needs this many pieces equipped.
           setPieces: item.type === 'gearSet' ? piecesFor(effect.getFlag('crawlspace', PIECES_FLAG)) : null,
           rules: rulesContext(effect),
