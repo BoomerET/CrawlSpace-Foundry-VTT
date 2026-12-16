@@ -2743,7 +2743,15 @@
       "Empty": "Empty",
       "NoBoxes": "{name} has no sealed loot boxes.",
       "Pending": "Loot boxes: {count}",
-      "NoPending": "No loot boxes waiting to open"
+      "NoPending": "No loot boxes waiting to open",
+      "EditBoxesTip": "Click to see and edit the sealed boxes before they are opened.",
+      "EditBoxesTitle": "{name}'s loot boxes",
+      "EditBoxesHint": "Edit a box to change what is sealed in it before {name} opens it. A box with nothing sealed in it rolls its contents when opened.",
+      "EditBox": "Edit",
+      "NewBox": "New box",
+      "NewBoxName": "Loot Box",
+      "Unsealed": "not sealed",
+      "RollsOnOpenShort": "rolls its contents when opened"
     },
     "Minion": {
       "Of": "Minion of {caster}",

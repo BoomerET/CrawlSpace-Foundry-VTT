@@ -1608,6 +1608,11 @@
     gap: 0.4rem;
     font-size: 0.9rem;
   }
+  .crawlspace.crawler button.loot-box-count {
+    width: auto;
+    flex: none;
+    padding: 0.1rem 0.6rem;
+  }
 
   @container (max-width: 720px) {
     .crawlspace.crawler .char-intro,
@@ -5628,3 +5633,36 @@ body.system-crawlspace #token-hud.monks-little-details .status-effects .effect-n
 .crawlspace.crawler-awards .award-recipient-list img { width: 22px; height: 22px; object-fit: cover; border: 0; border-radius: 2px; }
 .crawlspace.crawler-awards .award-recipient-list small { flex: none; font-size: 10px; color: var(--crawl-muted); }
 .crawlspace.crawler-awards .loot-preview-empty { margin: 0; border-style: dashed; }
+
+/* The GM's list of a crawler's loot boxes (apps/sealed-boxes.ts). */
+.crawlspace.sealed-boxes-dialog .sealed-boxes {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.crawlspace.sealed-boxes-dialog .sealed-box {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.crawlspace.sealed-boxes-dialog .sealed-box img {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: none;
+}
+.crawlspace.sealed-boxes-dialog .sealed-box-name {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.crawlspace.sealed-boxes-dialog .sealed-box-name small {
+  opacity: 0.75;
+}
+.crawlspace.sealed-boxes-dialog .sealed-box button {
+  width: auto;
+  flex: none;
+}

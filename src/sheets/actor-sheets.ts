@@ -33,6 +33,7 @@ import { TokenMakerApp } from '../apps/token-maker'
 import { HeadshotMakerApp } from '../apps/headshot-maker'
 import { KillsApp } from '../apps/kills'
 import { CraftingApp } from '../apps/crafting'
+import { editLootBoxes } from '../apps/sealed-boxes'
 import { applyTableUpgrade, upgradeableTables } from '../actors/crafting'
 import { chooseSampleVehicle, ramWith } from '../actors/vehicles'
 import { moveInOrder } from '../rules/row-order'
@@ -640,6 +641,7 @@ export class CrawlerSheet extends CrawlActorSheet {
       formAction: CrawlerSheet.#onFormAction,
       openPaperDoll: CrawlerSheet.#onOpenPaperDoll,
       openCrafting: CrawlerSheet.#onOpenCrafting,
+      editLootBoxes: CrawlerSheet.#onEditLootBoxes,
       toggleValueSort: CrawlerSheet.#onToggleValueSort,
       popOutHotlist: CrawlerSheet.#onPopOutHotlist,
       castInherent: CrawlerSheet.#onCastInherent,
@@ -1107,6 +1109,11 @@ export class CrawlerSheet extends CrawlActorSheet {
 
   static #onOpenCrafting(this: CrawlerSheet) {
     return CraftingApp.open(this.actor)
+  }
+
+  /** The GM's list of this crawler's loot boxes, to edit a sealed one before it is opened (apps/sealed-boxes.ts). */
+  static #onEditLootBoxes(this: CrawlerSheet) {
+    return editLootBoxes(this.actor)
   }
 
   static #onConfigureHotlist(this: CrawlerSheet) {
