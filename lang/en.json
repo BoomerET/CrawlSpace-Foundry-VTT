@@ -2634,6 +2634,25 @@
       "Chose": "{user} assigned grinding hours for {name}.",
       "Declined": "{user} closed the grinding window for {name}. Grinding was cancelled."
     },
+    "GrindingHours": {
+      "Button": "Grinding hours",
+      "Title": "Grinding Hours: {name}",
+      "Badge": "Grinding: {hours} of {needed} hours toward the next level; {today} hours ground today. Click to view or edit.",
+      "Hint": "Grinding progress as the Grinding window keeps it. Change any number by hand; Save keeps it.",
+      "ReadOnly": "Grinding progress as the Grinding window keeps it. Only this crawler's owners and the GM can change it.",
+      "LevelHours": "Hours toward next level",
+      "LevelHint": "At {level} hours the next grinding session gains a level and starts the count again.",
+      "HoursToday": "Hours ground today",
+      "TodayHint": "{productive} of them productive. Grinding day {day}; a new day on the game clock starts the count again.",
+      "Banked": "Hours banked on skills and spells",
+      "Skill": "Skill",
+      "Spell": "Spell",
+      "Rank": "Rank {rank}",
+      "Checked": "checked today",
+      "NoSkills": "No skills or spells to grind.",
+      "Save": "Save",
+      "Close": "Close"
+    },
     "Awards": {
       "Title": "Crawler Awards",
       "TitleFor": "Awards: {name}",

@@ -120,3 +120,33 @@ export function grindingEntries(skills: Grindable[] = [], spells: Grindable[] = 
 export function isUniqueLowestCrawler(level: number, otherLevels: number[]) {
   return otherLevels.length > 0 && otherLevels.every((other) => level < other)
 }
+
+/**
+ * A hand edit of a crawler's grinding hours (the Grinding Hours window): hours toward the next level, hours ground
+ * today, and the hours banked on each skill or spell. Each is a whole number of zero or more; today's hours stop at
+ * the day's length, and a skill's bank at what its next check needs (its rank, one hour at Rank 0). Anything left
+ * out of the edit keeps its value; the day and its checks stay as they were.
+ */
+export function editGrindingHours(
+  state: GrindingState,
+  edits: { levelHours?: unknown; hoursToday?: unknown; skillHours?: Record<string, unknown> },
+  limits: { dayHours: number; skillLimits: Record<string, number> },
+): GrindingState {
+  const whole = (value: unknown, fallback: number, max = Infinity) => {
+    const number = Math.floor(Number(value))
+    return value === undefined || value === '' || !Number.isFinite(number) ? fallback : Math.min(max, Math.max(0, number))
+  }
+  const hoursToday = whole(edits.hoursToday, state.hoursToday, limits.dayHours)
+  const skillHours = { ...state.skillHours }
+  for (const [id, value] of Object.entries(edits.skillHours ?? {}))
+    skillHours[id] = whole(value, skillHours[id] ?? 0, Math.max(1, Math.floor(limits.skillLimits[id] ?? Infinity)))
+  return {
+    ...state,
+    levelHours: whole(edits.levelHours, state.levelHours),
+    hoursToday,
+    // Fewer hours today can't leave more productive (or overtime bonus) hours than were ground.
+    productiveToday: Math.min(state.productiveToday, hoursToday),
+    bonusToday: hoursToday >= 5 ? state.bonusToday : 0,
+    skillHours,
+  }
+}

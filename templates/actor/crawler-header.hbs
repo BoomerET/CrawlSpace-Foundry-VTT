@@ -7,6 +7,7 @@
       <span class="level-up-field">
         <input type="number" name="system.details.level" value="{{systemSource.details.level}}" min="0" aria-label="{{localize 'CRAWLSPACE.Crawler.Level'}}">
         {{#if editable}}<button type="button" data-action="levelUp" data-tooltip="{{localize 'CRAWLSPACE.Upkeep.PointsWaiting' points=pendingStatPoints}}">{{localize "CRAWLSPACE.Upkeep.LevelUp"}}</button>{{/if}}
+        <button type="button" class="grinding-hours-button" data-action="grindingHours" data-tooltip="{{grinding.tooltip}}" aria-label="{{localize 'CRAWLSPACE.GrindingHours.Button'}}"><i class="fa-solid fa-hourglass-half"></i> {{grinding.hours}}/{{grinding.needed}}</button>
       </span>
     </label>
   </div>
