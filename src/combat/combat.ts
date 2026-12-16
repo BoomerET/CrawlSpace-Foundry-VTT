@@ -16,7 +16,7 @@ import { mobCrawlerCount } from '../actors/elite'
 import { manaRecoveryHouseRuleOn } from '../settings/mana'
 import { combatRecoveryMana } from '../rules/mana-recovery'
 import { adjustEconomy, mobMoveActions, queued, recordEconomyUse, settlePhaseSteps, storedEntry } from './economy'
-import { cardToJoin } from '../rules/declaration-groups'
+import { actionsLeft, cardToJoin } from '../rules/declaration-groups'
 import { autoDone, resolved } from '../rules/phase-done'
 import { isSurpriseRound, roundText, startSurpriseRound } from './surprise'
 import { CRAWLER_ACTION_PHASE, pvpSkipsMobPhases, rollPvpInitiative, roundStartPhase } from './pvp'
@@ -873,6 +873,63 @@ export async function promptDeclaration(combat: CrawlCombat, mobCombatantId?: st
   })
   if (!answer?.mob || !answer.attack || !answer.targets.length) return
   return combat.declareAttack(answer.mob, answer.attack, answer.targets, answer.mode)
+}
+
+/**
+ * GM: Declare for all mobs. Every mob in the fight with Actions left gets a picker for each, all against the same
+ * crawlers, and the picks go out on one card (CrawlCombat#declareAttacks).
+ */
+export async function promptDeclareAll(combat: CrawlCombat) {
+  const mobs = combat.combatants.filter((c: any) => combatantSide(c) === 'mob' && !c.defeated && c.actor?.system?.attacks?.length)
+  if (!mobs.length) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Combat.NoMobAttacks'))
+  const crawlers = combat.combatants.filter((c: any) => combatantSide(c) === 'crawler' && !c.defeated)
+  const targeted = new Set([...game.user.targets].map((token: any) => token.id))
+  const rows = mobs.map((mob: any) => {
+    const total = mobActionsPerRound(mob.actor?.system, mobCrawlerCount(mob.actor, combat))
+    const declared = combat.crawl.declarations.filter((entry) => entry.round === combat.round && entry.mobCombatantId === mob.id).length
+    const left = actionsLeft(total, declared, mobMoveActions(combat, mob.id))
+    const attacks = mob.actor.system.attacks.map((attack: any) => ({ id: attack.id, name: attack.name, toHit: attack.toHit ?? '—', damage: attack.damage }))
+    return {
+      id: mob.id,
+      name: mob.name,
+      img: mob.img ?? mob.actor.img,
+      // Bosses and Elites: how many of their Actions are still to declare.
+      left: (total ?? 0) > 1 ? game.i18n.format('CRAWLSPACE.Combat.DeclareAllLeft', { left }) : '',
+      attacks,
+      // Each Action left starts on the mob's first attack; "No attack" skips it.
+      slots: Array.from({ length: left }, () => attacks[0]?.id ?? ''),
+    }
+  })
+  const content = await foundry.applications.handlebars.renderTemplate('systems/crawlspace/templates/dialogs/declare-all.hbs', {
+    mobs: rows,
+    crawlers: crawlers.map((crawler: any) => ({ id: crawler.id, name: crawler.name, checked: targeted.has(crawler.tokenId) || crawlers.length === 1 })),
+    modes: ['auto', 'normal', 'advantage', 'disadvantage'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Combat.MobModeChoice.${value}`) })),
+  })
+  const answer = await foundry.applications.api.DialogV2.wait({
+    window: { title: game.i18n.localize('CRAWLSPACE.Combat.DeclareAll'), icon: 'fa-solid fa-bullhorn' },
+    position: { width: 560 },
+    content,
+    rejectClose: false,
+    buttons: [
+      {
+        action: 'declare',
+        label: game.i18n.localize('CRAWLSPACE.Combat.DeclareAll'),
+        default: true,
+        callback: (_event: Event, button: any) => {
+          const form = button.form
+          const picks = [...form.querySelectorAll('select[name=attack]')]
+            .filter((select: any) => select.value)
+            .map((select: any) => ({ mobCombatantId: select.dataset.mob, attackId: select.value }))
+          const targets = [...form.querySelectorAll('input[name=target]:checked')].map((input: any) => input.value)
+          const mode = form.elements.mode?.value
+          return { picks, targets, mode: mode && mode !== 'auto' ? (mode as RollModeName) : undefined }
+        },
+      },
+    ],
+  })
+  if (!answer) return
+  if (!answer.picks.length || !answer.targets.length) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Combat.DeclareAllNothing'))
+  return combat.declareAttacks(answer.picks, answer.targets, answer.mode)
 }
 
 /** What a mob attack counts as for effects that name their targets: its own name, Ranged, Spells. */

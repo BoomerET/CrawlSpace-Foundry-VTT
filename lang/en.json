@@ -928,6 +928,12 @@
         "RollAll": "Roll all damage",
         "RollAllHint": "Roll damage for every attack on this card that hasn't had it rolled yet."
       },
+      "DeclareAll": "Declare for all mobs",
+      "DeclareAllHint": "Pick an attack for each mob, all against the same targets, and post them on one card.",
+      "DeclareAllNone": "No attack",
+      "DeclareAllNothing": "Pick at least one attack and one target.",
+      "DeclareAllLeft": "{left} left",
+      "DeclareAllSpent": "All its Actions are used this round.",
       "Unanswered": "Not answered yet: {names}",
       "AllAvoided": "Every target avoided the attack.",
       "MarkDone": "Done for this phase",

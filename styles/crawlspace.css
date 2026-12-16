@@ -649,6 +649,14 @@
   }
   .crawl-card.declaration.grouped .card-title { font-size: 0.9rem; border-bottom: none; }
   .crawl-card.declaration .declaration-done { color: var(--crawl-success, #4caf50); font-size: 0.8rem; }
+  /* Declare for all mobs: one row per mob, a picker for each Action it has left. */
+  .crawl-dialog.declare-all .declare-all-mobs { width: 100%; border-collapse: collapse; margin: 0.25rem 0 0.5rem; }
+  .crawl-dialog.declare-all .declare-all-mobs td { padding: 3px 4px; vertical-align: middle; border-bottom: 1px dotted var(--crawl-border); }
+  .crawl-dialog.declare-all .mob-name { white-space: nowrap; font-weight: bold; }
+  .crawl-dialog.declare-all .mob-name img { display: inline-block; width: 24px; height: 24px; vertical-align: middle; border: none; object-fit: cover; }
+  .crawl-dialog.declare-all .mob-name small { font-weight: normal; opacity: 0.75; }
+  .crawl-dialog.declare-all .mob-attacks { display: flex; flex-direction: column; gap: 3px; }
+  .crawl-dialog.declare-all tr.spent { opacity: 0.55; }
   /* Defense choices get their own full-width row under the target's name. */
   .crawl-card .declaration-targets .defend-buttons {
     flex: 1 1 100%;

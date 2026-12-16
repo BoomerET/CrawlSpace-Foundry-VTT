@@ -1,5 +1,5 @@
 import { COMBAT_PHASES } from '../config'
-import { combatantSide, promptDeclaration, type CrawlCombat } from './combat'
+import { combatantSide, promptDeclaration, promptDeclareAll, type CrawlCombat } from './combat'
 import { combatAction } from '../socket'
 import { partyOrder } from '../actors/companions'
 import { mobCrawlerCount } from '../actors/elite'
@@ -22,6 +22,7 @@ export function createCombatTracker() {
         crawlPhase: CrawlCombatTracker.#onPhase,
         crawlDone: CrawlCombatTracker.#onDone,
         crawlDeclare: CrawlCombatTracker.#onDeclare,
+        crawlDeclareAll: CrawlCombatTracker.#onDeclareAll,
         crawlEconomy: CrawlCombatTracker.#onEconomy,
         crawlSurprise: CrawlCombatTracker.#onSurprise,
       },
@@ -145,6 +146,11 @@ export function createCombatTracker() {
     static async #onDeclare(this: any) {
       const combat = this.viewed
       if (combat && game.user.isGM) await promptDeclaration(combat)
+    }
+
+    static async #onDeclareAll(this: any) {
+      const combat = this.viewed
+      if (combat && game.user.isGM) await promptDeclareAll(combat)
     }
   }
 }
