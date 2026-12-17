@@ -2834,7 +2834,7 @@
       "GoldOnOpen": "Roll Gold when opened",
       "GoldOnOpenHint": "The items stay sealed, but the Gold isn't fixed: it rolls when the box is opened, as the active loot system gives Gold for the box's tier and type, on the floor of the crawler who opens it (no Gold on Floor 1).",
       "GoldOnOpenShort": "Gold rolls when opened",
-      "QuantityHint": "Quantity: a number, or a roll formula such as 1d4, 2d6+1 or 1d3*10, rolled when the box is opened (an item that rolls 0 isn't given)",
+      "QuantityHint": "Quantity: a number, or a roll formula such as 1d4, 2d6+1 or 1d3*10, rolled when the box is opened (at least 1)",
       "BadQuantity": "\"{value}\" isn't a number or a roll formula (such as 1d4, 2d6+1 or 1d3*10).",
       "RemoveBox": "Remove",
       "RemoveBoxTitle": "Remove a loot box",

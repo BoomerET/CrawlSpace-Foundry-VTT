@@ -77,14 +77,17 @@ test('a sealed count is a plain number or a roll formula', () => {
   assert.equal(isRolledQuantity(undefined), false)
 })
 
-test('an opened box rolls formula counts, rounded down, never below 0', async () => {
+test('an opened box rolls formula counts, rounded down, at least 1', async () => {
   const rolled = []
   const roll = (value) => (formula) => (rolled.push(formula), value)
   assert.equal(await openedQuantity('2d6+1', roll(9)), 9)
   assert.equal(await openedQuantity('1d3*10', roll(14.9)), 14)
-  assert.equal(await openedQuantity('1d4-2', roll(-1)), 0)
+  // Whatever is put in a box gives at least 1.
+  assert.equal(await openedQuantity('1d4-2', roll(-1)), 1)
+  assert.equal(await openedQuantity('1d4-5', roll(0)), 1)
+  assert.equal(await openedQuantity('1d2-1', roll(1.5)), 1)
   assert.equal(await openedQuantity('1d4', async () => 3), 3)
-  assert.deepEqual(rolled, ['2d6+1', '1d3*10', '1d4-2'])
+  assert.deepEqual(rolled, ['2d6+1', '1d3*10', '1d4-2', '1d4-5', '1d2-1'])
   // Plain counts, as old boxes hold them, aren't rolled.
   const never = () => assert.fail('a plain count was rolled')
   assert.equal(await openedQuantity('3', never), 3)
