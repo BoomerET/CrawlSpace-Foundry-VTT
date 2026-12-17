@@ -27,6 +27,8 @@ import { canIntervene, comparePvpInitiative, evadeEarnsEdge, evadeFailDamage, ev
 import { applyInjuriesOwed, clearEvadeEdges, setEvadeEdge } from '../effects/crb-effects'
 import { applyCardIntervene, degreeText, interveneReach, type InterveneEntry } from './intervene'
 import { killerCrawler } from '../effects/kill-marks'
+import { addStats } from '../effects/game-stats'
+import { encounterCredit, rollDelta, rerollDelta, addDelta } from '../rules/game-stats'
 import { hostileInReach, spendClueEdge } from '../effects/table-aids'
 import { mobAttackAnimationItem, playItemAnimation } from '../tokens/animations'
 import { animationHitIds, attackAvoided } from '../tokens/mob-attack-animation'
@@ -132,6 +134,7 @@ export class CrawlCombat extends Combat {
     // The fight's failed Evades leave their injuries once the adrenaline wears off; Evade edges end with it. One
     // card wraps the fight up: injuries, who loots which body first, and the conditions that just ended.
     if (this.started && game.user.isGM) {
+      await this.#countEncounter()
       const injuries = await applyInjuriesOwed(this.crawl.declarations)
       await clearEvadeEdges(actors)
       const esc = foundry.utils.escapeHTML
@@ -155,6 +158,22 @@ export class CrawlCombat extends Combat {
           speaker: { alias: game.i18n.localize('CRAWLSPACE.Combat.SystemAI') },
         })
     }
+  }
+
+  /**
+   * Gameplay stats as the fight ends (rules/game-stats.ts encounterCredit): each crawler, pet, mount and minion that
+   * fought gets the encounter and every mob that died in it. Killing blows were counted as they landed.
+   */
+  async #countEncounter() {
+    const credit = encounterCredit(
+      this.combatants.map((combatant: any) => ({
+        side: combatantSide(combatant),
+        uuid: combatant.actor?.uuid,
+        type: combatant.actor?.type,
+        dead: !!combatant.defeated || (combatant.actor?.type === 'mob' && Number(combatant.actor.system?.health?.value) <= 0),
+      })),
+    )
+    for (const [uuid, delta] of Object.entries(credit)) await addStats(fromUuidSync(uuid), delta)
   }
 
   get crawl(): CrawlFlags {
@@ -525,6 +544,8 @@ export class CrawlCombat extends Combat {
     if (rollMessageId && target.response) target.response.rollMessageId = rollMessageId
     await this.update({ 'flags.crawlspace.declarations': declarations })
     if (kind === 'evade') await setEvadeEdge(combatant?.actor, declaration.mobActorUuid, !!target.response?.edge)
+    // Gameplay stats: the answer, and how its roll fared against the attack.
+    await addStats(combatant?.actor, addDelta({ [`answers.${kind}`]: 1 }, defenseDelta(toHit, total, natural)))
     // The defense is an Interrupt: Evade and Shield Block once a round however many attacks they answer, Blade Clap
     // each use. Tanking uses none, nor does the free Evade against a Disadvantaged attack. Evading again after a
     // failed free Evade is the round's Evade: an Action the first time, nothing more if it was already spent.
@@ -563,6 +584,9 @@ export class CrawlCombat extends Combat {
     if (!user?.isGM && !this.combatants.get(combatantId)?.actor?.testUserPermission(user, 'OWNER')) return
     const again = target.response?.again
     const rollMessageId = target.response?.rollMessageId
+    // Gameplay stats: the defense counts once, at its new result.
+    const old = target.response
+    await addStats(this.combatants.get(combatantId)?.actor, rerollDelta('defenses', gradeDefense(targetToHit(declaration, target), old?.total ?? null, old?.natural ?? null), gradeDefense(targetToHit(declaration, target), total, natural)))
     target.response = defenseResponse(kind, targetToHit(declaration, target), Math.floor(Number(total) || 0), Math.floor(Number(natural) || 0), !!declaration.attack.isArea)
     if (again && target.response) target.response.again = true
     if (rollMessageId && target.response) target.response.rollMessageId = rollMessageId
@@ -894,6 +918,12 @@ const ANSWER_ICONS: Record<string, string> = { evade: 'fa-person-running', block
 
 /** The flags on a crawler's defense roll, so AI Favor can reroll it (combat/ai-favor.ts). */
 const defenseFlags = (combatId: string, declarationId: string, combatantId: string, defense: DefenseKind) => ({ crawlspace: { kind: 'defense', combatId, declarationId, combatantId, defense, ...(rollsOnCard() ? { onCard: true } : {}) } })
+
+/** A defense roll's outcome against the attack's to-hit, for gameplay stats (null for a Tank or no roll). */
+const gradeDefense = (toHit: number | null, total: number | null | undefined, natural: number | null | undefined) =>
+  toHit === null || total === null || total === undefined ? null : attackOutcome(Number(total), toHit, natural ?? undefined)
+
+const defenseDelta = (toHit: number | null, total: number | null, natural: number | null) => rollDelta('defenses', gradeDefense(toHit, total, natural))
 
 /** A crawler's answer to a declared attack, from its defense roll against the attack's to-hit. */
 function defenseResponse(kind: DefenseKind, toHit: number | null, total: number | null, natural: number | null, isArea: boolean): any {

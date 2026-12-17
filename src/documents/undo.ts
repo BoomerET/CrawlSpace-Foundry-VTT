@@ -4,6 +4,8 @@
  * changes between them put back on Undo (rules/undo-plan.ts).
  */
 import { pendingUndo, undoPlan, type ActorSnapshot, type ActorUndo } from '../rules/undo-plan'
+import { statsUpdate } from '../rules/game-stats'
+import { holdingStats } from '../effects/game-stats'
 
 /** Combatants standing for this actor, in any combat. */
 export function combatantsOf(actor: any): any[] {
@@ -61,10 +63,13 @@ export async function involvedActors(target: any, uuids: (string | undefined)[])
 
 /** Run an action and return what undoes it. */
 export async function recordUndo<T>(actors: any[], action: () => Promise<T>): Promise<{ result: T; undo: ActorUndo[] }> {
-  const before = actors.map(snapshotActor)
-  const result = await action()
-  await settle()
-  return { result, undo: undoPlan(before, actors.map(snapshotActor)) }
+  // Gameplay stats waiting to be written go first and wait until after, so Undo takes back only this action's counts.
+  return holdingStats(async () => {
+    const before = actors.map(snapshotActor)
+    const result = await action()
+    await settle()
+    return { result, undo: undoPlan(before, actors.map(snapshotActor)) }
+  })
 }
 
 /** Put back what an action changed. Actors the user may not write are skipped (the GM relay calls this). */
@@ -77,7 +82,9 @@ export async function applyUndo(plans: ActorUndo[], user: any = game.user) {
     // Effects the action added go first, so a status it put on doesn't block the one it took off coming back.
     if (effects.delete.length) await actor.deleteEmbeddedDocuments('ActiveEffect', effects.delete)
     if (items.delete.length) await actor.deleteEmbeddedDocuments('Item', items.delete)
-    if (Object.keys(plan.actor ?? {}).length) await actor.update(plan.actor)
+    // Stats counted by the action come off what the actor has now (rules/game-stats.ts), with the rest of its undo.
+    const update = { ...(plan.actor ?? {}), ...(plan.stats ? statsUpdate(actor.flags?.crawlspace?.stats, plan.stats) : {}) }
+    if (Object.keys(update).length) await actor.update(update, { crawlspaceUndo: true })
     if (items.create.length) await actor.createEmbeddedDocuments('Item', items.create, { keepId: true })
     if (items.update.length) await actor.updateEmbeddedDocuments('Item', items.update)
     if (effects.create.length) await actor.createEmbeddedDocuments('ActiveEffect', effects.create, { keepId: true })

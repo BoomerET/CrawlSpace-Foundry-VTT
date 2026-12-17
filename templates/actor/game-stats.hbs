@@ -1,0 +1,28 @@
+{{#with gameStats as |stats|}}
+<div class="crawl-game-stats">
+  <div class="game-stats-head">
+    <p class="hint">{{localize "CRAWLSPACE.GameStats.Hint"}}</p>
+    {{#if stats.canReset}}<button type="button" class="game-stats-reset" data-action="resetGameStats"><i class="fa-solid fa-rotate-left"></i> {{localize "CRAWLSPACE.GameStats.Reset"}}</button>{{/if}}
+  </div>
+  <dl class="game-stats-counters">
+    {{#each stats.counters as |row|}}<div data-tooltip="{{row.hint}}"><dt>{{row.label}}</dt><dd>{{row.value}}</dd></div>{{/each}}
+  </dl>
+  <h3 class="pf-section">{{localize "CRAWLSPACE.GameStats.Rolls"}}</h3>
+  <table class="game-stats-rolls">
+    <thead><tr><th></th>{{#each stats.tiers as |tier|}}<th class="tier-{{tier.tier}}">{{tier.label}}</th>{{/each}}</tr></thead>
+    <tbody>
+      {{#each stats.rolls as |row|}}<tr><th>{{row.label}}</th>{{#each row.values as |value|}}<td>{{value}}</td>{{/each}}</tr>{{/each}}
+    </tbody>
+  </table>
+  <h3 class="pf-section">{{localize "CRAWLSPACE.GameStats.Answers"}}</h3>
+  <dl class="game-stats-counters">
+    {{#each stats.answers as |row|}}<div><dt>{{row.label}}</dt><dd>{{row.value}}</dd></div>{{/each}}
+  </dl>
+  <h3 class="pf-section">{{localize "CRAWLSPACE.GameStats.Uses"}}</h3>
+  {{#if stats.uses.length}}
+  <ol class="game-stats-uses">
+    {{#each stats.uses as |use|}}<li><span class="use-name">{{use.name}}</span> <small class="hint">{{use.typeLabel}}</small><span class="use-count">{{use.count}}</span></li>{{/each}}
+  </ol>
+  {{else}}<p class="hint">{{localize "CRAWLSPACE.GameStats.NoUses"}}</p>{{/if}}
+</div>
+{{/with}}

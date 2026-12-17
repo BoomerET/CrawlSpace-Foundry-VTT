@@ -1,4 +1,5 @@
 import { spellCastChoices } from './cast-options'
+import { countUse } from '../effects/game-stats'
 import { useAction } from '../combat/economy'
 import { noteFavorUse } from '../combat/ai-favor'
 import { loadedAmmo, withAmmoDamage } from '../rules/ammunition'
@@ -418,6 +419,8 @@ async function attackWithSource(actor: any, row: AttackRow, source: any, options
     if (result) await noteFavorUse(actor, [source, skill], { damageEffectUsed: !!result.effectSkills?.length })
     // A weapon (or thrown explosive) used: its History counts it.
     if (result && source) await recordUse(source)
+    // Gameplay stats: the skill or spell behind the attack, and any damage effect skill ticked for it, used once each.
+    if (result) await countUse(actor, [source, skill, ...(result.effectItemIds ?? []).map((id: string) => actor.items.get(id))])
     if (result && source?.type === 'spell') await applyCastEffects(source)
     // Mana Recovery house rule: an attack spell cast from a row counts as casting a spell this round.
     if (result && [source, skill].some((item) => item?.type === 'spell')) await recordSpellCast(actor)

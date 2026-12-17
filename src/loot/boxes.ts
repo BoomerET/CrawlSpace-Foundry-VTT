@@ -3,6 +3,7 @@
  * gold and items. A box awarded without contents rolls them now, for its tier and type. Received items stack
  * with matching unequipped items already carried.
  */
+import { addStats } from '../effects/game-stats'
 import { lootTypes, tierRules, type LootTier, type LootType } from '../crawlspace-shared/shared/lootData'
 import { finalizeLootItem, type InventoryItem } from '../crawlspace-shared/shared/inventoryItems'
 import { boxSummary, contextFor, foundryItemData } from './database'
@@ -90,6 +91,8 @@ export async function openLootBoxes(actor: any, boxes?: any[]) {
   if (creates.length) await actor.createEmbeddedDocuments('Item', creates)
   if (updates.size) await actor.updateEmbeddedDocuments('Item', [...updates].map(([_id, quantity]) => ({ _id, 'system.quantity': quantity })))
   await actor.deleteEmbeddedDocuments('Item', sealed.map((box: any) => box.id))
+  // Gameplay stats: every box opened (a stack of three is three). Gold gained is counted as the gold arrives.
+  await addStats(actor, { lootBoxes: sealed.reduce((sum: number, box: any) => sum + Math.max(0, Math.floor(Number(box.system.quantity) || 0)), 0) })
   if (gold) await actor.update({ 'system.details.gold': (Number(actor.system.details.gold) || 0) + gold })
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),

@@ -4,6 +4,8 @@
  * before and after it, so the card's Undo puts back exactly that and leaves later changes alone.
  */
 
+import { emptyDelta, negate, statsDiff, type StatsDelta } from './game-stats.ts'
+
 type Doc = Record<string, any>
 
 /** Kept out of the comparison: bookkeeping, and embedded collections (compared as documents of their own). */
@@ -70,6 +72,30 @@ export type ActorUndo = {
   effects: CollectionUndo
   items: CollectionUndo
   combatants: { uuid: string; defeated: boolean }[]
+  /**
+   * Gameplay stats the action added to (rules/game-stats.ts), taken back as counts rather than old values, so counts
+   * added since (another fight's kills) stay.
+   */
+  stats?: StatsDelta
+}
+
+/** Actor data without its gameplay stats, which the undo compares as counts instead. */
+function withoutStats(data: Doc): Doc {
+  const crawl = data?.flags?.crawlspace
+  if (!crawl || !('stats' in crawl)) return data
+  const { stats: _stats, ...rest } = crawl
+  return { ...data, flags: { ...data.flags, crawlspace: rest } }
+}
+
+/**
+ * Both snapshots without their stats. A flag scope the action created along with the stats is there before too, as
+ * empty, so the undo deletes the other flags it added rather than the whole scope, stats included.
+ */
+function statsFree(before: Doc, after: Doc): [Doc, Doc] {
+  const a = withoutStats(before)
+  const b = withoutStats(after)
+  if (b?.flags?.crawlspace && !a?.flags?.crawlspace && after?.flags?.crawlspace && 'stats' in after.flags.crawlspace) return [{ ...a, flags: { ...a.flags, crawlspace: {} } }, b]
+  return [a, b]
 }
 
 const emptyCollection = (undo: CollectionUndo) => !undo.create.length && !undo.delete.length && !undo.update.length
@@ -82,7 +108,7 @@ export function undoPlan(before: ActorSnapshot[], after: ActorSnapshot[]): Actor
     if (!now) continue
     const plan: ActorUndo = {
       uuid: old.uuid,
-      actor: revertUpdate(old.data, now.data),
+      actor: revertUpdate(...statsFree(old.data, now.data)),
       effects: collectionUndo(old.data.effects, now.data.effects),
       items: collectionUndo(
         (old.data.items ?? []).map(({ effects, ...item }: Doc) => item),
@@ -93,7 +119,9 @@ export function undoPlan(before: ActorSnapshot[], after: ActorSnapshot[]): Actor
         return current && current.defeated !== entry.defeated
       }),
     }
-    if (Object.keys(plan.actor).length || !emptyCollection(plan.effects) || !emptyCollection(plan.items) || plan.combatants.length) plans.push(plan)
+    const stats = negate(statsDiff(old.data?.flags?.crawlspace?.stats, now.data?.flags?.crawlspace?.stats))
+    if (!emptyDelta(stats)) plan.stats = stats
+    if (plan.stats || Object.keys(plan.actor).length || !emptyCollection(plan.effects) || !emptyCollection(plan.items) || plan.combatants.length) plans.push(plan)
   }
   return plans
 }

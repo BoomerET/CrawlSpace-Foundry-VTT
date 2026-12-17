@@ -10,6 +10,8 @@ import { masterOf } from '../actors/pets'
 import { membersOfParty, partyKeyFor } from '../actors/party'
 import { cleanLeaderboard } from '../rules/leaderboard'
 import { creditedFor, creditsKill, killKindOf, onLeaderboard } from '../rules/crawler-marks'
+import { killingBlowCredit } from '../rules/game-stats'
+import { addStats } from './game-stats'
 
 /** The crawler a kill belongs to: the attacker, or the master of an attacking pet, mount or minion. */
 export function killerCrawler(attacker: any) {
@@ -45,10 +47,15 @@ export async function countKill(victim: any, attackerUuid: string | undefined) {
     if (victim.type === 'mob' && victim.system?.kind === 'boss' && killer.uuid !== victim.uuid) await offerKillLevels(killer, victim, [killer, ...killerParty(killer)], { again: true })
     return
   }
+  // Marked counted for any victim, so a mob healed and killed again gives one killing blow, as a boss gives one star.
+  await victim.setFlag('crawlspace', 'killCounted', killer.uuid)
+  // The killing blow, in the killer's stats (and the pet's or minion's that struck it): written now, so Undo takes it back.
+  const attacker: any = attackerUuid ? fromUuidSync(attackerUuid) : null
+  const attackerActor = attacker?.documentName === 'Actor' ? attacker : attacker?.actor
+  for (const uuid of killingBlowCredit(killer.uuid, attackerActor)) await addStats(uuid === killer.uuid ? killer : attackerActor, { 'kills.blows': 1 }, { now: true })
   const rows = cleanLeaderboard(game.settings.get('crawlspace', 'leaderboard')).rows
   const key = killKindOf({ type: victim.type, system: victim.system, onLeaderboard: onLeaderboard(rows, victim) })
   if (!key) return
-  await victim.setFlag('crawlspace', 'killCounted', killer.uuid)
   const party = killerParty(killer)
   const killerId = (killer.isToken ? (killer.baseActor ?? killer) : killer).id
   const credited = creditedFor(key, killerId, party.map((member: any) => member.id))

@@ -17,6 +17,7 @@ import { noteRegen } from '../effects/regen-collector'
 import { capsMagicDamage, halvesAreaDamage, hasRegen, piercingDr, regenAdvance } from '../effects/specials'
 import { afterHit, afterKill, fireEvent } from '../effects/triggers'
 import { combatantsOf, involvedActors, recordUndo } from './undo'
+import { addStats } from '../effects/game-stats'
 import type { ActorUndo } from '../rules/undo-plan'
 import { escalatedInjury, wouldDropToZero } from '../rules/crb-rules'
 import { fatalDebuffSave } from '../effects/crb-effects'
@@ -46,6 +47,19 @@ export type DamageOptions = {
   ignoreDr?: boolean
   /** The condition (effect UUID) dealing this Clean Up damage: a crawler it would drop to 0% gets a Con save. */
   fromDebuff?: string
+  /** Healing from a card: the actor (UUID) whose card it was, credited with the healing in its stats. */
+  healer?: string
+}
+
+/** Health in whole slots: a crawler's points by 10, anyone else's slots left. */
+const healthSlots = (actor: any) => (actor.type === 'crawler' ? Math.floor((Number(actor.system.health?.value) || 0) / 10) : Math.floor(Number(actor.system.health?.value) || 0))
+
+/** The actor behind an attacker's or healer's UUID (an actor, or a token's actor). */
+function sourceActor(uuid: string | undefined) {
+  if (!uuid) return null
+  const doc: any = fromUuidSync(uuid)
+  const actor = doc?.documentName === 'Actor' ? doc : doc?.actor
+  return actor?.documentName === 'Actor' ? actor : null
 }
 
 export class CrawlActor extends Actor {
@@ -184,10 +198,28 @@ export class CrawlActor extends Actor {
     // The killer's crawler too (a pet's or minion's master), and its party for a boss's star: a kill adds to their counts, and Undo takes it back.
     const killer = await killerCrawlerOf(options.attacker)
     const shared = sharedKillActors(this, killer).map((member: any) => member.uuid)
-    const actors = await involvedActors(this, [options.attacker, options.killingBlowSpell, killer?.uuid, ...shared])
-    const { result, undo } = await recordUndo(actors, run)
+    const actors = await involvedActors(this, [options.attacker, options.healer, options.killingBlowSpell, killer?.uuid, ...shared])
+    const before = healthSlots(this)
+    const { result, undo } = await recordUndo(actors, async () => {
+      const outcome = await run()
+      if (outcome) await this.#countHealthChange(before, options)
+      return outcome
+    })
     if (!result) return result
     return this.#postHealthCard(result.message, result.snapshot, options, undo)
+  }
+
+  /**
+   * Gameplay stats for a health card (effects/game-stats.ts): slots lost as damage taken, and dealt by the attacker;
+   * slots healed as healing received, and done by the healer. Written inside the card's action, so Undo takes them back.
+   */
+  async #countHealthChange(before: number, options: DamageOptions) {
+    const change = healthSlots(this) - before
+    if (!change) return
+    const lost = change < 0
+    await addStats(this, { [lost ? 'damage.taken' : 'healing.received']: Math.abs(change) }, { now: true })
+    const source = sourceActor(lost ? options.attacker : (options.healer ?? options.attacker))
+    if (source) await addStats(source, { [lost ? 'damage.dealt' : 'healing.done']: Math.abs(change) }, { now: true })
   }
 
   async #damage(amount: number, options: DamageOptions) {

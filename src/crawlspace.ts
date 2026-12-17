@@ -37,6 +37,7 @@ import { registerConditionItems } from './effects/condition-items'
 import { registerTriggers } from './effects/triggers'
 import { registerAlwaysOn, registerAlwaysOnSetting } from './effects/always-on'
 import { registerKillMarks } from './effects/kill-marks'
+import { registerGameStats, resetStats, statsOf } from './effects/game-stats'
 import { registerLooting } from './apps/looting'
 import { registerTableAids } from './effects/table-aids'
 import { buffStatusEffects, registerBuffs } from './effects/buffs'
@@ -154,6 +155,7 @@ const TEMPLATES = [
   'apps/party-member',
   'actor/feature-row',
   'actor/feature-section',
+  'actor/game-stats',
   'actor/filter-bar',
   'actor/mob-sidebar',
   'actor/mob-header',
@@ -379,6 +381,7 @@ Hooks.once('init', () => {
   registerTriggers()
   registerAlwaysOnSetting()
   registerKillMarks()
+  registerGameStats()
   registerLooting()
   registerBossAwardsPrompt()
   registerExamine()
@@ -418,7 +421,7 @@ Hooks.once('init', () => {
   registerShop()
   registerGearSets()
 
-  game.crawlspace = { config, startBossBattle, openParties, openHeadshotMaker: (actor: any) => HeadshotMakerApp.open(actor), openGrinding, openAwards, openBuilder, performUpkeep, openTime, advanceTime, settleTime, rest, importCharacter, importFile, openUpkeep, fillActorDamage, calibrateGrid, useAttack: useAttackRow, useAction: useActionRow, declareAttack: () => game.combat && promptDeclaration(game.combat), declareSelected: () => DeclareSelectedApp.open(), declareAll: () => DeclareSelectedApp.open(), openTokenMaker: (actor: any, options?: { source?: string; foreground?: string; pixelArt?: boolean }) => TokenMakerApp.open(actor, options), openNeighborhoodBuilder: () => new NeighborhoodBuilder().render({ force: true }), createBlankJournal: createBlank, compileFieldGuide, bestiary: bestiaryApi, bestiaryArt: bestiaryArtApi, openBestiary: bestiaryApi.open, openCrafting: (actor?: any) => openCraftingFor(actor), encounter: encounterApi, skillCreator: skillCreatorApi, importHomebrew, leaderboard: leaderboardApi, minimapMarker: minimapMarkerApi, priceItems: itemEconomyApi.priceItems, economy: itemEconomyApi, shop: shopApi, openCompendiumBrowser: (tab?: string, filter?: string) => CompendiumBrowser.open(tab, { filter }), openLootTables: openLootBoxManager, exploreCheck }
+  game.crawlspace = { config, startBossBattle, openParties, openHeadshotMaker: (actor: any) => HeadshotMakerApp.open(actor), openGrinding, openAwards, openBuilder, performUpkeep, openTime, advanceTime, settleTime, rest, importCharacter, importFile, openUpkeep, fillActorDamage, calibrateGrid, useAttack: useAttackRow, useAction: useActionRow, declareAttack: () => game.combat && promptDeclaration(game.combat), declareSelected: () => DeclareSelectedApp.open(), declareAll: () => DeclareSelectedApp.open(), openTokenMaker: (actor: any, options?: { source?: string; foreground?: string; pixelArt?: boolean }) => TokenMakerApp.open(actor, options), openNeighborhoodBuilder: () => new NeighborhoodBuilder().render({ force: true }), createBlankJournal: createBlank, compileFieldGuide, bestiary: bestiaryApi, bestiaryArt: bestiaryArtApi, openBestiary: bestiaryApi.open, openCrafting: (actor?: any) => openCraftingFor(actor), encounter: encounterApi, skillCreator: skillCreatorApi, importHomebrew, leaderboard: leaderboardApi, minimapMarker: minimapMarkerApi, priceItems: itemEconomyApi.priceItems, economy: itemEconomyApi, shop: shopApi, openCompendiumBrowser: (tab?: string, filter?: string) => CompendiumBrowser.open(tab, { filter }), openLootTables: openLootBoxManager, exploreCheck, stats: { get: statsOf, reset: resetStats } }
 })
 
 /** A new crawler's tokens are linked to it unless the creator said otherwise. */

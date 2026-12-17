@@ -16,6 +16,8 @@ import type { AttackDamage } from '../actors/attacks'
 import { playItemAnimation } from '../tokens/animations'
 import { hasEvadeEdge, spendEvadeEdge } from '../effects/crb-effects'
 import { calledPlayUse, isNearMiss, isStatSources, mobPenalized } from '../rules/crb-rules'
+import { attackRollOutcome } from '../rules/game-stats'
+import { countRoll } from '../effects/game-stats'
 import { afterHideCheck, consumePending, cureBloodTrail, firstAidPatients, isFirstAid, coverModifier, hostileInReach, targetsInReach, noteFailedRetry, paceEffect, pendingModifiers, retryWarning, pvpTarget, revealOnAttack, showOffAward, showOffModifier, spendClueEdge } from '../effects/table-aids'
 
 export type RollModeName = 'normal' | 'advantage' | 'disadvantage'
@@ -319,6 +321,8 @@ export async function rollCheck(actor: any, options: CheckOptions) {
   const graded = outcome ?? (natural === 1 ? 'Crit miss' : worstOutcome(targets.map((target: any) => target.grade)))
   const gradedSuccess = success ?? (natural === 1 ? false : targets.length ? targets.every((target: any) => target.success) : null)
   await noteFailedRetry(actor, graded, options.sources)
+  // Gameplay stats: the check by its result (an AI Favor reroll swaps it later, combat/ai-favor.ts).
+  await countRoll(actor, 'checks', graded)
   if (result.showOff && success) await showOffAward(actor, options.label)
   await afterHideCheck(actor, options.sources, gradedSuccess, natural)
   if (gradedSuccess && isFirstAid(options.sources)) await cureBloodTrail(firstAidPatients(actor))
@@ -517,6 +521,8 @@ export async function rollAttack(actor: any, attack: AttackSource, options: { fa
     },
     { messageMode: messageMode() },
   )
+  // Gameplay stats: the attack once, by its natural 1 or 20 or its best result among its targets.
+  await countRoll(actor, 'attacks', attackRollOutcome({ natural, outcomes: rows.map((row) => row.outcome) }))
   const hit = new Set(rows.filter((row) => row.success).map((row) => row.uuid))
   playItemAnimation(actor, attack.item, { hitTargets: [...game.user.targets].filter((token: any) => hit.has(token.actor?.uuid)) })
   await afterAction(actor)

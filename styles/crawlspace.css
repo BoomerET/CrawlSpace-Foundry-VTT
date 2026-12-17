@@ -5742,3 +5742,22 @@ body.system-crawlspace #token-hud.monks-little-details .status-effects .effect-n
   width: auto;
   flex: none;
 }
+
+/* Gameplay stats (templates/actor/game-stats.hbs): the crawler sheet's Stats tab, and under a follower's notes. */
+.crawlspace .crawl-game-stats { display: flex; flex-direction: column; gap: 6px; }
+.crawlspace .crawl-game-stats .game-stats-head { display: flex; align-items: center; gap: 8px; }
+.crawlspace .crawl-game-stats .game-stats-head .hint { flex: 1; margin: 0; }
+.crawlspace .crawl-game-stats .game-stats-reset { flex: none; width: auto; }
+.crawlspace .crawl-game-stats .game-stats-counters { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; margin: 0; }
+.crawlspace .crawl-game-stats .game-stats-counters > div { display: flex; justify-content: space-between; gap: 6px; padding: 3px 6px; border-radius: 4px; background: rgb(127 127 127 / 10%); }
+.crawlspace .crawl-game-stats dt { font-weight: normal; }
+.crawlspace .crawl-game-stats dd { margin: 0; font-weight: bold; font-variant-numeric: tabular-nums; }
+.crawlspace .crawl-game-stats .game-stats-rolls { width: 100%; border-collapse: collapse; text-align: center; font-variant-numeric: tabular-nums; }
+.crawlspace .crawl-game-stats .game-stats-rolls th, .crawlspace .crawl-game-stats .game-stats-rolls td { padding: 2px 4px; text-align: center; }
+.crawlspace .crawl-game-stats .game-stats-rolls tbody th { text-align: left; }
+.crawlspace .crawl-game-stats .game-stats-rolls thead th { font-size: 11px; font-weight: normal; }
+.crawlspace .crawl-game-stats .game-stats-uses { margin: 0; padding: 0; list-style: none; }
+.crawlspace .crawl-game-stats .game-stats-uses li { display: flex; align-items: baseline; gap: 6px; padding: 2px 6px; border-radius: 4px; }
+.crawlspace .crawl-game-stats .game-stats-uses li:nth-child(odd) { background: rgb(127 127 127 / 10%); }
+.crawlspace .crawl-game-stats .game-stats-uses .use-name { flex: 0 1 auto; }
+.crawlspace .crawl-game-stats .game-stats-uses .use-count { margin-left: auto; font-weight: bold; font-variant-numeric: tabular-nums; }
