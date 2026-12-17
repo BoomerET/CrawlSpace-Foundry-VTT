@@ -9,11 +9,26 @@
  * Mobs with their own portrait or token are left alone, so a resumed or repeated run only fills what's missing. The
  * compendiums are unlocked for the run and locked again after, as the homebrew import does. Token files go in a
  * data folder shared by every world on the server and are used again when they're already there.
+ * An index file beside them records each token's look, so after an update the run only links each mob to its token
+ * again, without loading and fitting the picture, and the window says it's checking the links.
  */
 import { exportTokenBlob, popOutSelection, tokenFrameScale } from '../tokens/token-render'
 import { defaultTokenLook, fitToken, uploadTokenPng } from './token-maker'
 import { bestiaryApi, type BestiarySource, type BestiaryEntry } from './bestiary'
-import { ART_VERSION, BESTIARY_TOKEN_ROOT, autoRunReason, needsArt, styleFolder, tokenFileName, type ArtRecord, type ArtState } from '../rules/bestiary-art'
+import {
+  ART_VERSION,
+  BESTIARY_TOKEN_ROOT,
+  TOKEN_INDEX_FILE,
+  autoRunReason,
+  knownToken,
+  needsArt,
+  parseTokenIndex,
+  styleFolder,
+  tokenFileName,
+  type ArtRecord,
+  type ArtState,
+  type TokenIndex,
+} from '../rules/bestiary-art'
 
 const SETTING = 'bestiaryArt'
 /** The Game Content module, whose mobs get the art. */
@@ -56,6 +71,8 @@ type Job = {
   failed: number
   current: string
   stop: null | 'pause' | 'skip'
+  /** After an update: the run is checking the mobs' links to tokens already made, so it says so. */
+  checking: boolean
 }
 
 /** The run in progress on this client (one at a time). */
@@ -105,6 +122,28 @@ async function gatherTargets(source: BestiarySource, style: string | undefined, 
   return { targets, kept }
 }
 
+/** The token folder's index (see TOKEN_INDEX_FILE); empty when there's none yet. */
+async function readTokenIndex(directory: string, files: Set<string>): Promise<TokenIndex> {
+  if (!files.has(TOKEN_INDEX_FILE)) return {}
+  try {
+    const response = await fetch(foundry.utils.getRoute(`${directory}/${TOKEN_INDEX_FILE}`), { cache: 'no-store' })
+    return response.ok ? parseTokenIndex(await response.text()) : {}
+  } catch {
+    return {}
+  }
+}
+
+/** Saves the index beside the tokens. A failure only means the next run fits those pictures again. */
+async function writeTokenIndex(directory: string, index: TokenIndex) {
+  try {
+    const file = new File([JSON.stringify(index)], TOKEN_INDEX_FILE, { type: 'application/json' })
+    const FilePicker = foundry.applications.apps.FilePicker.implementation
+    await FilePicker.upload('data', directory, file, {}, { notify: false })
+  } catch (error) {
+    console.warn('CrawlSpace | bestiary art: saving the token index', error)
+  }
+}
+
 /** The token files already in a folder, by name. */
 async function existingFiles(directory: string) {
   const FilePicker = foundry.applications.apps.FilePicker.implementation
@@ -121,12 +160,16 @@ async function existingFiles(directory: string) {
  * cut-out layer) on a light grey fill, fitted for pop-out, its top half (head, raised hands, weapons) reaching past the
  * ring with whatever hangs down from it outside the ring (arms, claws), as Auto-select makes it. A picture with no cut-out gets a plain ring.
  */
-async function makeToken(source: BestiarySource, target: Target, style: string | undefined, directory: string, files: Set<string>) {
+async function makeToken(source: BestiarySource, target: Target, style: string | undefined, directory: string, files: Set<string>, index: TokenIndex) {
   const name = tokenFileName(target.name, target.uuid)
+  // A token drawn before (an update only replaced the compendium) is linked again without touching the picture.
+  const known = knownToken(name, files, index)
+  if (known) return { path: `${directory}/${name}`, reused: true, popOut: known.popOut }
   const options = source.tokenOptions!(target.entry, style) ?? { source: target.entry.img }
   if (!options.source) throw new Error(`No picture for ${target.name}`)
   const fitted = await fitToken(options.source, { foreground: options.foreground, pixelArt: options.pixelArt ?? target.entry.pixelArt })
   const popOut = !!fitted.cutout
+  index[name] = popOut
   if (files.has(name)) return { path: `${directory}/${name}`, reused: true, popOut }
   const placement = popOut ? fitted.homes.popOut : fitted.homes.ring
   const look = { ...fitted.look, fill: defaultTokenLook.fill, popOut }
@@ -145,7 +188,7 @@ async function lockAgain(collections: string[]) {
 }
 
 /** Fills one source's mobs. Resolves when finished, paused or skipped. */
-async function runSource(source: BestiarySource) {
+async function runSource(source: BestiarySource, reason?: string | null) {
   const state = readState()
   const record: ArtRecord = { ...(state[source.id] ?? { status: 'running' }), status: 'running' }
   // A run the page cut short left compendiums unlocked; lock them again at the end of this one.
@@ -154,9 +197,11 @@ async function runSource(source: BestiarySource) {
   const style = source.styles?.some((option) => option.value === TOKEN_STYLE) ? TOKEN_STYLE : source.getStyle?.()
   // The look is part of the folder, so tokens an earlier version made are told apart and redone.
   const directory = `${TOKEN_ROOT}/${styleFolder(style)}-popout-v${ART_VERSION}`
-  job = { sourceId: source.id, label: source.label, phase: 'gathering', total: 0, index: 0, made: 0, reused: 0, kept: 0, failed: 0, current: '', stop: null }
+  job = { sourceId: source.id, label: source.label, phase: 'gathering', total: 0, index: 0, made: 0, reused: 0, kept: 0, failed: 0, current: '', stop: null, checking: reason === 'update' }
   renderWindows()
   let finished = false
+  let index: TokenIndex = {}
+  let indexBefore = '{}'
   try {
     const { targets, kept } = await gatherTargets(source, style, directory)
     job.kept = kept
@@ -164,6 +209,8 @@ async function runSource(source: BestiarySource) {
     job.phase = 'making'
     renderWindows()
     const files = targets.length ? await existingFiles(directory) : new Set<string>()
+    index = await readTokenIndex(directory, files)
+    indexBefore = JSON.stringify(index)
     for (const target of targets) {
       if (job.stop) break
       job.current = target.name
@@ -174,7 +221,7 @@ async function runSource(source: BestiarySource) {
           await saveRecord(source.id, { ...record, unlocked: [...unlocked] })
           await target.pack.configure({ locked: false })
         }
-        const token = await makeToken(source, target, style, directory, files)
+        const token = await makeToken(source, target, style, directory, files, index)
         // A pop-out token is drawn larger than its square so the ring fills it, as the token maker's Use Token does.
         const scale = token.popOut ? tokenFrameScale : 1
         await Actor.implementation.updateDocuments(
@@ -206,23 +253,25 @@ async function runSource(source: BestiarySource) {
   } finally {
     job.phase = 'finishing'
     renderWindows()
+    if (JSON.stringify(index) !== indexBefore) await writeTokenIndex(directory, index)
     await lockAgain([...unlocked])
     const status: ArtRecord['status'] = job.stop === 'skip' ? 'skipped' : job.stop === 'pause' ? 'paused' : finished ? 'done' : 'paused'
     await saveRecord(source.id, { status, ...(status === 'done' ? { versions: versionsFor(source) } : {}) })
     const counts = { made: job.made + job.reused, kept: job.kept, failed: job.failed, source: source.label }
-    if (status === 'done') ui.notifications[job.failed ? 'warn' : 'info'](t(job.failed ? 'DoneFailures' : 'Done', counts), { permanent: true })
+    if (status === 'done' && job.checking && !job.failed) ui.notifications.info(t('Checked', counts))
+    else if (status === 'done') ui.notifications[job.failed ? 'warn' : 'info'](t(job.failed ? 'DoneFailures' : 'Done', counts), { permanent: true })
     else if (status === 'paused') ui.notifications.info(t('Paused', counts))
     else ui.notifications.info(t('Skipped', counts))
   }
 }
 
 /** Runs every source that can supply art, one after another. */
-export async function runBestiaryArt(only?: string[]) {
+export async function runBestiaryArt(only?: string[], reasons: Record<string, string | null> = {}) {
   if (job || !game.user.isGM) return
   try {
     for (const source of artSources()) {
       if (only && !only.includes(source.id)) continue
-      await runSource(source)
+      await runSource(source, reasons[source.id])
       // runSource leaves the job in place until this loop ends.
       if ((job as Job | null)?.stop) break
     }
@@ -291,7 +340,7 @@ class BestiaryArtWindow extends ApplicationV2 {
     if (job) {
       root.dataset.source = job.sourceId
       root.innerHTML = `
-        <p>${esc(t('Running', { source: job.label }))}</p>
+        <p>${esc(t(job.checking ? 'Checking' : 'Running', { source: job.label }))}</p>
         <progress max="100" value="${progressOf(job)}" style="width: 100%"></progress>
         <p class="hint" aria-live="polite">${esc(progressLine(job))}</p>
         <footer class="form-footer">
@@ -358,7 +407,10 @@ export function registerBestiaryArt() {
     const runs = autoRuns()
     if (!runs.length) return
     BestiaryArtWindow.open()
-    void runBestiaryArt(runs.map((run) => run.source.id))
+    void runBestiaryArt(
+      runs.map((run) => run.source.id),
+      Object.fromEntries(runs.map((run) => [run.source.id, run.reason])),
+    )
   })
 }
 

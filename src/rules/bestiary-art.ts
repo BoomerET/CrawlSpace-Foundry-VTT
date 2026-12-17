@@ -79,6 +79,32 @@ export function tokenFileName(name: string, uuid: string) {
   return `${slug}-${id}.png`
 }
 
+/**
+ * The token folder's index file: for each token file the run made, whether it pops out of its ring. With it, a later
+ * run (after an update replaced the compendium) links a mob to its existing token without loading and fitting the
+ * picture again, which is the slow part.
+ */
+export const TOKEN_INDEX_FILE = 'index.json'
+
+/** Token file name → whether the token pops out of its ring. */
+export type TokenIndex = Record<string, boolean>
+
+/** Reads the index file's text; anything that isn't a name → true/false map gives an empty index. */
+export function parseTokenIndex(text: string | null | undefined): TokenIndex {
+  try {
+    const data = JSON.parse(String(text ?? ''))
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return {}
+    return Object.fromEntries(Object.entries(data).filter(([, value]) => typeof value === 'boolean')) as TokenIndex
+  } catch {
+    return {}
+  }
+}
+
+/** A token the run can link again without drawing: its file is there and the index knows its look. */
+export function knownToken(name: string, files: Set<string>, index: TokenIndex): { popOut: boolean } | null {
+  return files.has(name) && typeof index[name] === 'boolean' ? { popOut: index[name] } : null
+}
+
 /** The style folder's name, safe for a path. */
 export function styleFolder(style: string | null | undefined) {
   return String(style || 'default').toLowerCase().replace(/[^a-z0-9-]+/g, '-') || 'default'

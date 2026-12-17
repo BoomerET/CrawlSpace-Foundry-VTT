@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ART_VERSION, autoRunReason, hasOwnArt, isPlaceholderArt, needsArt, styleFolder, tokenFileName } from '../src/rules/bestiary-art.ts'
+import { ART_VERSION, TOKEN_INDEX_FILE, autoRunReason, hasOwnArt, isPlaceholderArt, knownToken, needsArt, parseTokenIndex, styleFolder, tokenFileName } from '../src/rules/bestiary-art.ts'
 
 test('core icons and empty pictures are placeholders', () => {
   assert.equal(isPlaceholderArt(''), true)
@@ -50,4 +50,21 @@ test('a new token look makes a finished world run again', () => {
   const versions = { art: ART_VERSION, 'crawlspace-content': '1' }
   assert.equal(autoRunReason({ status: 'done', versions: { 'crawlspace-content': '1' } }, versions), 'update')
   assert.equal(autoRunReason({ status: 'done', versions }, versions), null)
+})
+
+test('the token index reads only name → true/false entries', () => {
+  assert.deepEqual(parseTokenIndex('{"goblin-abc.png":true,"rat-def.png":false,"bad":1}'), { 'goblin-abc.png': true, 'rat-def.png': false })
+  assert.deepEqual(parseTokenIndex(''), {})
+  assert.deepEqual(parseTokenIndex('not json'), {})
+  assert.deepEqual(parseTokenIndex('[true]'), {})
+  assert.equal(TOKEN_INDEX_FILE, 'index.json')
+})
+
+test('a token is linked again without drawing only when its file and its look are both known', () => {
+  const files = new Set(['goblin-abc.png', 'rat-def.png', 'bat-ghi.png'])
+  const index = { 'goblin-abc.png': true, 'rat-def.png': false, 'lost-jkl.png': true }
+  assert.deepEqual(knownToken('goblin-abc.png', files, index), { popOut: true })
+  assert.deepEqual(knownToken('rat-def.png', files, index), { popOut: false })
+  assert.equal(knownToken('bat-ghi.png', files, index), null, 'file but no index entry: fit it once')
+  assert.equal(knownToken('lost-jkl.png', files, index), null, 'index entry but the file is gone: draw it')
 })
