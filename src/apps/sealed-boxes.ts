@@ -2,7 +2,7 @@
  * The GM's way into a crawler's sealed loot boxes. Boxes aren't listed in the inventory (the "Loot boxes" count beside
  * the Gold stands for them), so the GM clicks the count: every box the crawler holds, what is sealed in it, and a
  * button to open its sheet, where its contents are edited (sheets/item-sheet.ts). "New box" gives the crawler an empty
- * box to fill later, between sessions.
+ * box to fill later, between sessions, and Remove takes a box away unopened.
  */
 import { boxSummary } from '../loot/database'
 
@@ -29,6 +29,7 @@ export async function editLootBoxes(actor: any) {
         <img src="${esc(box.img || 'icons/svg/chest.svg')}" alt="">
         <span class="sealed-box-name"><strong>${esc(box.name)}</strong>${Number(box.system.quantity) > 1 ? ` ×${esc(box.system.quantity)}` : ''}${box.system.sealed ? '' : ` <em>(${esc(t('Unsealed'))})</em>`}<small>${esc(contentsLine(box))}</small></span>
         <button type="button" data-box="${esc(box.id)}"><i class="fa-solid fa-pen-to-square"></i> ${esc(t('EditBox'))}</button>
+        <button type="button" class="sealed-box-remove" data-remove-box="${esc(box.id)}"><i class="fa-solid fa-trash"></i> ${esc(t('RemoveBox'))}</button>
       </li>`,
     )
     .join('')
@@ -48,12 +49,33 @@ export async function editLootBoxes(actor: any) {
           openOnContents(actor.items.get(button.dataset.box))
           dialog.close()
         })
+      for (const button of dialog.element.querySelectorAll('[data-remove-box]'))
+        button.addEventListener('click', async () => {
+          if (!(await removeBox(actor, actor.items.get(button.dataset.removeBox)))) return
+          // The list is drawn again without the box.
+          dialog.close()
+          editLootBoxes(actor)
+        })
     },
     rejectClose: false,
   })
   if (choice !== 'new') return
   const [box] = await actor.createEmbeddedDocuments('Item', [{ name: t('NewBoxName'), type: 'lootBox', img: 'icons/svg/chest.svg', system: { sealed: true, quantity: 1, tier: 'Bronze', boxType: 'Adventurer' } }])
   openOnContents(box)
+}
+
+/** Take a box away from the crawler, unopened, once the GM confirms. True when it was removed. */
+async function removeBox(actor: any, box: any) {
+  if (!box) return false
+  const name = Number(box.system.quantity) > 1 ? `${box.name} ×${box.system.quantity}` : box.name
+  const ok = await DialogV2.confirm({
+    window: { title: t('RemoveBoxTitle'), icon: 'fa-solid fa-trash' },
+    content: `<p>${esc(t('RemoveBoxConfirm', { name, actor: actor.name }))}</p>`,
+    rejectClose: false,
+  })
+  if (!ok) return false
+  await box.delete()
+  return true
 }
 
 /** A box's sheet, on its Details tab: where its sealed contents are. */

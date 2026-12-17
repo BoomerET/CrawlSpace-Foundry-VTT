@@ -106,7 +106,7 @@
           {{#each lootContents.items}}
           <li data-loot-index="{{index}}">
             <span class="loot-box-item-name">{{name}}</span>
-            <label class="loot-box-item-quantity" data-tooltip="{{localize 'CRAWLSPACE.Item.Quantity'}}">×<input type="number" data-loot-quantity value="{{quantity}}" min="1" step="1"></label>
+            <label class="loot-box-item-quantity" data-tooltip="{{localize 'CRAWLSPACE.Loot.QuantityHint'}}">×<input type="text" data-loot-quantity value="{{quantity}}" spellcheck="false"></label>
             <button type="button" class="icon" data-action="removeLootItem" data-tooltip="{{localize 'CRAWLSPACE.Loot.Remove'}}" aria-label="{{localize 'CRAWLSPACE.Loot.Remove'}}"><i class="fa-solid fa-trash"></i></button>
           </li>
           {{/each}}

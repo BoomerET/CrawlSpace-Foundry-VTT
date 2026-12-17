@@ -8,7 +8,7 @@ import { finalizeLootItem, type InventoryItem } from '../crawlspace-shared/share
 import { boxSummary, contextFor, foundryItemData } from './database'
 import { rollBox, rollBoxGold } from './loot-tables'
 import { markFromBox } from '../actors/item-value'
-import { openingGold, stacksFromBox } from '../rules/box-contents'
+import { isRolledQuantity, openedQuantity, openingGold, stacksFromBox } from '../rules/box-contents'
 
 export type BoxContents = { gold: number; items: InventoryItem[]; note?: string }
 
@@ -35,6 +35,25 @@ async function unitContents(actor: any, box: any): Promise<BoxContents> {
   return { gold: rolled.gold, items: rolled.items.map((entry) => entry.item), note: rolled.isDefault ? undefined : rolled.notes.join('; ') || undefined }
 }
 
+/** A sealed count's formula, rolled with Foundry's dice. */
+const rollQuantity = async (formula: string) => (await new Roll(formula).evaluate()).total
+
+/**
+ * A unit's items with their counts settled: formulas ("2d6") rolled now, each unit its own roll. What the chat card
+ * shows keeps the formula beside the roll; an item that rolls 0 is shown but not given.
+ */
+async function settleCounts(items: InventoryItem[]) {
+  const given: InventoryItem[] = []
+  const shown: InventoryItem[] = []
+  for (const item of items) {
+    const count = await openedQuantity(item.quantity, rollQuantity)
+    const formula = isRolledQuantity(item.quantity) ? String(item.quantity).trim() : ''
+    shown.push({ ...item, quantity: formula ? `${count} (${formula})` : String(count) })
+    if (count > 0) given.push({ ...item, quantity: String(count) })
+  }
+  return { given, shown }
+}
+
 /** Open the given boxes (or every sealed box) on an actor, add the loot, and report it to chat. */
 export async function openLootBoxes(actor: any, boxes?: any[]) {
   const sealed = (boxes ?? [...actor.items]).filter(isSealedBox)
@@ -45,11 +64,12 @@ export async function openLootBoxes(actor: any, boxes?: any[]) {
   for (const box of sealed)
     for (let unit = 0; unit < Number(box.system.quantity); unit++) {
       const contents = await unitContents(actor, box)
-      const items = contents.items.map((item) => finalizeLootItem({ ...foundry.utils.deepClone(item), id: foundry.utils.randomID(), equipped: false, expanded: false }))
+      const counts = await settleCounts(contents.items)
+      const items = counts.given.map((item) => finalizeLootItem({ ...foundry.utils.deepClone(item), id: foundry.utils.randomID(), equipped: false, expanded: false }))
       gold += contents.gold
       for (const item of items) sourceBox.set(item, box)
       received.push(...items)
-      lines.push(`<li><strong>${foundry.utils.escapeHTML(box.name)}</strong>: ${foundry.utils.escapeHTML(boxSummary({ gold: contents.gold, items }).join(', ') || game.i18n.localize('CRAWLSPACE.Loot.Empty'))}${contents.note ? ` <span class="hint">(${foundry.utils.escapeHTML(contents.note)})</span>` : ''}</li>`)
+      lines.push(`<li><strong>${foundry.utils.escapeHTML(box.name)}</strong>: ${foundry.utils.escapeHTML(boxSummary({ gold: contents.gold, items: counts.shown }).join(', ') || game.i18n.localize('CRAWLSPACE.Loot.Empty'))}${contents.note ? ` <span class="hint">(${foundry.utils.escapeHTML(contents.note)})</span>` : ''}</li>`)
     }
   // Stack onto unequipped items of the same name and type, as addLootToInventory does.
   const creates: any[] = []

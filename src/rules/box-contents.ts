@@ -31,3 +31,37 @@ export const planGold = (plan: { draws: { entry: { kind: string }; count: number
 /** What one unit of a sealed box gives in Gold: its sealed amount, or with Gold rolled at opening, the roll instead. */
 export const openingGold = (sealed: unknown, goldOnOpen: boolean, roll: () => number) =>
   goldOnOpen ? Math.max(0, Math.floor(roll())) : Math.max(0, Math.floor(Number(sealed) || 0))
+
+/**
+ * A sealed item's count is a whole number or a roll formula ("1d4", "2d6+1", "1d3*10"), rolled when the box is opened.
+ * A plain number counts from 1 up, as counts always have.
+ */
+const PLAIN = /^\s*\d+(?:\.\d+)?\s*$/
+
+export const isRolledQuantity = (quantity: unknown) => typeof quantity === 'string' && quantity.trim() !== '' && !PLAIN.test(quantity)
+
+/**
+ * What the GM typed as a count, as it is kept: a plain number rounded down (at least 1), or the formula as typed when
+ * `isFormula` accepts it (Foundry's Roll.validate). Null for anything else, so the old count stands.
+ */
+export function enteredQuantity(text: unknown, isFormula: (formula: string) => boolean): string | null {
+  const value = String(text ?? '').trim()
+  if (!value) return null
+  if (PLAIN.test(value)) return String(Math.max(1, Math.floor(Number(value))))
+  return !value.includes('@') && isFormula(value) ? value : null
+}
+
+/** A count the GM's dropped items add to: plain numbers add up, a formula gets "+n" on the end. */
+export function addedQuantity(quantity: unknown, added: number) {
+  if (isRolledQuantity(quantity)) return `${String(quantity).trim()}+${added}`
+  return String(Math.max(1, Math.floor(Number(quantity)) || 1) + added)
+}
+
+/**
+ * The count an opened box gives of one sealed item: a plain number as it is (1 when missing), a formula rolled now,
+ * rounded down and never below 0. An item that rolls 0 isn't given.
+ */
+export async function openedQuantity(quantity: unknown, roll: (formula: string) => number | Promise<number>) {
+  if (!isRolledQuantity(quantity)) return Math.max(1, Math.floor(Number(quantity)) || 1)
+  return Math.max(0, Math.floor(Number(await roll(String(quantity).trim())) || 0))
+}

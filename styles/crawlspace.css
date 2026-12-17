@@ -2835,7 +2835,7 @@
   .crawlspace.crawler-awards .loot-entry-name { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; font-weight: 700; }
   .crawlspace.crawler-awards .loot-entry-name input { flex: none; width: 16px; margin: 0; }
   .crawlspace.crawler-awards .loot-entry-quantity { display: flex; flex: none; align-items: center; gap: 2px; font-weight: 700; }
-  .crawlspace.crawler-awards .loot-entry-quantity input { width: 56px; height: 24px; }
+  .crawlspace.crawler-awards .loot-entry-quantity input { width: 88px; height: 24px; }
   .crawlspace.crawler-awards button.icon { flex: none; width: 26px; height: 26px; min-height: 26px; padding: 0; }
   .crawlspace.crawler-awards .loot-tags { display: flex; flex-wrap: wrap; gap: 3px; margin: 3px 0 0; }
   .crawlspace.crawler-awards .loot-entry-details { margin: 4px 0 0; font-size: 12px; white-space: pre-wrap; }
@@ -2852,6 +2852,7 @@
   .crawlspace .loot-box-item-name { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .crawlspace .loot-box-item-quantity { display: flex; flex: none; align-items: center; gap: 2px; }
   .crawlspace .loot-box-contents input[type='number'] { width: 64px; height: 24px; }
+  .crawlspace .loot-box-contents input[data-loot-quantity] { width: 88px; height: 24px; }
   .crawlspace .loot-box-items button.icon { flex: none; width: 26px; height: 26px; min-height: 26px; padding: 0; }
   .crawlspace .loot-box-gold { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
   /* Inline count and Gold boxes sit beside their captions (the item sheet otherwise stacks a label's parts). */

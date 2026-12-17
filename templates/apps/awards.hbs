@@ -12,7 +12,7 @@
         <div class="loot-entry-head">
           {{#if ../box.manual}}<span class="loot-entry-name">{{entry.name}}</span>
           {{else}}<label class="loot-entry-name"><input type="checkbox" name="{{../prefix}}entry.{{entry.index}}.checked" {{checked entry.checked}}> {{entry.name}}</label>{{/if}}
-          <label class="loot-entry-quantity" data-tooltip="{{localize 'CRAWLSPACE.Item.Quantity'}}">×<input type="number" name="{{../prefix}}entry.{{entry.index}}.quantity" value="{{entry.quantity}}" min="1" step="1"></label>
+          <label class="loot-entry-quantity" data-tooltip="{{localize 'CRAWLSPACE.Loot.QuantityHint'}}">×<input type="text" name="{{../prefix}}entry.{{entry.index}}.quantity" value="{{entry.quantity}}" spellcheck="false"></label>
           <button type="button" class="icon" data-action="expand" aria-expanded="{{entry.expanded}}" data-tooltip="{{localize 'CRAWLSPACE.Loot.Details'}}"><i class="fa-solid fa-{{#if entry.expanded}}chevron-up{{else}}chevron-down{{/if}}"></i></button>
           {{#if entry.rerollable}}<button type="button" class="icon" data-action="reroll" data-tooltip="{{localize 'CRAWLSPACE.Loot.Reroll'}}"><i class="fa-solid fa-dice"></i></button>{{/if}}
           <button type="button" class="icon" data-action="removeEntry" data-tooltip="{{localize 'CRAWLSPACE.Loot.Remove'}}"><i class="fa-solid fa-trash"></i></button>
