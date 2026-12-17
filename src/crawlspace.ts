@@ -54,6 +54,7 @@ import { registerTodo } from './apps/todo'
 import { registerLight } from './actors/light'
 import { registerSpellAutomation } from './actors/spell-automation'
 import { registerTokenSize } from './actors/token-size'
+import { registerCrawlerSight } from './actors/token-vision'
 import { groupActorDirectory, registerCompanions } from './actors/companions'
 import { openBuilder, registerBuilder } from './apps/builder'
 import { registerDatabaseRows } from './loot/database'
@@ -365,6 +366,7 @@ Hooks.once('init', () => {
   registerViewerVision()
   registerTableSorts()
   registerTokenSize()
+  registerCrawlerSight()
   registerCooldownIcons()
   registerConditionDrops()
   registerConditionItems()

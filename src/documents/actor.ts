@@ -1,3 +1,4 @@
+import { applyCrawlerSight } from '../actors/token-vision'
 import { endMinion, isRaised } from '../actors/minions'
 import { merchantSheetClass } from '../sheets/merchant-registry'
 import { addStartingKit } from '../actors/starting-kit'
@@ -72,6 +73,7 @@ export class CrawlActor extends Actor {
     const allowed = await super._preCreate(data, options, user)
     if (allowed === false) return false
     await addStartingKit(this, data)
+    applyCrawlerSight(this, data)
   }
 
   /** Not a class field: Foundry prepares data inside the Document constructor, before fields initialize. */
