@@ -8,6 +8,7 @@ import { lootContext } from '../crawlspace-shared/shared/lootContext'
 import { importInventoryItem, statDefinitions, type InventoryItem } from '../crawlspace-shared/shared/inventoryItems'
 import { createInventoryItem } from '../crawlspace-shared/shared/contentModels'
 import { inventoryToItem } from '../import/convert'
+import { keepsRecord } from '../rules/box-contents'
 
 // The CrawlSpace rules name rows with crypto.randomUUID, which browsers only give secure (https/localhost) pages.
 // Players often reach Foundry over plain http on a LAN address.
@@ -113,7 +114,8 @@ export async function contextFor(actor: any, floor?: number) {
 export function inventoryFromFoundry(item: any): InventoryItem {
   const flags = item.flags?.crawlspace
   const base = { ...createInventoryItem(), id: foundry.utils.randomID(), name: item.name, quantity: String(item.system?.quantity ?? 1), expanded: false } as any
-  if (flags?.data) {
+  // Crafting materials, tables and boxes have no record type to go back to: they keep their Foundry data.
+  if (flags?.data && keepsRecord(item.type)) {
     const imported = importInventoryItem({ id: 0, content_type: flags.contentType, name: item.name, data: flags.data } as DatabaseContent)
     return { ...imported, quantity: String(item.system?.quantity ?? imported.quantity ?? 1) }
   }

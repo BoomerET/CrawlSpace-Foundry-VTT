@@ -1,7 +1,8 @@
 /**
- * The Compendium Browser: every Item, Actor and ActiveEffect compendium the user can see, in tabs (skills, spells,
- * weapons…), with filters like the sheet tables'. Built on Foundry's compendium indexes (getIndex with the fields the
- * filters read), cached per compendium and listed a page at a time as the list scrolls.
+ * The Compendium Browser: every Item, Actor and ActiveEffect compendium the user can see, and the world's own Items
+ * and Actors (the sidebar's, marked World), in tabs (skills, spells, weapons…), with filters like the sheet tables'.
+ * Built on Foundry's compendium indexes (getIndex with the fields the filters read) and the world's documents, cached
+ * per compendium (and for the world) and listed a page at a time as the list scrolls.
  *
  * Any element with `data-browse="<tab>"` opens it on that tab, with `data-browse-filter` preset (rules/compendium-browser.ts
  * parsePreset). Opened from a sheet, each row has an Add button that drops the entry where the button sits, through
@@ -44,6 +45,27 @@ const showPrice = () => {
   }
 }
 
+/** The world's own documents stand in the browser as one more source, by this id. */
+const WORLD = 'world'
+
+/** The world's entries of one document kind (and whether prices were shown), cached until one of them changes. */
+const worldCache = new Map<string, BrowserEntry[]>()
+
+/** The world's own Items or Actors this user can see, as browser entries marked World. */
+function worldEntries(documentName: 'Item' | 'Actor'): BrowserEntry[] {
+  const prices = showPrice()
+  const key = `${documentName}|${prices}`
+  if (!worldCache.has(key)) {
+    const collection: any = documentName === 'Item' ? game.items : game.actors
+    const source = { id: WORLD, label: t('World') }
+    worldCache.set(key, [...(collection ?? [])].filter((document: any) => document.visible).map((document: any) => toEntry({ ...document._source, uuid: document.uuid }, documentName, source, prices)))
+  }
+  return worldCache.get(key) as BrowserEntry[]
+}
+
+/** The world's document kinds a tab lists: its own, and Items where it lists item types beside another kind. */
+const worldKinds = (tab: TabSpec) => [...new Set([tab.documentName, ...(tab.itemTypes?.length ? ['Item'] : [])])].filter((kind): kind is 'Item' | 'Actor' => kind === 'Item' || kind === 'Actor')
+
 /** The compendiums a tab reads: those of its document kind this user can see. */
 const packsFor = (tab: TabSpec) =>
   game.packs.filter((pack: any) => pack.visible && (pack.documentName === tab.documentName || (tab.itemTypes?.length && pack.documentName === 'Item')))
@@ -67,7 +89,7 @@ async function packEntries(pack: any): Promise<BrowserEntry[]> {
 
 async function tabEntries(tab: TabSpec) {
   const lists = await Promise.all(packsFor(tab).map((pack: any) => packEntries(pack).catch(() => [])))
-  return lists.flat().filter((entry) =>
+  return [...worldKinds(tab).flatMap(worldEntries), ...lists.flat()].filter((entry) =>
     entry.documentName === tab.documentName ? !tab.types.length || tab.types.includes(entry.type) : !!tab.itemTypes?.includes(entry.type),
   )
 }
@@ -178,9 +200,9 @@ export class CompendiumBrowser extends HandlebarsApplicationMixin(ApplicationV2)
         options: options.map((option) => ({ ...option, label: this.#valueLabel(group.key, option.value, tab), checked: checked.includes(option.value) })),
       }
     }).filter((group) => group.options.length > 1 || group.active)
-    const packs = packsFor(tab)
-      .map((pack: any) => ({ value: pack.collection, label: pack.title ?? pack.metadata.label, count: entries.filter((entry) => entry.pack === pack.collection).length, checked: state.packs.includes(pack.collection) }))
-      .filter((pack: any) => pack.count || pack.checked)
+    const packs = [{ value: WORLD, label: t('World') }, ...packsFor(tab).map((pack: any) => ({ value: pack.collection, label: pack.title ?? pack.metadata.label }))]
+      .map((pack) => ({ ...pack, count: entries.filter((entry) => entry.pack === pack.value).length, checked: state.packs.includes(pack.value) }))
+      .filter((pack) => pack.count || pack.checked)
     const ranges = tab.ranges
       .filter((range) => !range.gm || gm)
       .map((range) => {
@@ -288,7 +310,7 @@ export class CompendiumBrowser extends HandlebarsApplicationMixin(ApplicationV2)
     const count = root.querySelector<HTMLElement>('[data-browser-count]')
     if (count) count.textContent = t('Count', { shown: this.#results.length, total: entries.length })
     if (!this.#results.length) {
-      const why = !packsFor(this.tab).length ? 'NoPacks' : entries.length ? 'NoMatch' : 'NoEntries'
+      const why = entries.length ? 'NoMatch' : packsFor(this.tab).length ? 'NoEntries' : 'NoPacks'
       list.innerHTML = `<li class="browser-empty">${esc(t(why))}</li>`
       return
     }
@@ -320,7 +342,7 @@ export class CompendiumBrowser extends HandlebarsApplicationMixin(ApplicationV2)
     const add = this.opener ? `<a class="browser-add" data-add data-tooltip="${esc(t('AddHint', { name: this.opener.title }))}"><i class="fa-solid fa-plus"></i></a>` : ''
     return `<li class="browser-row" draggable="true" data-uuid="${esc(entry.uuid)}" data-document="${entry.documentName}">
       <img src="${esc(entry.img || 'icons/svg/item-bag.svg')}" alt="" loading="lazy">
-      <span class="browser-name"><span class="name">${esc(entry.name)}</span><small>${esc(entry.packLabel)}</small></span>
+      <span class="browser-name"><span class="name">${esc(entry.name)}</span><small${entry.pack === WORLD ? ' class="browser-world"' : ''}>${entry.pack === WORLD ? '<i class="fa-solid fa-earth-americas"></i> ' : ''}${esc(entry.packLabel)}</small></span>
       ${badge}${cols}
       <span class="browser-price">${price !== null && price !== undefined ? `${price} <i class="fa-solid fa-coins"></i>` : ''}</span>
       ${add}
@@ -453,14 +475,17 @@ export function registerCompendiumBrowser() {
     true,
   )
 
-  // A changed compendium document drops that compendium's cached entries.
+  // A changed compendium document drops that compendium's cached entries; a changed world document, the world's.
   for (const documentName of ['Item', 'Actor', 'ActiveEffect']) {
     for (const event of ['create', 'update', 'delete']) {
       Hooks.on(`${event}${documentName}`, (document: any) => {
-        if (!document?.pack) return
-        for (const key of [...cache.keys()]) if (key.startsWith(`${document.pack}|`)) cache.delete(key)
+        // A world document (not one on an actor) drops the world's cached entries of its kind.
+        if (!document?.pack && document?.parent) return
+        if (document?.pack) for (const key of [...cache.keys()]) if (key.startsWith(`${document.pack}|`)) cache.delete(key)
+        if (document && !document.pack) for (const key of [...worldCache.keys()]) if (key.startsWith(`${documentName}|`)) worldCache.delete(key)
         const app = foundry.applications.instances.get(ID) as CompendiumBrowser | undefined
-        if (app?.rendered) void app.render()
+        // Only a tab that lists this kind redraws: a world actor's every Health change shouldn't redraw the Items.
+        if (app?.rendered && (app.tab.documentName === documentName || (documentName === 'Item' && !!app.tab.itemTypes?.length))) void app.render()
       })
     }
   }

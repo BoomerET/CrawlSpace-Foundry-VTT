@@ -23,11 +23,12 @@
       {{/each}}
     </ol>
     <p class="loot-drop hint"><i class="fa-solid fa-arrow-down-to-bracket"></i> {{localize "CRAWLSPACE.Loot.DropItems"}} {{crawlBrowse tab="items"}}</p>
-    <label class="loot-gold">
+    {{#if box.goldOnOpen}}<p class="loot-gold hint"><i class="fa-solid fa-coins"></i> {{localize "CRAWLSPACE.Loot.GoldOnOpenShort"}}</p>
+    {{else}}<label class="loot-gold">
       <input type="checkbox" name="{{prefix}}confirmGold" {{checked box.confirmGold}} {{disabled (not box.goldAllowed)}}>
       {{localize "CRAWLSPACE.Loot.GoldToAward"}}
       <input type="number" name="{{prefix}}gold" value="{{box.gold}}" min="0" step="1" {{disabled (not box.goldAllowed)}}>
-    </label>
+    </label>{{/if}}
   </section>
 {{/inline}}
 <div class="awards-layout">
@@ -130,6 +131,7 @@
       <select name="settings.type">{{selectOptions types selected=settings.type}}</select>
     </div>
     <p class="loot-ruleset hint"><i class="fa-solid fa-table-list"></i> {{localize "CRAWLSPACE.LootTables.Using" ruleset=ruleset}} <a data-action="lootTables">{{localize "CRAWLSPACE.LootTables.Open"}}</a></p>
+    <label class="award-toggle" data-tooltip="{{localize 'CRAWLSPACE.Loot.GoldOnOpenHint'}}"><input type="checkbox" name="goldOnOpen" {{checked goldOnOpen}}> {{localize "CRAWLSPACE.Loot.GoldOnOpen"}}</label>
     {{#if earth}}
     <p class="hint">{{localize "CRAWLSPACE.Loot.EarthHint"}}</p>
     {{else}}
