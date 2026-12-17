@@ -4078,6 +4078,14 @@
       "CraftBoosted": "{list}: space tables one tier higher.",
       "CraftRerolled": "{name}: the failed check is rerolled."
     },
+    "Torch": {
+      "Light": "Light {name}",
+      "PutOut": "Put out {name}",
+      "Left": "{time} left",
+      "Broken": "{name} is broken and can't be lit.",
+      "BurnedOut": "{name} burned out ({left} left).",
+      "BurnedOutLast": "{name} burned out. That was the last one."
+    },
     "Elite": {
       "Reveal": "Reveal as Elite",
       "Hide": "Hide Elite (show as a normal mob)",
