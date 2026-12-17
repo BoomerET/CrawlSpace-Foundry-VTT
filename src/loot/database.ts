@@ -8,6 +8,8 @@ import { lootContext } from '../crawlspace-shared/shared/lootContext'
 import { importInventoryItem, statDefinitions, type InventoryItem } from '../crawlspace-shared/shared/inventoryItems'
 import { createInventoryItem } from '../crawlspace-shared/shared/contentModels'
 import { inventoryToItem } from '../import/convert'
+import { lootIconFor } from '../import/icons'
+import { isGeneratedGear } from '../crawlspace-shared/shared/lootDescriptions'
 import { keepsRecord } from '../rules/box-contents'
 
 // The CrawlSpace rules name rows with crypto.randomUUID, which browsers only give secure (https/localhost) pages.
@@ -130,6 +132,8 @@ export function foundryItemData(entry: InventoryItem & { foundry?: any; contentL
   const contentType = String((entry as any).properties?.contentLink?.content_type ?? '')
   const data: any = inventoryToItem(entry as any, contentType)
   data.system.equipped = data.type === 'tattoo' ? data.system.equipped : false
+  // Generated gear shows the object it is (a helmet for a Helmet), unless it names its own icon.
+  if (isGeneratedGear(entry.lootNotes) && !entry.properties?.icon) data.img = lootIconFor(data.name) ?? data.img
   // The generator's rolls and GM notes stay off the description; the item sheet shows them to the GM.
   data.flags = { crawlspace: { lootItem: true, ...(entry.lootNotes ? { lootNotes: foundry.utils.deepClone(entry.lootNotes) } : {}) } }
   return data

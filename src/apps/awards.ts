@@ -12,6 +12,7 @@ import { openLootBoxManager } from './loot-box-manager'
 import { lootTiers, lootTypes, tierRules, type LootTier, type LootType } from '../crawlspace-shared/shared/lootData'
 import { generateLoot, generateLootEntry, goldAllowed, rollLootGold, xValueLabel, type LootEntry, type LootSettings } from '../crawlspace-shared/shared/lootGenerator'
 import { describeInventoryItem, finalizeLootItem } from '../crawlspace-shared/shared/inventoryItems'
+import { textHtml } from '../crawlspace-shared/shared/lootDescriptions'
 import { normalizePreparedLoot } from '../crawlspace-shared/shared/preparedLootBoxes'
 import { awardNumber, awardsEach, BOSS_KILL_CARD, boxIdentity, missingBoxes } from '../rules/crawler-awards'
 import { membersOfParty, partyKeyFor, playersPartyCrawlers } from '../actors/party'
@@ -240,7 +241,10 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
         checked: entry.checked,
         rerollable: entry.kind !== 'database' && !preview.manual,
         tags: entry.item.tags ?? [],
-        description: [entry.item.properties?.details?.trim() || describeInventoryItem(entry.item), ...(entry.item.lootNotes?.gm ?? []).map((note) => `GM: ${note}`)].join('\n'),
+        description: [
+          textHtml(entry.item.properties?.details?.trim() || describeInventoryItem(entry.item)),
+          ...(entry.item.lootNotes?.gm ?? []).map((note) => textHtml(`GM: ${note}`)),
+        ].join(''),
         expanded: this.expanded.has(entry.item.id),
       })),
     }

@@ -11,14 +11,17 @@ import type { DatabaseContent } from '../api/types'
 import { damageTypes } from './damageResponses'
 import {
   bossNote,
-  composeLootDetails,
+  earthPotionAbility,
   earthPotionGmNote,
-  earthPotionText,
-  lootSummary,
+  emptySections,
+  lootBenefits,
+  lootDetailsHtml,
+  recoveryAbility,
   recoveryGmNote,
-  recoveryText,
+  scrollAbility,
+  skillPotionAbility,
   skillPotionGmNote,
-  skillPotionText,
+  tomeAbility,
   uniqueGmNote,
   uniqueText,
 } from './lootDescriptions'
@@ -287,8 +290,8 @@ export function generateLootEntry(
   const item: InventoryItem = { ...createInventoryItem(), id: crypto.randomUUID(), quantity: '1' }
   const p = item.properties
   const rolls: string[] = []
-  /** The readable description's paragraphs, after its effects line. */
-  const details: string[] = []
+  /** The readable description, block by block (lootDescriptions.ts). */
+  const sections = emptySections()
   /** What the GM still has to finish or track, kept off the description (lootDescriptions.ts). */
   const gm: string[] = []
   const boxLabel = `${settings.tier} ${settings.type} Box`
@@ -315,7 +318,7 @@ export function generateLootEntry(
     item.name = 'Earth Hobby Potion'
     p.itemType = 'consumable'
     p.consumable.type = 'potion'
-    details.push(earthPotionText)
+    sections.onUse.push(earthPotionAbility)
     gm.push(earthPotionGmNote)
   } else if (kind === 'potion') {
     const rank = [1, 1, 2, 3, 5, 15][tierIndex]
@@ -345,7 +348,7 @@ export function generateLootEntry(
     p.consumable.type = 'potion'
     // Permanent consumption effects have no equipment-effect equivalent in the current sheet.
     // Keep them out of always-on effects to prevent granting them by equipping a potion.
-    details.push(skillPotionText(skill, rank, settings.tier === 'Celestial'))
+    sections.onUse.push(skillPotionAbility(skill, rank, settings.tier === 'Celestial'))
     gm.push(skillPotionGmNote)
   } else if (kind === 'consumable') {
     const focus = settings.focus?.consumable
@@ -419,14 +422,14 @@ export function generateLootEntry(
       item.name = limitLootName(`${usage === 'tome' ? 'Tome' : 'Scroll'} of ${spell.name}`)
       p.itemType = 'consumable'
       p.consumable.type = usage === 'scroll' ? 'scroll' : 'other'
-      details.push(
-        usage === 'tome'
-          ? `When read: learn ${spell.name} at Rank ${grant.rank}.`
-          : `One use of ${spell.name} at Rank ${grant.rank}, no Mana cost.`,
-      )
-      details.push(spell.details ?? grant.spell.details)
+      sections.onUse.push(usage === 'tome' ? tomeAbility(spell.name, grant.rank) : scrollAbility(spell.name, grant.rank))
+      const spellText = (spell.details ?? grant.spell.details ?? '').trim()
+      if (spellText) sections.spells.push({ name: spell.name, text: spellText })
+      // The database item's own text leads, then the blocks; its notes join the description.
+      sections.intro = [p.details, item.notes]
+      item.notes = ''
+      p.details = lootDetailsHtml(sections)
     }
-    p.details = composeLootDetails('', [p.details, ...details])
     rolls.push(`Database consumable: ${content.name}`)
     item.lootNotes = { rolls: [boxLabel, ...rolls], gm }
     item.tags = lootTags(settings.tier, context.floor)
@@ -488,7 +491,7 @@ export function generateLootEntry(
         unique = selected?.unique ?? (choice ? 1 : d(6, rng))
         if (unique < 1 || unique > 6) throw new Error('Unique results must be 1–6.')
         const lost = tierRules[settings.tier].rolls - i - 1
-        details.push(uniqueText(unique))
+        sections.unique.push(uniqueText(unique))
         gm.push(uniqueGmNote(unique, lost))
         rolls.push(`Table 42: ${unique} → ${uniqueResults[unique - 1]}; stop, ${lost} rolls lost`)
         break
@@ -541,7 +544,7 @@ export function generateLootEntry(
         const source = context.skills.find((s) => s.name === skill)
         if (source?.contentLink) p.effects[p.effects.length - 1].contentLink = structuredClone(source.contentLink)
         // The effects line gives the Rank; the Skill's own text follows it.
-        if (source?.details?.trim()) details.push(`${skill}: ${source.details.trim()}`)
+        if (source?.details?.trim()) sections.skills.push({ name: skill, text: source.details.trim() })
       } else if (roll === 3) {
         const buffTypes = [
           'evadeModifier',
@@ -584,7 +587,7 @@ export function generateLootEntry(
             'Recovery / Restore cannot be granted twice on one item. Choose the other Buff or another property.',
           )
         usedRecovery.add(recovery)
-        details.push(recoveryText(recovery))
+        sections.onUse.push(recoveryAbility(recovery))
         gm.push(recoveryGmNote(recovery))
       } else {
         const spellName =
@@ -618,7 +621,7 @@ export function generateLootEntry(
         const record = spell.record ?? spellRecord(spell.name, { details: spell.details ?? '' })
         inherentNames.push({ id: '', spell: record, rank: grantRank, mana: '0', cooldown, usage: 'inherent' })
         const spellText = (spell.details ?? record.details ?? '').trim()
-        if (spellText) details.push(`${spell.name}: ${spellText}`)
+        if (spellText) sections.spells.push({ name: spell.name, text: spellText })
       }
     }
     const namingEffects = [
@@ -634,7 +637,8 @@ export function generateLootEntry(
     ])
     if (settings.type === 'Boss') rolls.push(bossNote)
   }
-  p.details = composeLootDetails(kind === 'item' ? lootSummary(item) : '', details)
+  if (kind === 'item') sections.benefits = lootBenefits(item)
+  p.details = lootDetailsHtml(sections)
   item.notes = ''
   item.lootNotes = { rolls: [boxLabel, ...rolls], gm }
   item.tags = lootTags(settings.tier, context.floor)
