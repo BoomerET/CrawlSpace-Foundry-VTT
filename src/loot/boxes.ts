@@ -39,8 +39,8 @@ async function unitContents(actor: any, box: any): Promise<BoxContents> {
 const rollQuantity = async (formula: string) => (await new Roll(formula).evaluate()).total
 
 /**
- * A unit's items with their counts settled: formulas ("2d6") rolled now, each unit its own roll. What the chat card
- * shows keeps the formula beside the roll; an item that rolls 0 is shown but not given.
+ * A unit's items with their counts settled: formulas ("2d6") rolled now, each unit its own roll, at least 1. What the
+ * chat card shows keeps the formula beside the count.
  */
 async function settleCounts(items: InventoryItem[]) {
   const given: InventoryItem[] = []
@@ -49,7 +49,7 @@ async function settleCounts(items: InventoryItem[]) {
     const count = await openedQuantity(item.quantity, rollQuantity)
     const formula = isRolledQuantity(item.quantity) ? String(item.quantity).trim() : ''
     shown.push({ ...item, quantity: formula ? `${count} (${formula})` : String(count) })
-    if (count > 0) given.push({ ...item, quantity: String(count) })
+    given.push({ ...item, quantity: String(count) })
   }
   return { given, shown }
 }

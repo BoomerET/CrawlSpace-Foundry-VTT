@@ -59,9 +59,9 @@ export function addedQuantity(quantity: unknown, added: number) {
 
 /**
  * The count an opened box gives of one sealed item: a plain number as it is (1 when missing), a formula rolled now,
- * rounded down and never below 0. An item that rolls 0 isn't given.
+ * rounded down. An item put in a box always gives at least 1, however low its formula rolls.
  */
 export async function openedQuantity(quantity: unknown, roll: (formula: string) => number | Promise<number>) {
   if (!isRolledQuantity(quantity)) return Math.max(1, Math.floor(Number(quantity)) || 1)
-  return Math.max(0, Math.floor(Number(await roll(String(quantity).trim())) || 0))
+  return Math.max(1, Math.floor(Number(await roll(String(quantity).trim())) || 0))
 }
