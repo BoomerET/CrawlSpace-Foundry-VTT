@@ -1,6 +1,6 @@
 /**
  * Declaration cards that hold several attacks (combat/combat.ts). Pure module.
- *   - Attacks declared together (Declare for all mobs) share one card.
+ *   - Attacks declared together (Declare selected mobs) share one card.
  *   - A new attack aimed at the same crawlers as a card this round joins that card, so each crawler's incoming attacks
  *     stay together, unless every attack on it is already resolved.
  */
@@ -34,4 +34,33 @@ export function cardToJoin(declarations: GroupedDeclaration[], round: number, ta
 /** How many attacks a mob still has to declare this round: its Actions less those declared and those spent moving. */
 export function actionsLeft(total: number | null | undefined, declared: number, moved = 0) {
   return Math.max(0, Math.max(1, Math.floor(Number(total) || 1)) - Math.max(0, declared) - Math.max(0, moved))
+}
+
+/** The answers a crawler can give every attack on a card at once (Taunt and Catch stay per attack). */
+export const GROUP_ANSWERS = ['evade', 'block', 'clap', 'tank'] as const
+export type GroupAnswer = (typeof GROUP_ANSWERS)[number]
+
+/**
+ * Evade all, Block all, Blade Clap all, Tank all: for one crawler on a card, each answer with the attacks it would
+ * answer: those still unanswered by that crawler, not yet rolled for damage, that allow it (`allows`: Shield Block
+ * and Blade Clap depend on the attack). Answers no attack allows are left out.
+ */
+export function groupAnswers(
+  declarations: GroupedDeclaration[],
+  combatantId: string,
+  allows: (declaration: GroupedDeclaration, kind: GroupAnswer) => boolean = () => true,
+): { kind: GroupAnswer; ids: string[] }[] {
+  const open = declarations.filter((entry) => !entry.damageRolled && entry.targets.some((target) => target.combatantId === combatantId && !target.response))
+  return GROUP_ANSWERS.map((kind) => ({ kind, ids: open.filter((entry) => allows(entry, kind)).map((entry) => entry.id) })).filter((answer) => answer.ids.length > 0)
+}
+
+/**
+ * Who pops a declaration card out on their screen (chat/declaration-popout.ts). `mode`: the client setting, `owned`
+ * (a player, for attacks on crawlers they own), `all` (the GM too, for every card) or `off`. Only while an attack on
+ * the card still waits for an answer or its damage.
+ */
+export function shouldPopout(mode: string, isGM: boolean, ownsTarget: boolean, pending: boolean) {
+  if (!pending || mode === 'off') return false
+  if (isGM) return mode === 'all'
+  return ownsTarget
 }

@@ -649,7 +649,24 @@
   }
   .crawl-card.declaration.grouped .card-title { font-size: 0.9rem; border-bottom: none; }
   .crawl-card.declaration .declaration-done { color: var(--crawl-success, #4caf50); font-size: 0.8rem; }
-  /* Declare for all mobs: one row per mob, a picker for each Action it has left. */
+  /* Evade all, Block all, Blade Clap all, Tank all: one row per crawler at the top of a card holding several attacks. */
+  .crawl-card .declaration-answer-all { list-style: none; padding: 0; margin: 0.25rem 0; }
+  .crawl-card .declaration-answer-all li { display: flex; flex-wrap: wrap; gap: 0.25rem 0.4rem; align-items: center; padding: 2px 0; border-bottom: 1px dotted var(--crawl-border); }
+  .crawl-card .declaration-answer-all .defend-buttons { flex: 1 1 100%; margin-top: 0; flex-wrap: wrap; }
+  /* An attack's damage, once rolled, with the damage card's apply buttons. */
+  .crawl-card .declaration-damage { margin-top: 0.25rem; padding-top: 0.2rem; border-top: 1px dotted var(--crawl-border); }
+  .crawl-card .declaration-damage-total { margin: 0 0 0.1rem; }
+  .crawl-card .declaration-damage-total strong { font-size: 1.05rem; }
+  .crawl-card .declaration-damage-total small { color: var(--crawl-muted); }
+  .crawl-card .declaration-damage .crawl-footer { margin-top: 0; padding: 0; border: none; background: none; box-shadow: none; }
+  /* Declare selected mobs: the targets, then one row per mob with a picker for each Action it has left. */
+  .crawl-declare-selected .declare-targets { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .crawl-declare-selected .declare-targets .tag { display: inline-flex; align-items: center; gap: 0.3rem; }
+  .crawl-declare-selected .declare-targets img { width: 22px; height: 22px; border: none; object-fit: cover; }
+  .crawl-declare-selected .form-footer { display: flex; margin-top: 0.4rem; }
+  .crawl-declare-selected .form-footer button { flex: 1; }
+  .crawl-declare-selected .window-content { overflow-y: auto; }
+  /* One row per mob, a picker for each Action it has left. */
   .crawl-dialog.declare-all .declare-all-mobs { width: 100%; border-collapse: collapse; margin: 0.25rem 0 0.5rem; }
   .crawl-dialog.declare-all .declare-all-mobs td { padding: 3px 4px; vertical-align: middle; border-bottom: 1px dotted var(--crawl-border); }
   .crawl-dialog.declare-all .mob-name { white-space: nowrap; font-weight: bold; }

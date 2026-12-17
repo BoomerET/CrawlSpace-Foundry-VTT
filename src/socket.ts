@@ -14,7 +14,7 @@ import { potionLimitMessage, type PotionLimitRequest } from './effects/potion-li
  */
 const CHANNEL = 'system.crawlspace'
 
-const ACTOR_METHODS = new Set(['applyDamage', 'applyHealing', 'restoreHealth', 'addDebuff', 'awardKillingBlow', 'endMinion', 'recordKill', 'addPendingBonus', 'clearPendingBonus', 'cureDebuff', 'loseHealthSlots'])
+const ACTOR_METHODS = new Set(['applyDamage', 'applyHealing', 'restoreHealth', 'addDebuff', 'addNamedCondition', 'awardKillingBlow', 'endMinion', 'recordKill', 'addPendingBonus', 'clearPendingBonus', 'cureDebuff', 'loseHealthSlots'])
 const COMBAT_METHODS = new Set(['markDone', 'respondToDeclaration', 'recordDeclarationDamage', 'recordEconomyUse', 'adjustEconomy', 'rerollDefense', 'recordAiFavorUse', 'interveneCard', 'interveneDefense', 'redirectDeclaration'])
 
 type Request =

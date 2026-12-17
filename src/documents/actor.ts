@@ -461,6 +461,21 @@ export class CrawlActor extends Actor {
     return ids.length > 0
   }
 
+  /**
+   * A mob's own condition the system has no rules for ("Webbed", "Swallowed"), from a failed Evade's debuff button:
+   * a plain named condition, so it shows on the token and can be removed by hand. Immunities by name are respected.
+   */
+  async addNamedCondition(name: string, origin = '') {
+    const label = String(name ?? '').trim()
+    if (!label) return
+    const immune = this.system.traits?.conditionImmunities
+    if (immune && [...immune].some((entry: string) => entry.toLowerCase() === label.toLowerCase())) return announceImmunity(this, label)
+    const existing = this.effects.find((effect: any) => effect.active && effect.name.toLowerCase() === label.toLowerCase())
+    if (existing) return existing
+    const [created] = await this.createEmbeddedDocuments('ActiveEffect', [{ name: label, img: 'icons/svg/hazard.svg', origin: origin && fromUuidSync(origin) ? origin : null, transfer: true, disabled: false }])
+    return created
+  }
+
   async addDebuff(statusId: string, stacks = 1) {
     const definition = debuffById(statusId)
     if (!definition) return

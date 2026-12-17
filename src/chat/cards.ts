@@ -5,7 +5,7 @@ import { chooseForm } from '../actors/forms'
 import { rollDamage, withSizeDamage } from '../dice/rolls'
 import { actorAction, combatAction, gmActorAction, undoCardAction } from '../socket'
 import { applyCondition, mayGive } from '../effects/use-conditions'
-import { debuffByName } from '../rules/debuffs'
+import { failedDebuffs } from '../rules/debuffs'
 import { shieldBlockAllowed, shieldBlockFor } from '../rules/shield-block'
 import { promptRepair } from '../rules/repair'
 import { answerCraftRequest } from '../actors/crafting'
@@ -19,6 +19,7 @@ import { partyCrawlers } from '../actors/party'
 import { isNearMiss } from '../rules/crb-rules'
 import { reflectDamage } from '../effects/buffs'
 import { naturalD20 } from '../dice/rolls'
+import { renderApplyRows } from './apply-rows'
 
 /**
  * Damage and healing run on the active GM's client when there is one, so the triggers and hooks they set off
@@ -47,9 +48,28 @@ async function chosenActors(fallbackUuids: string[] = []) {
   return found
 }
 
-async function onAction(message: any, button: HTMLElement) {
+/** Who a debuff button gives its debuff to: the attack's target (by actor UUID), else the selected tokens. */
+async function debuffTargets(uuid?: string) {
+  const target = uuid ? await fromUuid(uuid).catch(() => null) : null
+  if (target) return [target]
+  const controlled = (canvas?.tokens?.controlled ?? []).map((token: any) => token.actor).filter(Boolean)
+  if (!controlled.length) ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.SelectTokens'))
+  return controlled
+}
+
+/** Apply buttons that act for a damage card, wherever they are shown. */
+const DAMAGE_CARD_ACTIONS = ['apply-damage', 'apply-heal', 'toggle-block']
+
+async function onAction(message: any, button: HTMLElement): Promise<unknown> {
   const flags = message.flags?.crawlspace ?? {}
   const action = button.dataset.crawlAction
+  // A declaration card's apply buttons work for the attack's damage card (combat/combat.ts).
+  const damageCard = button.closest<HTMLElement>('[data-damage-message]')?.dataset.damageMessage
+  if (damageCard && damageCard !== message.id && DAMAGE_CARD_ACTIONS.includes(action ?? '')) {
+    const source = game.messages.get(damageCard)
+    if (!source) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Combat.DamageCardGone'))
+    return onAction(source, button)
+  }
   const total = Number(message.rolls?.[0]?.total) || 0
   switch (action) {
     case 'repair-item': {
@@ -157,10 +177,14 @@ async function onAction(message: any, button: HTMLElement) {
       if (game.user.isGM && !flags.answered) ExperimentReview.open(message)
       return
     case 'apply-debuff': {
-      const debuff = debuffByName(button.dataset.debuff ?? '')
-      if (!debuff) return
-      for (const actor of await chosenActors(button.dataset.target ? [button.dataset.target] : []))
-        await actorAction(actor, 'addDebuff', debuff.id)
+      // "Burning", "Take Down and Terrified", "Webbed": the standard debuffs it names, and any condition of the mob's own.
+      const { ids, other } = failedDebuffs(button.dataset.debuff ?? '')
+      if (!ids.length && !other.length) return
+      // The attack's target first (the GM has the mob selected), else the selected tokens.
+      for (const actor of await debuffTargets(button.dataset.target)) {
+        for (const id of ids) await actorAction(actor, 'addDebuff', id)
+        for (const name of other) await actorAction(actor, 'addNamedCondition', name, button.dataset.origin ?? '')
+      }
       return
     }
     case 'defend': {
@@ -169,6 +193,14 @@ async function onAction(message: any, button: HTMLElement) {
       const actor = await fromUuid(button.dataset.actor ?? '')
       if (!actor?.isOwner) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NotYours'))
       return combat.defendDeclaration(declarationOf(button, flags), button.dataset.target, button.dataset.kind, actor)
+    }
+    case 'defend-all': {
+      // Evade all, Block all, Blade Clap all, Tank all on a card holding several attacks.
+      const combat = game.combats.get(flags.combatId)
+      if (!combat) return
+      const actor = await fromUuid(button.dataset.actor ?? '')
+      if (!actor?.isOwner) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NotYours'))
+      return combat.defendAll(message.id, button.dataset.target, button.dataset.kind, actor)
     }
     case 'declaration-damage': {
       const combat = game.combats.get(flags.combatId)
@@ -228,27 +260,7 @@ async function renderFooter(message: any) {
       allMissed: targets.length > 0 && targets.every((target: any) => !target.success),
     })
   }
-  const blocked = new Set(flags.blocked ?? [])
-  const rows = (flags.targets ?? []).map((uuid: string) => {
-    const actor = fromUuidSync(uuid)
-    const block = flags.kind === 'damage' ? shieldBlockFor(actor) : null
-    return {
-      uuid,
-      name: actor?.name ?? uuid,
-      canBlock: !!block,
-      blockAllowed: !!block && shieldBlockAllowed({ area: flags.area, types: flags.types }, block.rank),
-      blocked: blocked.has(uuid),
-      note: flags.targetMods?.[uuid]?.note ?? '',
-    }
-  })
-  // Always offer the controlled tokens too, so a GM can apply the card to someone else.
-  const own = flags.kind === 'damage' ? shieldBlockFor(game.user.character) : null
-  rows.push({ uuid: '', name: '', canBlock: !!own, blockAllowed: !!own && shieldBlockAllowed({ area: flags.area, types: flags.types }, own.rank), blocked: false })
-  return foundry.applications.handlebars.renderTemplate('systems/crawlspace/templates/chat/card-footer.hbs', {
-    isAttack: false,
-    healing: flags.kind === 'healing',
-    rows,
-  })
+  return renderApplyRows(flags)
 }
 
 /** The declaration a button on a declaration card answers: its own section's on a card holding several attacks. */

@@ -930,10 +930,29 @@
         "Title": "{count} attacks on {targets}",
         "Resolved": "Resolved: damage rolled, or every target avoided it",
         "RollAll": "Roll all damage",
-        "RollAllHint": "Roll damage for every attack on this card that hasn't had it rolled yet."
+        "RollAllHint": "Roll damage for every attack on this card that hasn't had it rolled yet.",
+        "All": { "evade": "Evade all", "block": "Block all", "clap": "Blade Clap all", "tank": "Tank all" },
+        "AllHint": {
+          "evade": "Roll an Evade against each of the {count} attacks on this card you haven't answered. The roll dialog opens for the first only. A Disadvantaged attack's Evade is still free.",
+          "block": "Roll Shield Block against each of the {count} attacks on this card you haven't answered that a shield can block. The roll dialog opens for the first only.",
+          "clap": "Roll Blade Clap against each of the {count} attacks on this card you haven't answered that it can stop. Each Blade Clap is its own Interrupt.",
+          "tank": "Tank each of the {count} attacks on this card you haven't answered."
+        }
       },
-      "DeclareAll": "Declare for all mobs",
-      "DeclareAllHint": "Pick an attack for each mob, all against the same targets, and post them on one card.",
+      "DamageRolled": "Damage",
+      "DamageCardGone": "This attack's damage card was deleted.",
+      "ApplyDebuffHint": "Give {name} this debuff (the selected tokens if {name} is gone).",
+      "DeclareSelected": {
+        "Title": "Declare selected mobs",
+        "Hint": "Target a crawler, select the mob tokens that attack it, pick their attacks and Declare. The window stays open: target the next crawler, select other mobs and declare again.",
+        "Button": "Declare",
+        "Mobs": "Selected mobs",
+        "NoTargets": "Target the crawler (or crawlers) these mobs attack.",
+        "NoMobs": "Select the mob tokens that attack.",
+        "NoCombat": "Start a combat first.",
+        "Skipped": "Not a mob with attacks in this fight: {names}",
+        "GmOnly": "Only the GM declares mob attacks."
+      },
       "DeclareAllNone": "No attack",
       "DeclareAllNothing": "Pick at least one attack and one target.",
       "DeclareAllLeft": "{left} left",
@@ -1765,6 +1784,17 @@
       "SizeRule": {
         "Name": "Size rule: classes apart",
         "Hint": "How many size classes apart an attacker and its target must be for the Size rule: Advantage against a bigger target, Disadvantage against a smaller one (a Mob's attack moves its Difficulty 5 instead), and a big attacker's Melee hit adds its size to the damage. The Core Rulebook uses 4; set 0 to turn the rule off."
+      },
+      "ChatAutoScroll": {
+        "Name": "Scroll chat to new cards",
+        "Hint": "Jump the chat log to the bottom when a new card is posted. Off: the log stays where you are reading (your own typed messages still scroll), and for the GM a mob attack card that more attacks join is updated where it is instead of moving to the bottom."
+      },
+      "DeclarationPopout": {
+        "Name": "Pop out attack cards",
+        "Hint": "When mobs declare attacks on a crawler, open that card in its own window. It updates as attacks are answered and more attacks join it.",
+        "owned": "Attacks on crawlers I own (players)",
+        "all": "Every attack card (GM too)",
+        "off": "Never"
       },
       "AutoAdvance": {
         "Name": "Auto-advance combat phases",

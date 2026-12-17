@@ -41,3 +41,37 @@ test('attacks a mob has left to declare', () => {
   assert.equal(actionsLeft(3, 1, 1), 1)
   assert.equal(actionsLeft(1, 0, 2), 0)
 })
+
+test('group answers list each answer with the unanswered attacks that allow it', async () => {
+  const { groupAnswers } = await import('../src/rules/declaration-groups.ts')
+  const answered = { combatantId: 'carl', response: { kind: 'tank', hit: true } }
+  const declarations = [
+    { id: 'a', round: 1, mobCombatantId: 'm', targets: [{ combatantId: 'carl' }] },
+    { id: 'b', round: 1, mobCombatantId: 'm', targets: [{ combatantId: 'carl' }], area: true },
+    { id: 'c', round: 1, mobCombatantId: 'm', targets: [answered] },
+    { id: 'd', round: 1, mobCombatantId: 'm', targets: [{ combatantId: 'carl' }], damageRolled: true },
+    { id: 'e', round: 1, mobCombatantId: 'm', targets: [{ combatantId: 'donut' }] },
+  ]
+  const answers = groupAnswers(declarations, 'carl', (entry, kind) => kind !== 'block' || !entry.area)
+  assert.deepEqual(answers, [
+    { kind: 'evade', ids: ['a', 'b'] },
+    { kind: 'block', ids: ['a'] },
+    { kind: 'clap', ids: ['a', 'b'] },
+    { kind: 'tank', ids: ['a', 'b'] },
+  ])
+  // Nothing left to answer: no buttons.
+  assert.deepEqual(groupAnswers(declarations, 'katia'), [])
+  // An answer no attack allows is left out.
+  assert.deepEqual(groupAnswers(declarations, 'donut', (_entry, kind) => kind === 'tank').map((answer) => answer.kind), ['tank'])
+})
+
+test('declaration popouts: players for their own crawlers, the GM only when asked', async () => {
+  const { shouldPopout } = await import('../src/rules/declaration-groups.ts')
+  assert.equal(shouldPopout('owned', false, true, true), true)
+  assert.equal(shouldPopout('owned', false, false, true), false)
+  assert.equal(shouldPopout('owned', true, true, true), false)
+  assert.equal(shouldPopout('all', true, true, true), true)
+  assert.equal(shouldPopout('off', false, true, true), false)
+  // Nothing left to do on the card: it stays put.
+  assert.equal(shouldPopout('owned', false, true, false), false)
+})

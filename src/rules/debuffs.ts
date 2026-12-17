@@ -91,6 +91,36 @@ export const debuffByName = (name: string) =>
   DEBUFFS.find((debuff) => debuff.name.toLowerCase() === String(name ?? '').trim().toLowerCase())
 export const debuffSlug = slug
 
+/** Other words the bestiary uses for a standard debuff on a failed Evade ("Burning" for Burned). */
+const DEBUFF_ALIASES: Record<string, string> = {
+  burn: 'burned', burning: 'burned', 'on fire': 'burned', poison: 'poisoned', poisoning: 'poisoned', fatigue: 'fatigued',
+  stun: 'stunned', stagger: 'staggered', paralysis: 'paralyzed', paralysed: 'paralyzed', blind: 'blinded', mute: 'muted',
+  terror: 'terrified', bleed: 'blood-trail', bleeding: 'blood-trail', prone: 'take-down', 'knocked down': 'take-down',
+  'knocked prone': 'take-down', 'minor injuries': 'minor-injury', 'major injuries': 'major-injury', taint: 'the-taint',
+}
+
+/**
+ * The debuffs an attack's failed-Evade text names: one or several ("Take Down and Terrified", "Poisoned, Blood
+ * Trail"), each a standard debuff by name or a usual other word for it (`ids`), or a condition of the mob's own the
+ * system has no rules for (`other`, by name).
+ */
+export function failedDebuffs(text: string): { ids: string[]; other: string[] } {
+  const ids: string[] = []
+  const other: string[] = []
+  const parts = String(text ?? '')
+    .split(/\s*(?:,|;|&|\+|\/|\band\b)\s*/i)
+    .map((part) => part.trim())
+    .filter(Boolean)
+  for (const part of parts) {
+    const name = part.toLowerCase().replace(/\s+/g, ' ')
+    const id = standardDebuffNamed(part)?.id ?? DEBUFF_ALIASES[name] ?? DEBUFF_ALIASES[name.replace(/s$/, '')]
+    if (id && debuffById(id)) {
+      if (!ids.includes(id)) ids.push(id)
+    } else if (!other.some((entry) => entry.toLowerCase() === name)) other.push(part)
+  }
+  return { ids, other }
+}
+
 /** The standard debuff a condition is, by its name, allowing a Rank suffix ("Poisoned (Rank 5)"). */
 export const standardDebuffNamed = (name: string) =>
   debuffByName(name) ?? debuffByName(String(name ?? '').replace(/\s*\(ranks?\b[^)]*\)\s*$/i, ''))

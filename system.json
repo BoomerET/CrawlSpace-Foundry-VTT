@@ -103,6 +103,13 @@
       "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
     },
     {
+      "name": "gm-macros",
+      "label": "GM Macros",
+      "path": "packs/gm-macros",
+      "type": "Macro",
+      "ownership": { "PLAYER": "NONE", "ASSISTANT": "OWNER" }
+    },
+    {
       "name": "homebrew-items",
       "label": "Homebrew Items",
       "path": "packs/homebrew-items",
@@ -142,7 +149,7 @@
     {
       "name": "CrawlSpace Rules",
       "color": "#1f5f8f",
-      "packs": ["actions", "interrupt-actions"]
+      "packs": ["actions", "interrupt-actions", "gm-macros"]
     },
     {
       "name": "CrawlSpace Homebrew",

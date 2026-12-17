@@ -1,0 +1,27 @@
+{
+  "_id": "WAKRTh2cAKkTrpnN",
+  "name": "Declare Selected Mobs",
+  "type": "script",
+  "img": "icons/svg/combat.svg",
+  "scope": "global",
+  "command": "// Target a crawler, select the mob tokens that attack it, pick their attacks and Declare.\ngame.crawlspace.declareSelected()",
+  "author": null,
+  "ownership": {
+    "default": 0
+  },
+  "sort": 100,
+  "folder": null,
+  "flags": {},
+  "_stats": {
+    "coreVersion": "14.370",
+    "systemId": "crawlspace",
+    "systemVersion": "0.9.9.45",
+    "createdTime": null,
+    "modifiedTime": null,
+    "lastModifiedBy": null,
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null
+  },
+  "_key": "!macros!WAKRTh2cAKkTrpnN"
+}

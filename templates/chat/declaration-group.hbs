@@ -1,5 +1,19 @@
 <div class="crawl-card declaration-group">
   <h4 class="card-title"><i class="fa-solid fa-bullhorn"></i> {{title}}</h4>
+  {{#if answerAll.length}}
+  <ul class="declaration-answer-all">
+    {{#each answerAll as |crawler|}}
+    <li>
+      <span class="target-name">{{crawler.name}}</span>
+      <span class="defend-buttons">
+        {{#each crawler.answers as |answer|}}
+        <button type="button" data-crawl-action="defend-all" data-kind="{{answer.kind}}" data-actor="{{crawler.actorUuid}}" data-target="{{crawler.combatantId}}" data-tooltip="{{localize (concat 'CRAWLSPACE.Combat.Group.AllHint.' answer.kind) count=answer.count}}"><i class="fa-solid {{answer.icon}}"></i> {{answer.label}} ({{answer.count}})</button>
+        {{/each}}
+      </span>
+    </li>
+    {{/each}}
+  </ul>
+  {{/if}}
   {{#each sections}}{{{this}}}{{/each}}
   {{#if pending}}
   <div class="card-buttons">

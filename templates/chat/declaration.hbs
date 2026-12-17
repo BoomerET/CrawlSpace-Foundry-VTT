@@ -28,7 +28,7 @@
         {{#if target.intervened}}<span class="hint intervene-note">{{target.intervened}}</span>{{/if}}
         {{#if target.canIntervene}}<button type="button" data-crawl-action="intervene-defense" data-target="{{target.combatantId}}" data-tooltip="{{localize 'CRAWLSPACE.Intervene.Hint'}}"><i class="fa-solid fa-hand-holding-hand"></i> {{localize "CRAWLSPACE.Intervene.Label"}} (1d6)</button>{{/if}}
         {{#if target.evadeAgain}}<button type="button" data-crawl-action="defend" data-actor="{{target.actorUuid}}" data-target="{{target.combatantId}}" data-kind="evade" data-tooltip="{{#if target.evadeSpent}}{{localize 'CRAWLSPACE.Combat.EvadeAgainSpentHint'}}{{else}}{{localize 'CRAWLSPACE.Combat.EvadeAgainHint'}}{{/if}}"><i class="fa-solid fa-person-running"></i> {{localize "CRAWLSPACE.Combat.EvadeAgain"}} <small>({{#if target.evadeSpent}}{{localize "CRAWLSPACE.Combat.EvadeAlreadySpent"}}{{else}}{{localize "CRAWLSPACE.Combat.EvadeUsesAction"}}{{/if}})</small></button>{{/if}}
-        {{#if target.failedDebuff}}<button type="button" data-crawl-action="apply-debuff" data-debuff="{{target.failedDebuff}}" data-target="{{target.actorUuid}}">{{target.failedDebuff}}</button>{{/if}}
+        {{#if target.failedDebuff}}<button type="button" data-crawl-action="apply-debuff" data-debuff="{{target.failedDebuff}}" data-target="{{target.actorUuid}}" data-origin="{{@root.declaration.mobActorUuid}}" data-tooltip="{{localize 'CRAWLSPACE.Combat.ApplyDebuffHint' name=target.name}}"><i class="fa-solid fa-skull-crossbones"></i> {{target.failedDebuff}}</button>{{/if}}
       {{else}}
         <span class="defend-buttons">
           <button type="button" data-crawl-action="defend" data-actor="{{target.actorUuid}}" data-target="{{target.combatantId}}" data-kind="evade" data-tooltip="{{#if target.freeEvade}}{{localize 'CRAWLSPACE.Combat.FreeEvadeButtonHint'}}{{else if target.evadeSpent}}{{localize 'CRAWLSPACE.Combat.EvadeAgainSpentHint'}}{{else}}{{localize 'CRAWLSPACE.Combat.EvadeActionHint'}}{{/if}}"><i class="fa-solid fa-person-running"></i> {{#if target.freeEvade}}{{localize "CRAWLSPACE.Combat.FreeEvade"}}{{else}}{{localize "CRAWLSPACE.Combat.Evade"}}{{/if}}</button>
@@ -42,9 +42,16 @@
     </li>
     {{/each}}
   </ul>
-  {{#unless declaration.damageRolled}}
+  {{#if declaration.damageRolled}}
+  {{#if damageApply}}
+  <div class="declaration-damage" data-damage-message="{{declaration.damage.messageId}}" {{#if declaration.damage.secret}}data-gm-only{{/if}}>
+    <p class="declaration-damage-total"><i class="fa-solid fa-burst"></i> {{localize "CRAWLSPACE.Combat.DamageRolled"}} <strong>{{declaration.damage.total}}</strong> <small>{{declaration.damage.formula}}</small></p>
+    {{{damageApply}}}
+  </div>
+  {{/if}}
+  {{else}}{{#unless resolved}}
   <div class="card-buttons">
     <button type="button" data-crawl-action="declaration-damage" data-tooltip="{{localize 'CRAWLSPACE.Combat.ResolveHint'}}"><i class="fa-solid fa-burst"></i> {{localize "CRAWLSPACE.Combat.ResolveDamage"}}</button>
   </div>
-  {{/unless}}
+  {{/unless}}{{/if}}
 </div>

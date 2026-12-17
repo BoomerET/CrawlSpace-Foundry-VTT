@@ -559,6 +559,8 @@ export async function rollDamage(
     dieSize?: boolean
     /** The item rolled with: a Die Size rule targeting "This item" on it changes this roll. */
     itemId?: string
+    /** Called with the damage card once it is posted (a declaration card shows its total and apply buttons). */
+    onMessage?: (message: any) => unknown
   } = {},
 ) {
   const floor = damage.floor ?? (Number(actor?.system?.details?.floor ?? actor?.system?.floor) || 0)
@@ -602,7 +604,7 @@ export async function rollDamage(
     tags: options.healing ? [] : damageTags(damage),
     details: options.details ?? '',
   })
-  await roll.toMessage(
+  const message = await roll.toMessage(
     {
       speaker: ChatMessage.getSpeaker({ actor }),
       flavor,
@@ -631,5 +633,6 @@ export async function rollDamage(
     },
     { messageMode: messageMode() },
   )
+  if (message) await options.onMessage?.(message)
   return roll
 }

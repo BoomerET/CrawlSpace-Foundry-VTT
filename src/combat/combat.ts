@@ -16,7 +16,7 @@ import { mobCrawlerCount } from '../actors/elite'
 import { manaRecoveryHouseRuleOn } from '../settings/mana'
 import { combatRecoveryMana } from '../rules/mana-recovery'
 import { adjustEconomy, mobMoveActions, queued, recordEconomyUse, settlePhaseSteps, storedEntry } from './economy'
-import { actionsLeft, cardToJoin } from '../rules/declaration-groups'
+import { cardToJoin, groupAnswers } from '../rules/declaration-groups'
 import { autoDone, resolved } from '../rules/phase-done'
 import { isSurpriseRound, roundText, startSurpriseRound } from './surprise'
 import { CRAWLER_ACTION_PHASE, pvpSkipsMobPhases, rollPvpInitiative, roundStartPhase } from './pvp'
@@ -29,6 +29,8 @@ import { killerCrawler } from '../effects/kill-marks'
 import { hostileInReach, spendClueEdge } from '../effects/table-aids'
 import { mobAttackAnimationItem, playItemAnimation } from '../tokens/animations'
 import { animationHitIds, attackAvoided } from '../tokens/mob-attack-animation'
+import { renderApplyRows } from '../chat/apply-rows'
+import { chatAutoScroll } from '../chat/declaration-popout'
 
 export type DefenseKind = 'evade' | 'tank' | 'block' | 'clap'
 const DEFENSE_LABELS: Record<string, string> = { evade: 'CRAWLSPACE.Combat.Evade', block: 'CRAWLSPACE.Combat.Block', clap: 'CRAWLSPACE.Combat.Clap' }
@@ -67,6 +69,8 @@ export type Declaration = {
   targets: DeclarationTarget[]
   messageId?: string
   damageRolled?: boolean
+  /** The damage card its damage was rolled on: the declaration card shows its total and apply buttons. */
+  damage?: { messageId: string; total: number; formula: string; secret?: boolean }
   /** Its Automated Animations animation has played (once, when the attack resolved). */
   animated?: boolean
 }
@@ -315,7 +319,7 @@ export class CrawlCombat extends Combat {
   }
 
   /**
-   * GM: several mob attacks at once (Declare for all mobs), all against the same crawlers, on one card. Attacks on
+   * GM: several mob attacks at once (Declare selected mobs, combat/declare-selected.ts), all against the same crawlers, on one card. Attacks on
    * the same crawlers as a card this round with an attack still unresolved join that card instead, reposted at the
    * bottom of the chat so each crawler's incoming attacks stay together (rules/declaration-groups.ts).
    */
@@ -331,16 +335,21 @@ export class CrawlCombat extends Combat {
     const cardDeclarations = [...(joined ? all.filter((entry) => entry.messageId === joined) : []), ...fresh]
     const mobs = [...new Set(cardDeclarations.map((entry) => entry.mobCombatantId))]
     const speakerMob = mobs.length === 1 ? this.combatants.get(mobs[0])?.actor : null
-    const message = await ChatMessage.create({
+    const data = {
       content: await this.#renderCard(cardDeclarations),
       speaker: speakerMob ? ChatMessage.getSpeaker({ actor: speakerMob }) : { alias: game.i18n.localize('CRAWLSPACE.Combat.SystemAI') },
-      flags: { crawlspace: { kind: 'declaration', combatId: this.id, declarationId: cardDeclarations[0].id, declarationIds: cardDeclarations.map((entry) => entry.id) } },
-    })
+      // The crawlers it targets and whether anything on it is still to do, for their owners' pop-outs (chat/declaration-popout.ts).
+      flags: { crawlspace: { kind: 'declaration', combatId: this.id, declarationId: cardDeclarations[0].id, declarationIds: cardDeclarations.map((entry) => entry.id), ...cardFlags(cardDeclarations) } },
+    }
+    // With chat scrolling off, the joined card takes the new attacks where it is rather than moving to the bottom.
+    const kept = joined && !chatAutoScroll() ? game.messages.get(joined) : null
+    if (kept) await kept.update(data)
+    const message = kept ?? (await ChatMessage.create(data))
     for (const entry of fresh) entry.messageId = message.id
     const declarations = [...all.map((entry) => (joined && entry.messageId === joined ? { ...entry, messageId: message.id } : entry)), ...fresh]
     await this.update({ 'flags.crawlspace.declarations': declarations })
     // The joined card moved to the bottom of the chat as this one.
-    if (joined) await game.messages.get(joined)?.delete()
+    if (joined && !kept) await game.messages.get(joined)?.delete()
     for (const actor of new Set(fresh.map((entry) => this.combatants.get(entry.mobCombatantId)?.actor).filter(Boolean))) {
       // Mobs don't roll: declaring the attack is their check and action, so conditions lasting until then end here.
       await endConditionsOn(actor, 'check')
@@ -408,7 +417,7 @@ export class CrawlCombat extends Combat {
   }
 
   /** Player side: roll the defense locally (so the roller sees their dice), then hand the result to the GM. */
-  async defendDeclaration(declarationId: string, combatantId: string, kind: DefenseKind, actor: any) {
+  async defendDeclaration(declarationId: string, combatantId: string, kind: DefenseKind, actor: any, options: { fast?: boolean } = {}) {
     const declaration = this.crawl.declarations.find((entry) => entry.id === declarationId)
     const target = declaration?.targets.find((entry) => entry.combatantId === combatantId)
     if (!declaration) return
@@ -421,8 +430,9 @@ export class CrawlCombat extends Combat {
         kind: 'evade',
         modifiers: [{ label: game.i18n.localize('CRAWLSPACE.Stat.Evade'), value: Number(actor.system.evade?.total) || 0 }, ...penaltyModifiers(actor)],
         sources: [...(declaration.attack.magic ? ['Spells'] : [])],
+        fast: options.fast,
       })
-      if (!result) return
+      if (!result) return false
       await spendClueEdge(actor)
       total = result.roll.total
       natural = naturalD20(result.roll)
@@ -438,8 +448,8 @@ export class CrawlCombat extends Combat {
       if (!skill || !block || !(kind === 'clap' ? bladeClapAllowed(declaration.attack, block.rank) : shieldBlockAllowed({ area: declaration.attack.isArea, types: declaration.attack.damageTypes }, block.rank)))
         return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Combat.CannotBlock'))
       const label = game.i18n.format(kind === 'clap' ? 'CRAWLSPACE.Combat.ClapAgainst' : 'CRAWLSPACE.Combat.BlockAgainst', { attack: declaration.attack.name })
-      const result = await rollD20(actor, { label, kind: 'check', modifiers: skill.checkModifiers(), sources: [skill.name] })
-      if (!result) return
+      const result = await rollD20(actor, { label, kind: 'check', modifiers: skill.checkModifiers(), sources: [skill.name], fast: options.fast })
+      if (!result) return false
       total = result.roll.total
       natural = naturalD20(result.roll)
       await result.roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: await defenseFlavor(label, result.mode), flags: defenseFlags(this.id, declarationId, combatantId, kind) }, { messageMode: game.settings.get('core', 'messageMode') })
@@ -447,6 +457,21 @@ export class CrawlCombat extends Combat {
       if (kind === 'block' && toHit !== null) await wearShields(actor, attackOutcome(total ?? 0, toHit, natural))
     }
     return combatAction(this, 'respondToDeclaration', declarationId, combatantId, kind, total ?? null, natural ?? null)
+  }
+
+  /**
+   * Player side: Evade all, Block all, Blade Clap all or Tank all on a card (rules/declaration-groups.ts): the same
+   * answer to every attack on it this crawler hasn't answered that allows it, each rolled on its own as the rules
+   * ask. The first roll opens the roll dialog; the rest roll straight away. A Disadvantaged attack's Evade is still
+   * free (respondToDeclaration works that out per attack).
+   */
+  async defendAll(messageId: string, combatantId: string, kind: DefenseKind, actor: any) {
+    const card = this.crawl.declarations.filter((entry) => entry.messageId === messageId)
+    const ids = groupAnswers(card, combatantId, (entry, answer) => answerAllowed(entry as Declaration, actor, answer)).find((answer) => answer.kind === kind)?.ids ?? []
+    for (const [index, id] of ids.entries()) {
+      const done = await this.defendDeclaration(id, combatantId, kind, actor, { fast: index > 0 })
+      if (done === false) return
+    }
   }
 
   /** GM: record a crawler's response and its outcome (combat.ts defenseOutcome). One change to the declarations at a time. */
@@ -633,6 +658,11 @@ export class CrawlCombat extends Combat {
         targetMods,
         targets: [...hit, ...unanswered].map((target) => target.actorUuid),
         blocked: hit.filter((target) => target.response?.blocked).map((target) => target.actorUuid),
+        onMessage: (message: any) => {
+          const roll = message.rolls?.[0]
+          // A damage roll kept from the players (a GM-only or blind roll) keeps its total off their copy of this card.
+          declaration.damage = { messageId: message.id, total: Math.floor(Number(roll?.total) || 0), formula: String(roll?.formula ?? ''), secret: !!message.blind || !!message.whisper?.length }
+        },
       },
     )
     declaration.damageRolled = true
@@ -668,32 +698,52 @@ export class CrawlCombat extends Combat {
     const message = messageId ? game.messages.get(messageId) : null
     if (!message) return
     const declarations = this.crawl.declarations.filter((entry) => entry.messageId === messageId)
-    if (declarations.length) await message.update({ content: await this.#renderCard(declarations) })
+    if (!declarations.length) return
+    const { targetActors, pending } = cardFlags(declarations)
+    await message.update({ content: await this.#renderCard(declarations), 'flags.crawlspace.pending': pending, 'flags.crawlspace.targetActors': targetActors })
   }
 
   /**
-   * A declaration card: one attack as it always was, or several (Declare for all mobs, attacks on the same crawlers)
+   * A declaration card: one attack as it always was, or several (Declare selected mobs, attacks on the same crawlers)
    * under one heading, each with its own answers and damage, and Roll all damage at the bottom.
    */
   async #renderCard(declarations: Declaration[]) {
     if (declarations.length === 1) return this.#renderDeclaration(declarations[0])
     const sections = await Promise.all(declarations.map((entry) => this.#renderDeclaration(entry, true)))
     const targets = [...new Set(declarations.flatMap((entry) => entry.targets.map((target) => target.name)))]
+    // Evade all, Block all, Blade Clap all, Tank all: per crawler, while two or more attacks on it wait for an answer.
+    const crawlers = new Map<string, DeclarationTarget>()
+    for (const target of declarations.flatMap((entry) => entry.targets)) if (!crawlers.has(target.combatantId)) crawlers.set(target.combatantId, target)
+    const answerAll = [...crawlers.values()]
+      .map((target) => {
+        const actor = fromUuidSync(target.actorUuid)
+        const answers = groupAnswers(declarations, target.combatantId, (entry, kind) => answerAllowed(entry as Declaration, actor, kind))
+        const open = Math.max(0, ...answers.map((answer) => answer.ids.length))
+        return {
+          combatantId: target.combatantId,
+          actorUuid: target.actorUuid,
+          name: target.name,
+          answers: answers.map((answer) => ({ ...answer, count: answer.ids.length, label: game.i18n.localize(`CRAWLSPACE.Combat.Group.All.${answer.kind}`), icon: ANSWER_ICONS[answer.kind] })),
+          open,
+        }
+      })
+      .filter((entry) => entry.open >= 2)
     return foundry.applications.handlebars.renderTemplate('systems/crawlspace/templates/chat/declaration-group.hbs', {
       title: game.i18n.format('CRAWLSPACE.Combat.Group.Title', { count: declarations.length, targets: targets.join(', ') }),
+      answerAll,
       sections,
       pending: declarations.some((entry) => !resolved(entry)),
     })
   }
 
   async #renderDeclaration(declaration: Declaration, grouped = false) {
-    const canBlock = (uuid: string, entry: Declaration) => {
-      const block = shieldBlockFor(fromUuidSync(uuid))
-      return !!block && shieldBlockAllowed({ area: entry.attack.isArea, types: entry.attack.damageTypes }, block.rank)
-    }
+    // Damage rolled: its total and the damage card's apply buttons, here on the declaration card too.
+    const damageCard = declaration.damage ? game.messages.get(declaration.damage.messageId) : null
+    const damageApply = damageCard ? await renderApplyRows(damageCard.flags?.crawlspace ?? {}) : ''
     return foundry.applications.handlebars.renderTemplate('systems/crawlspace/templates/chat/declaration.hbs', {
       declaration,
       grouped,
+      damageApply,
       // Damage rolled, or every target avoided it: a tick by its name.
       resolved: resolved(declaration),
       combatId: this.id,
@@ -717,8 +767,8 @@ export class CrawlCombat extends Combat {
         canIntervene: !!this.started && target.response?.kind === 'evade' && target.response.hit && !target.response.half && canIntervene({ success: false, natural: target.response.natural, missBy: (targetToHit(declaration, target) ?? NaN) - (target.response.total ?? 0), reach: interveneReach() }),
         intervened: (target.response?.intervened ?? []).map((entry) => game.i18n.format('CRAWLSPACE.Intervene.Added', { name: entry.name, value: entry.value })).join('; '),
         redirectNote: target.redirected ? game.i18n.format(`CRAWLSPACE.Intervene.${target.redirected.how === 'catch' ? 'Caught' : 'Taunted'}`, { from: target.redirected.from }) : '',
-        canBlock: canBlock(target.actorUuid, declaration),
-        canClap: !!bladeClapSkill(fromUuidSync(target.actorUuid)) && bladeClapAllowed(declaration.attack, bladeClapSkill(fromUuidSync(target.actorUuid)).system.rank.total),
+        canBlock: answerAllowed(declaration, fromUuidSync(target.actorUuid), 'block'),
+        canClap: answerAllowed(declaration, fromUuidSync(target.actorUuid), 'clap'),
         failedDebuff: target.response?.hit && declaration.attack.failedDebuff ? declaration.attack.failedDebuff : '',
       })),
     })
@@ -783,6 +833,27 @@ export class CrawlCombat extends Combat {
     await expireActorEvent('cleanUp', [...this.combatants].map((combatant: any) => combatant.actor).filter(Boolean))
   }
 }
+
+/** A declaration card's crawlers (their actors) and whether an attack on it still waits for an answer or damage. */
+const cardFlags = (declarations: Declaration[]) => ({
+  targetActors: [...new Set(declarations.flatMap((entry) => entry.targets.map((target) => target.actorUuid)).filter(Boolean))],
+  pending: declarations.some((entry) => !resolved(entry)),
+})
+
+/** Can this crawler give this answer to this attack: Shield Block and Blade Clap depend on it, Evade and Tank never do. */
+function answerAllowed(declaration: Declaration, actor: any, kind: string) {
+  if (kind === 'block') {
+    const block = shieldBlockFor(actor)
+    return !!block && shieldBlockAllowed({ area: declaration.attack.isArea, types: declaration.attack.damageTypes }, block.rank)
+  }
+  if (kind === 'clap') {
+    const skill = bladeClapSkill(actor)
+    return !!skill && bladeClapAllowed(declaration.attack, skill.system.rank.total)
+  }
+  return kind === 'evade' || kind === 'tank'
+}
+
+const ANSWER_ICONS: Record<string, string> = { evade: 'fa-person-running', block: 'fa-shield-halved', clap: 'fa-hands-clapping', tank: 'fa-person-falling-burst' }
 
 /** The flags on a crawler's defense roll, so AI Favor can reroll it (combat/ai-favor.ts). */
 const defenseFlags = (combatId: string, declarationId: string, combatantId: string, defense: DefenseKind) => ({ crawlspace: { kind: 'defense', combatId, declarationId, combatantId, defense } })
@@ -873,63 +944,6 @@ export async function promptDeclaration(combat: CrawlCombat, mobCombatantId?: st
   })
   if (!answer?.mob || !answer.attack || !answer.targets.length) return
   return combat.declareAttack(answer.mob, answer.attack, answer.targets, answer.mode)
-}
-
-/**
- * GM: Declare for all mobs. Every mob in the fight with Actions left gets a picker for each, all against the same
- * crawlers, and the picks go out on one card (CrawlCombat#declareAttacks).
- */
-export async function promptDeclareAll(combat: CrawlCombat) {
-  const mobs = combat.combatants.filter((c: any) => combatantSide(c) === 'mob' && !c.defeated && c.actor?.system?.attacks?.length)
-  if (!mobs.length) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Combat.NoMobAttacks'))
-  const crawlers = combat.combatants.filter((c: any) => combatantSide(c) === 'crawler' && !c.defeated)
-  const targeted = new Set([...game.user.targets].map((token: any) => token.id))
-  const rows = mobs.map((mob: any) => {
-    const total = mobActionsPerRound(mob.actor?.system, mobCrawlerCount(mob.actor, combat))
-    const declared = combat.crawl.declarations.filter((entry) => entry.round === combat.round && entry.mobCombatantId === mob.id).length
-    const left = actionsLeft(total, declared, mobMoveActions(combat, mob.id))
-    const attacks = mob.actor.system.attacks.map((attack: any) => ({ id: attack.id, name: attack.name, toHit: attack.toHit ?? '—', damage: attack.damage }))
-    return {
-      id: mob.id,
-      name: mob.name,
-      img: mob.img ?? mob.actor.img,
-      // Bosses and Elites: how many of their Actions are still to declare.
-      left: (total ?? 0) > 1 ? game.i18n.format('CRAWLSPACE.Combat.DeclareAllLeft', { left }) : '',
-      attacks,
-      // Each Action left starts on the mob's first attack; "No attack" skips it.
-      slots: Array.from({ length: left }, () => attacks[0]?.id ?? ''),
-    }
-  })
-  const content = await foundry.applications.handlebars.renderTemplate('systems/crawlspace/templates/dialogs/declare-all.hbs', {
-    mobs: rows,
-    crawlers: crawlers.map((crawler: any) => ({ id: crawler.id, name: crawler.name, checked: targeted.has(crawler.tokenId) || crawlers.length === 1 })),
-    modes: ['auto', 'normal', 'advantage', 'disadvantage'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Combat.MobModeChoice.${value}`) })),
-  })
-  const answer = await foundry.applications.api.DialogV2.wait({
-    window: { title: game.i18n.localize('CRAWLSPACE.Combat.DeclareAll'), icon: 'fa-solid fa-bullhorn' },
-    position: { width: 560 },
-    content,
-    rejectClose: false,
-    buttons: [
-      {
-        action: 'declare',
-        label: game.i18n.localize('CRAWLSPACE.Combat.DeclareAll'),
-        default: true,
-        callback: (_event: Event, button: any) => {
-          const form = button.form
-          const picks = [...form.querySelectorAll('select[name=attack]')]
-            .filter((select: any) => select.value)
-            .map((select: any) => ({ mobCombatantId: select.dataset.mob, attackId: select.value }))
-          const targets = [...form.querySelectorAll('input[name=target]:checked')].map((input: any) => input.value)
-          const mode = form.elements.mode?.value
-          return { picks, targets, mode: mode && mode !== 'auto' ? (mode as RollModeName) : undefined }
-        },
-      },
-    ],
-  })
-  if (!answer) return
-  if (!answer.picks.length || !answer.targets.length) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Combat.DeclareAllNothing'))
-  return combat.declareAttacks(answer.picks, answer.targets, answer.mode)
 }
 
 /** What a mob attack counts as for effects that name their targets: its own name, Ranged, Spells. */

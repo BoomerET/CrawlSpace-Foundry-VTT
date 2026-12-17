@@ -83,3 +83,14 @@ test('Recovery and Restore are instant: full Health or full Mana', async () => {
   assert.equal(instantRestore('Restore Buff'), 'mana')
   assert.equal(instantRestore('Good Sleep'), null)
 })
+
+test('failed-Evade debuff text: standard names, other words for them, several at once, and the mob\'s own', async () => {
+  const { failedDebuffs } = await import('../src/rules/debuffs.ts')
+  assert.deepEqual(failedDebuffs('Burning'), { ids: ['burned'], other: [] })
+  assert.deepEqual(failedDebuffs('Burned'), { ids: ['burned'], other: [] })
+  assert.deepEqual(failedDebuffs('Poison'), { ids: ['poisoned'], other: [] })
+  assert.deepEqual(failedDebuffs('Take Down and Terrified'), { ids: ['take-down', 'terrified'], other: [] })
+  assert.deepEqual(failedDebuffs('Poisoned and Blood Trail'), { ids: ['poisoned', 'blood-trail'], other: [] })
+  assert.deepEqual(failedDebuffs('Webbed'), { ids: [], other: ['Webbed'] })
+  assert.deepEqual(failedDebuffs(''), { ids: [], other: [] })
+})

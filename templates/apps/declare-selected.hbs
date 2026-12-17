@@ -1,0 +1,46 @@
+<form class="crawl-dialog declare declare-all declare-selected" autocomplete="off">
+  {{#unless combat}}
+  <p class="hint">{{localize "CRAWLSPACE.Combat.DeclareSelected.NoCombat"}}</p>
+  {{else}}
+  <p class="hint">{{localize "CRAWLSPACE.Combat.DeclareSelected.Hint"}}</p>
+  <fieldset class="declare-targets">
+    <legend><i class="fa-solid fa-bullseye"></i> {{localize "CRAWLSPACE.Combat.Targets"}}</legend>
+    {{#each targets}}
+    <span class="tag"><img src="{{img}}" alt=""> {{name}}</span>
+    {{else}}<p class="hint">{{localize "CRAWLSPACE.Combat.DeclareSelected.NoTargets"}}</p>{{/each}}
+  </fieldset>
+  <fieldset>
+    <legend><i class="fa-solid fa-skull"></i> {{localize "CRAWLSPACE.Combat.DeclareSelected.Mobs"}}</legend>
+    {{#if mobs.length}}
+    <table class="declare-all-mobs">
+      <tbody>
+        {{#each mobs as |mob|}}
+        <tr class="{{#unless mob.slots.length}}spent{{/unless}}">
+          <td class="mob-name"><img src="{{mob.img}}" alt=""> {{mob.name}}{{#if mob.left}} <small>{{mob.left}}</small>{{/if}}</td>
+          <td class="mob-attacks">
+            {{#each mob.slots as |slot|}}
+            <select name="attack" data-mob="{{mob.id}}" data-slot="{{@index}}">
+              <option value="">{{localize "CRAWLSPACE.Combat.DeclareAllNone"}}</option>
+              {{#each mob.attacks as |attack|}}<option value="{{attack.id}}" {{#if (eq attack.id slot)}}selected{{/if}}>{{attack.name}} ({{localize "CRAWLSPACE.Mob.ToHitShort"}} {{attack.toHit}}, {{attack.damage}})</option>{{/each}}
+            </select>
+            {{else}}<span class="hint">{{localize "CRAWLSPACE.Combat.DeclareAllSpent"}}</span>{{/each}}
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{else}}<p class="hint">{{localize "CRAWLSPACE.Combat.DeclareSelected.NoMobs"}}</p>{{/if}}
+    {{#if skipped}}<p class="hint">{{skipped}}</p>{{/if}}
+  </fieldset>
+  <div class="form-group">
+    <label>{{localize "CRAWLSPACE.Combat.MobModeLabel"}}</label>
+    <div class="form-fields">
+      <select name="mode">{{#each modes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </div>
+    <p class="hint">{{localize "CRAWLSPACE.Combat.MobModeHint"}}</p>
+  </div>
+  <footer class="form-footer">
+    <button type="button" data-action="declare" {{#unless canDeclare}}disabled{{/unless}}><i class="fa-solid fa-bullhorn"></i> {{localize "CRAWLSPACE.Combat.DeclareSelected.Button"}}</button>
+  </footer>
+  {{/unless}}
+</form>

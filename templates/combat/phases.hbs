@@ -15,8 +15,7 @@
       <button type="button" class="surprise" data-action="crawlSurprise" data-tooltip="{{localize 'CRAWLSPACE.Combat.SurpriseStartHint'}}"><i class="fa-solid fa-bolt"></i> {{localize 'CRAWLSPACE.Combat.SurpriseRound'}}</button>
     {{/if}}
     {{#if crawl.canDeclare}}
-      <button type="button" class="declare" data-action="crawlDeclare"><i class="fa-solid fa-bullhorn"></i> {{localize "CRAWLSPACE.Combat.Declare"}}</button>
-      <button type="button" class="declare declare-all" data-action="crawlDeclareAll" data-tooltip="{{localize 'CRAWLSPACE.Combat.DeclareAllHint'}}"><i class="fa-solid fa-users"></i> {{localize "CRAWLSPACE.Combat.DeclareAll"}}</button>
+      <button type="button" class="declare declare-selected" data-action="crawlDeclareSelected" data-tooltip="{{localize 'CRAWLSPACE.Combat.DeclareSelected.Hint'}}"><i class="fa-solid fa-bullhorn"></i> {{localize "CRAWLSPACE.Combat.DeclareSelected.Title"}}</button>
     {{/if}}
   </div>
   {{#if crawl.waiting.length}}

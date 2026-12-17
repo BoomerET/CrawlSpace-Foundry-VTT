@@ -1,5 +1,6 @@
 /**
- * The Actions and Interrupt Actions packs: common combat actions a crawler can drop onto their actions tables.
+ * The Actions and Interrupt Actions packs: common combat actions a crawler can drop onto their actions tables. And
+ * the GM Macros pack: script macros for the GM's hotbar (Declare selected mobs).
  * Written here (not read from a database) → packs-src/<pack>/*.json (committed) → packs/<pack> (LevelDB).
  *
  *   npm run packs:actions
@@ -100,10 +101,19 @@ const ACTIONS = {
   ],
 }
 
+/** GM macros (script): command runs on the GM's client. */
+const GM_MACROS = [
+  {
+    name: 'Declare Selected Mobs',
+    img: 'icons/svg/combat.svg',
+    command: '// Target a crawler, select the mob tokens that attack it, pick their attacks and Declare.\ngame.crawlspace.declareSelected()',
+  },
+]
+
 const SRC = path.join(ROOT, 'packs-src')
 const OUT = path.join(ROOT, 'packs')
-// Only these two packs are rebuilt, so only they need to be closed.
-for (const pack of Object.keys(ACTIONS)) {
+// Only these packs are rebuilt, so only they need to be closed.
+for (const pack of [...Object.keys(ACTIONS), 'gm-macros']) {
   const dir = path.join(OUT, pack)
   if (!fs.existsSync(dir)) continue
   try {
@@ -143,3 +153,25 @@ for (const [pack, entries] of Object.entries(ACTIONS)) {
   await compile(path.join(SRC, pack), path.join(OUT, pack))
   console.log(`${pack}: ${docs.length} actions`)
 }
+
+const macros = GM_MACROS.map((entry, index) =>
+  keyify(
+    stamp({
+      _id: stableId(`crawlspace-actions/gm-macros/${entry.name}`),
+      name: entry.name,
+      type: 'script',
+      img: entry.img,
+      scope: 'global',
+      command: entry.command,
+      author: null,
+      ownership: { default: 0 },
+      sort: (index + 1) * 100,
+      folder: null,
+      flags: {},
+    }, version),
+    'macros',
+  ),
+)
+writeSource(path.join(SRC, 'gm-macros'), macros)
+await compile(path.join(SRC, 'gm-macros'), path.join(OUT, 'gm-macros'))
+console.log(`gm-macros: ${macros.length} macros`)
