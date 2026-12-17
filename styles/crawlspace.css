@@ -1299,7 +1299,8 @@
   }
   .crawlspace.crawler .crawl-identity {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 100px 185px;
+    /* The name takes what is left; Floor and Level keep their own width. */
+    grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 10px;
     margin-bottom: 8px;
   }
@@ -1307,8 +1308,9 @@
     display: flex;
     gap: 4px;
   }
-  .crawlspace.crawler .crawl-top .level-up-field input {
-    flex: 1;
+  .crawlspace.crawler .crawl-top :is(.floor-field, .level-up-field) input {
+    flex: none;
+    width: 60px;
   }
   .crawlspace.crawler .level-up-field button {
     flex: none;
@@ -1670,7 +1672,7 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
     .crawlspace.crawler .crawl-identity {
-      grid-template-columns: minmax(0, 1fr) 70px 150px;
+      grid-template-columns: minmax(0, 1fr) auto auto;
       gap: 5px;
     }
     .crawlspace.crawler .crawl-identity label {
