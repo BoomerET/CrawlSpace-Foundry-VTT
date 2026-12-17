@@ -140,8 +140,11 @@ export function meetsTier(outcome: unknown, atLeast: unknown) {
   return reached >= 0 && reached >= ORDER.indexOf(LEAST[String(atLeast)] ?? 'Hit')
 }
 
-/** What a Reward gives. Heal is in Health Bar slots. */
-export const REWARD_KINDS = ['popularity', 'gold', 'aiFavor', 'heal'] as const
+/**
+ * What a Reward gives. Heal is in Health Bar slots. Lose slots is a cost instead: Health Bar slots lost past DR and
+ * shields (Noggin Nocker's, on a successful attack, until Rank 5).
+ */
+export const REWARD_KINDS = ['popularity', 'gold', 'aiFavor', 'heal', 'loseSlots'] as const
 export type RewardKind = (typeof REWARD_KINDS)[number]
 
 /** A reward's amount: a whole number, or arithmetic with F (the floor), rounded down. Never below 0. */
@@ -150,8 +153,8 @@ export function rewardAmount(formula: unknown, floor: number) {
   return Math.max(0, value ?? 0)
 }
 
-/** The actor path each reward adds to (heal goes through applyHealing instead). */
-export const REWARD_PATHS: Record<Exclude<RewardKind, 'heal'>, string> = {
+/** The actor path each reward adds to (heal and lose slots go through applyHealing and loseHealthSlots instead). */
+export const REWARD_PATHS: Record<Exclude<RewardKind, 'heal' | 'loseSlots'>, string> = {
   popularity: 'system.details.popularity',
   gold: 'system.details.gold',
   aiFavor: 'system.details.aiFavor',

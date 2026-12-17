@@ -123,12 +123,14 @@ async function rollTriggeredCheck(actor: any, entry: TriggerEntry, data: any) {
   if (result && meetsTier(result.outcome, data.atLeast)) await giveReward(actor, entry, data)
 }
 
-/** Reward: Popularity, gold or AI Favor added, or Health Bar slots healed, with a line in chat. */
+/** Reward: Popularity, gold or AI Favor added, or Health Bar slots healed, with a line in chat; or Health Bar slots lost. */
 async function giveReward(actor: any, entry: TriggerEntry, data: any) {
   const kind = String(data.award || 'popularity')
   const amount = rewardAmount(data.amount ?? '1', Number(actor.system?.details?.floor ?? actor.system?.floor) || 0)
   if (!amount) return
   if (kind === 'heal') await actor.applyHealing(amount, { source: entry.source })
+  // A cost: the health card says it (with its own Undo), so no reward line.
+  else if (kind === 'loseSlots') return void (await actor.loseHealthSlots(amount, { source: entry.source }))
   else {
     const path = REWARD_PATHS[kind as keyof typeof REWARD_PATHS]
     if (!path || foundry.utils.getProperty(actor, path) === undefined) return

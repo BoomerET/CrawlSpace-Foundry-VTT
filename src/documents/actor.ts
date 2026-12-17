@@ -90,7 +90,7 @@ export class CrawlActor extends Actor {
     if (!this._rankPrepass) {
       const prepass: Record<string, Record<string, number>> = { skill: {}, spell: {} }
       for (const effect of this.allApplicableEffects()) {
-        if (effect.disabled || effect.system?.requiredRank != null) continue
+        if (effect.disabled || effect.system?.requiredRank != null || effect.system?.untilRank != null) continue
         for (const change of effect.system?.changes ?? []) {
           const bucket =
             change.type === CUSTOM_CHANGE_TYPES.skillRank || change.type === CUSTOM_CHANGE_TYPES.baseSkillRank
@@ -347,8 +347,8 @@ export class CrawlActor extends Actor {
   }
 
   /**
-   * Lose whole Health Bar slots, past DR and shields (Damage Reflection's 1 slot: effects/buffs.ts). Posts the usual
-   * health card, with Undo.
+   * Lose whole Health Bar slots, past DR and shields (Damage Reflection's 1 slot: effects/buffs.ts; a Lose Health Bar
+   * slots rule, named as the card's source: Noggin Nocker). Posts the usual health card, with Undo.
    */
   async loseHealthSlots(slots: number, options: DamageOptions = {}) {
     return this.#recorded(options, async () => {
@@ -360,13 +360,13 @@ export class CrawlActor extends Actor {
         const health = Math.max(0, system.health.value - count * 10)
         await this.update({ 'system.health.value': health })
         await this.#syncDying(before.health, health)
-        return { message: `${this.name} lost ${count} health slot${count === 1 ? '' : 's'} (Damage Reflection).`, snapshot: before }
+        return { message: `${this.name} lost ${count} health slot${count === 1 ? '' : 's'}${options.source ? '' : ' (Damage Reflection)'}.`, snapshot: before }
       }
       const before = { slotsLost: system.slotsLost }
       const remaining = Number(system.health.value) || 0
       await this.update({ 'system.slotsLost': system.slotsLost + Math.min(count, remaining) })
       if (count >= remaining && remaining > 0) await this.#markDefeated()
-      return { message: `${this.name} lost ${Math.min(count, remaining)} health slot${count === 1 ? '' : 's'} (Damage Reflection).`, snapshot: before }
+      return { message: `${this.name} lost ${Math.min(count, remaining)} health slot${count === 1 ? '' : 's'}${options.source ? '' : ' (Damage Reflection)'}.`, snapshot: before }
     })
   }
 

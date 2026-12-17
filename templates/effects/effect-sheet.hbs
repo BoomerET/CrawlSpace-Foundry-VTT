@@ -17,6 +17,7 @@
       <label><span>{{localize "CRAWLSPACE.Effect.MaxStacks"}}</span><input type="number" name="system.maxStacks" value="{{crawlNumberOrBlank systemSource.maxStacks}}" placeholder="—"></label>
       <label><span>{{localize "CRAWLSPACE.Effect.Duration"}}</span><span class="time-input"><input type="text" name="system.durationText" value="{{systemSource.durationText}}"><a class="time-picker" data-time-picker="effect" data-tooltip="{{localize 'CRAWLSPACE.Time.PickDuration'}}"><i class="fa-solid fa-clock"></i></a></span></label>
       <label><span>{{localize "CRAWLSPACE.Effect.RequiredRank"}}</span><input type="number" name="system.requiredRank" value="{{crawlNumberOrBlank systemSource.requiredRank}}" placeholder="—"></label>
+      <label data-tooltip="{{localize 'CRAWLSPACE.Effect.UntilRankHint'}}"><span>{{localize "CRAWLSPACE.Effect.UntilRank"}}</span><input type="number" name="system.untilRank" value="{{crawlNumberOrBlank systemSource.untilRank}}" placeholder="—"></label>
       <label><span>{{localize "CRAWLSPACE.Effect.CastRank"}}</span><input type="number" name="system.rank" value="{{crawlNumberOrBlank systemSource.rank}}" placeholder="—"></label>
       {{#if onItem}}
       <label class="check"><input type="checkbox" name="transfer" {{checked source.transfer}}> {{localize "CRAWLSPACE.Effect.Transfer"}}</label>

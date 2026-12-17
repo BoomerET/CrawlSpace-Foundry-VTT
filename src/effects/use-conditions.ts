@@ -8,6 +8,7 @@
 import { effectDuration } from '../import/convert'
 import { standardDebuffNamed } from '../rules/debuffs'
 import { stripRankUpgradeText } from '../rules/rank-upgrade-text'
+import { inRankWindow } from '../rules/rank-values'
 import { conditionAction } from '../socket'
 import { areaButton } from './areas'
 import { CUSTOM_CHANGE_TYPES } from './mapping'
@@ -61,8 +62,7 @@ function rankedEffects(item: any, transfer: boolean): any[] {
     if (!!effect.transfer !== transfer) return false
     const window = rankWindow(effect)
     if (window && ['skill', 'spell'].includes(item.type) && (rank < window.min || rank > window.max)) return false
-    const required = effect.system?.requiredRank
-    return required === null || required === undefined || rank >= required
+    return inRankWindow(rank, effect.system?.requiredRank, effect.system?.untilRank)
   })
 }
 
