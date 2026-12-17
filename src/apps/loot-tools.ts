@@ -13,6 +13,7 @@ import { gearObjects, generateLootItem, isGearKind, lootItemKinds, potionSubtype
 import { consumableFamily } from '../crawlspace-shared/shared/lootPotions'
 import { consumableSpellKind } from '../crawlspace-shared/shared/lootSpells'
 import { finalizeLootItem, type InventoryItem } from '../crawlspace-shared/shared/inventoryItems'
+import { textHtml } from '../crawlspace-shared/shared/lootDescriptions'
 import { boxSummary, contextFor, foundryItemData } from '../loot/database'
 import { rollBox } from '../loot/loot-tables'
 import { autoLootTick, crawlerLootTypes, normalizeAutoLoot, type AutoLootSettings as Settings } from '../rules/auto-loot'
@@ -251,7 +252,7 @@ export class ItemGenerator extends ApplicationV2 {
         item
           ? `<section class="generator-result">
         <h3>${esc(item.name)}</h3>
-        ${item.properties.details ? `<p style="white-space: pre-line">${esc(item.properties.details)}</p>` : ''}
+        ${item.properties.details ? `<div class="generator-details">${textHtml(item.properties.details)}</div>` : ''}
         ${(item.lootNotes?.gm ?? []).map((note) => `<p class="hint"><i class="fa-solid fa-user-secret"></i> ${esc(note)}</p>`).join('')}
         ${this.rolls.length ? `<details><summary>${game.i18n.localize('CRAWLSPACE.Generator.Rolls')}</summary><ul>${this.rolls.map((roll) => `<li>${esc(roll)}</li>`).join('')}</ul></details>` : ''}
         <div class="generator-give">

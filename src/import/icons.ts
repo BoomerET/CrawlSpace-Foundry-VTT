@@ -6,6 +6,7 @@
  * stable across builds. tools/build-icon-sets.mjs refreshes ICON_SETS from a Foundry install.
  */
 import { ICON_SETS } from './icon-sets.ts'
+import { LOOT_ICONS } from './loot-icons.ts'
 
 type Rule = [RegExp, string, string[]?]
 const SPELL = ['spell']
@@ -287,4 +288,21 @@ export function iconFor(type: string, name: string, system: Record<string, any> 
   if (type === 'weapon') return resolve(system.weaponType === 'ranged' ? 'weapons/bows/' : 'weapons/swords/', name)
   if (type === 'equipment') return resolve(system.isShield ? 'equipment/shield/' : (SLOT_FOLDERS[system.slot] ?? 'equipment/neck/'), name)
   return FALLBACKS[type] ? resolve(FALLBACKS[type], name) : null
+}
+
+/**
+ * A core icon for a generated loot item, from the object its name is built on ("Robust Helmet of Potent Power" →
+ * a helm), or null when the name holds no generator object. LOOT_ICONS comes from tools/build-loot-icons.mjs.
+ * The object sits before " of " in generated names, so that part is searched first.
+ */
+export function lootIconFor(name: string): string | null {
+  const find = (text: string) => {
+    const lower = ` ${text.toLowerCase().replace(/[^a-z0-9'-]+/g, ' ')} `
+    return Object.keys(LOOT_ICONS)
+      .filter((object) => lower.includes(` ${object.toLowerCase()} `))
+      .sort((a, b) => b.length - a.length)[0]
+  }
+  const object = find(name.split(/\s+of\s+/i)[0]) ?? find(name)
+  const icons = object ? LOOT_ICONS[object] : undefined
+  return icons?.length ? `icons/${icons[hash(name) % icons.length]}.webp` : null
 }
