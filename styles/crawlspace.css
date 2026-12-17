@@ -5041,6 +5041,11 @@
   .crawlspace .tab.history .item-owners, .crawlspace .tab.history .item-history { list-style: none; margin: 0 0 8px; padding: 0; }
   .crawlspace .tab.history li { display: flex; align-items: baseline; gap: 6px; padding: 2px 0; }
   .crawlspace .tab.history li time { margin-left: auto; font-size: 11px; opacity: 0.6; }
+  /* The loot generator's notes and rolls (sheets/item-sheet.ts): GM only. */
+  .crawlspace .tab.history .loot-rolls { margin: 0 0 4px; padding-left: 18px; font-size: 12px; }
+  .crawlspace .tab.history .loot-rolls li { display: list-item; padding: 1px 0; }
+  .crawlspace .tab.description .loot-gm-notes { margin: 0 0 8px; padding: 4px 8px; border-left: 3px solid var(--hud-cyan, #83dfff); background: rgba(0, 0, 0, 0.15); font-size: 12px; }
+  .crawlspace .tab.description .loot-gm-notes p { margin: 2px 0 0; }
   .crawlspace .crawl-credit { margin-top: 10px; font-size: 11px; opacity: 0.8; }
 }
 

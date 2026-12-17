@@ -18,7 +18,7 @@
           <button type="button" class="icon" data-action="removeEntry" data-tooltip="{{localize 'CRAWLSPACE.Loot.Remove'}}"><i class="fa-solid fa-trash"></i></button>
         </div>
         {{#if entry.tags.length}}<p class="loot-tags">{{#each entry.tags}}<span class="tag">{{this}}</span>{{/each}}</p>{{/if}}
-        {{#if entry.expanded}}<p class="loot-entry-details">{{entry.description}}</p>{{/if}}
+        {{#if entry.expanded}}<p class="loot-entry-details" style="white-space: pre-line">{{entry.description}}</p>{{/if}}
       </li>
       {{/each}}
     </ol>

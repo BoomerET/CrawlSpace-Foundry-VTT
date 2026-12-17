@@ -5,8 +5,10 @@ import { normalizeHealing } from './healing'
 import { withManaRestore } from './manaRestore'
 import type { DatabaseContent } from '../api/types'
 import { normalizeAccessorySlot } from './equipmentSlots'
+import { cleanLegacyLootEntry, type LootNotes } from './lootDescriptions'
 
-export type InventoryItem = InventoryEntry & { id: string }
+/** `lootNotes`: a generated item's rolls and GM notes, kept out of its description (lootDescriptions.ts). */
+export type InventoryItem = InventoryEntry & { id: string; lootNotes?: LootNotes }
 export const statDefinitions = [
   { code: 'STR', name: 'Strength', mod: 'STR MOD' },
   { code: 'INT', name: 'Intelligence', mod: 'INT MOD' },
@@ -220,13 +222,8 @@ export function describeInventoryItem(item: InventoryEntry) {
     .join('; ')
 }
 
+/** A loot item ready to give: unequipped and collapsed. Items generated before readable descriptions are
+ * rewritten here, so a box rolled long ago still gives a clean item. */
 export function finalizeLootItem(item: InventoryItem): InventoryItem {
-  // Replace only the generated summary, preserving the GM's other notes.
-  const notes = item.notes.replace(/(?:^|\n)\[Structured loot\][\s\S]*$/, '')
-  return {
-    ...item,
-    equipped: false,
-    expanded: false,
-    notes: `${notes}\n[Structured loot] ${describeInventoryItem(item)}`.trim(),
-  }
+  return { ...(cleanLegacyLootEntry(item) ?? item), equipped: false, expanded: false }
 }

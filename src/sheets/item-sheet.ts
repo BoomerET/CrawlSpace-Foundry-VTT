@@ -373,6 +373,8 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
           relativeTo: item,
           secrets: item.isOwner,
         })
+        // What the loot generator left for the GM (lootDescriptions.ts), never shown to players.
+        context.lootGmNotes = game.user.isGM ? (item.getFlag('crawlspace', 'lootNotes')?.gm ?? []) : []
         break
       case 'build':
         Object.assign(context, await this.#buildContext())
@@ -382,6 +384,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         break
       case 'history':
         context.history = historyContext(item)
+        context.lootRolls = game.user.isGM ? (item.getFlag('crawlspace', 'lootNotes')?.rolls ?? []) : []
         break
       case 'rules':
         context.ids = documentIds(item)

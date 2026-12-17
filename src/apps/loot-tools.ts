@@ -251,8 +251,8 @@ export class ItemGenerator extends ApplicationV2 {
         item
           ? `<section class="generator-result">
         <h3>${esc(item.name)}</h3>
-        ${(item as any).notes ? `<p class="hint">${esc((item as any).notes)}</p>` : ''}
-        ${(item as any).description ? `<p>${esc((item as any).description)}</p>` : ''}
+        ${item.properties.details ? `<p style="white-space: pre-line">${esc(item.properties.details)}</p>` : ''}
+        ${(item.lootNotes?.gm ?? []).map((note) => `<p class="hint"><i class="fa-solid fa-user-secret"></i> ${esc(note)}</p>`).join('')}
         ${this.rolls.length ? `<details><summary>${game.i18n.localize('CRAWLSPACE.Generator.Rolls')}</summary><ul>${this.rolls.map((roll) => `<li>${esc(roll)}</li>`).join('')}</ul></details>` : ''}
         <div class="generator-give">
           <select name="recipient">${option('', game.i18n.localize('CRAWLSPACE.Generator.ToDirectory'), true)}${crawlers.map((actor: any) => option(actor.id, actor.name, false)).join('')}</select>

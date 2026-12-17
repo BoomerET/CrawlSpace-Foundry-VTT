@@ -240,7 +240,7 @@ export class CrawlerAwards extends HandlebarsApplicationMixin(ApplicationV2) {
         checked: entry.checked,
         rerollable: entry.kind !== 'database' && !preview.manual,
         tags: entry.item.tags ?? [],
-        description: describeInventoryItem(entry.item),
+        description: [entry.item.properties?.details?.trim() || describeInventoryItem(entry.item), ...(entry.item.lootNotes?.gm ?? []).map((note) => `GM: ${note}`)].join('\n'),
         expanded: this.expanded.has(entry.item.id),
       })),
     }

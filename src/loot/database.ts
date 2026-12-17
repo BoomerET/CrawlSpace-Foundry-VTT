@@ -130,7 +130,8 @@ export function foundryItemData(entry: InventoryItem & { foundry?: any; contentL
   const contentType = String((entry as any).properties?.contentLink?.content_type ?? '')
   const data: any = inventoryToItem(entry as any, contentType)
   data.system.equipped = data.type === 'tattoo' ? data.system.equipped : false
-  data.flags = { crawlspace: { lootItem: true } }
+  // The generator's rolls and GM notes stay off the description; the item sheet shows them to the GM.
+  data.flags = { crawlspace: { lootItem: true, ...(entry.lootNotes ? { lootNotes: foundry.utils.deepClone(entry.lootNotes) } : {}) } }
   return data
 }
 
