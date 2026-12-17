@@ -2754,6 +2754,16 @@
   .application.crawlspace.grinding-dialog .window-content { overflow-y: auto; }
 }
 
+/* The Grinding Hours window (apps/grinding-hours.ts): one row per count, its hint under the name. */
+@layer system {
+  .application.crawlspace.grinding-hours .grinding-hours-table { width: 100%; margin: 0; border: none; background: none; }
+  .application.crawlspace.grinding-hours .grinding-hours-table td { padding: 3px 0; vertical-align: middle; border: none; }
+  .application.crawlspace.grinding-hours .grinding-hours-table small { display: block; opacity: 0.75; }
+  .application.crawlspace.grinding-hours .grinding-hours-table td.hours { width: 1%; white-space: nowrap; text-align: right; }
+  .application.crawlspace.grinding-hours .grinding-hours-table td.hours input { width: 64px; }
+  .application.crawlspace.grinding-hours h4 { margin: 6px 0 0; }
+}
+
 /* ---- Crawler Awards and the loot box generator ---- */
 @layer system {
   .application.crawlspace.crawler-awards { max-height: 90vh; }

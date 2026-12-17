@@ -12,6 +12,7 @@ import { gameDay } from '../game-day'
 import { rankCap } from '../effects/rank-cap'
 import { penaltyModifiers, rollD20 } from '../dice/rolls'
 import { currentSpace } from './personal-space'
+import { levelPetsWith } from './pets'
 
 const TRAINED = 'spaceTrained'
 
@@ -114,7 +115,8 @@ export async function trainIn(space: any, crawler: any) {
     lines.push(g('CheckResult', { name: item.name, total: roll.roll.total, rank, result: g(passed ? 'Advanced' : 'NotAdvanced') }))
   }
   // The training hours count toward the crawler's level, as grinding hours do.
-  let level = Math.floor(Number(crawler.system.details?.level) || 0)
+  const startLevel = Math.floor(Number(crawler.system.details?.level) || 0)
+  let level = startLevel
   if (trained && countsForLevel) lines.push(t('TrainLevelHours', { hours: training.hours * trained, banked: state.levelHours, level }))
   if (trained && countsForLevel && level > 0 && state.levelHours >= level) {
     const others = game.actors.filter((actor: any) => actor.type === 'crawler' && actor !== crawler).map((actor: any) => Number(actor.system.details?.level) || 0)
@@ -130,6 +132,8 @@ export async function trainIn(space: any, crawler: any) {
     'system.details.level': level,
   })
   if (updates.length) await crawler.updateEmbeddedDocuments('Item', updates)
+  // Its pets level with it; the training hours themselves are the crawler's alone.
+  if (level > startLevel) lines.push(...(await levelPetsWith(crawler, level - startLevel)))
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor: crawler }),
     content: `<div class="crawlspace chat-card"><h3>${esc(t('TrainCard', { name: crawler.name, room: room.name }))}</h3><ul>${lines.map((line) => `<li>${esc(line)}</li>`).join('')}</ul></div>`,

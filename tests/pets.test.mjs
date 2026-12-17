@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   animalDifficulty,
   canCarry,
@@ -8,6 +9,7 @@ import {
   mountHealthSlots,
   petHealthSlots,
   petLevelAfterCrawlerLevel,
+  petLevelAfterCrawlerLevels,
   petPendingStatPoints,
   ranksFollowFloor,
   regenerationAfterDeath,
@@ -23,6 +25,14 @@ test('pets level twice per crawler level until 15, then once', () => {
   assert.equal(petLevelAfterCrawlerLevel(14), 15)
   assert.equal(petLevelAfterCrawlerLevel(15), 16)
   assert.equal(petLevelAfterCrawlerLevel(20), 21)
+})
+
+test('a crawler gaining several levels at once (1d2 grinding, an award) levels its pet once for each', () => {
+  assert.equal(petLevelAfterCrawlerLevels(1, 1), 3)
+  assert.equal(petLevelAfterCrawlerLevels(1, 2), 5)
+  assert.equal(petLevelAfterCrawlerLevels(13, 2), 16)
+  assert.equal(petLevelAfterCrawlerLevels(4, 0), 4)
+  assert.equal(petLevelAfterCrawlerLevels(4, -1), 4)
 })
 
 test('pet health slots: size at level 1, +1 a level, at most 10; mounts keep their size', () => {
@@ -84,4 +94,10 @@ test('durations per Rank scale with the Rank and stay manual without one', () =>
   assert.equal(durationSeconds('1 minute per Rank', 0), null)
   assert.equal(durationSeconds('10 minutes'), 600)
   assert.equal(durationSeconds('1 hour or 1 hour'), 3600)
+})
+
+test('a pet places its stat points from Floor 3, as a crawler does', () => {
+  const source = readFileSync(new URL('../src/actors/pets.ts', import.meta.url), 'utf8')
+  const assign = source.slice(source.indexOf('export async function assignPetStats'))
+  assert.match(assign.slice(0, assign.indexOf('DialogV2.prompt')), /if \(!canAssignStats\(Number\(actor\.system\.floor\) \|\| 0\)\) return/)
 })

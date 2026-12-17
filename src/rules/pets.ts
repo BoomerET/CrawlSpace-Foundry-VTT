@@ -31,6 +31,13 @@ export function petLevelAfterCrawlerLevel(level: unknown) {
   return current < PET_MATURE_LEVEL ? Math.min(PET_MATURE_LEVEL, current + 2) : current + 1
 }
 
+/** The pet's level after its crawler gains several levels at once (a 1d2 from grinding, a Boss award): one step each. */
+export function petLevelAfterCrawlerLevels(level: unknown, gained: unknown) {
+  let current = Math.max(1, whole(level))
+  for (let step = 0; step < whole(gained); step++) current = petLevelAfterCrawlerLevel(current)
+  return current
+}
+
 /** Stat points waiting to be placed: 3 for each level gained since the last time they were placed. */
 export const petPendingStatPoints = (level: unknown, allocatedThrough: unknown) => PET_STAT_POINTS * Math.max(0, whole(level) - Math.max(1, whole(allocatedThrough)))
 

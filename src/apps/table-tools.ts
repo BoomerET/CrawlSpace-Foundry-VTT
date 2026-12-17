@@ -8,6 +8,7 @@ import { gmTool, registerGmTool } from '../socket'
 import { advanceTime } from '../time'
 import { gameDay } from '../game-day'
 import { partyCrawlers } from '../actors/party'
+import { levelPetsWith } from '../actors/pets'
 import { BOSS_KILL_CARD } from '../rules/crawler-awards'
 import { naturalD20, penaltyModifiers, rollCheck, rollDamage, type Modifier } from '../dice/rolls'
 import { STATS, type StatKey } from '../config'
@@ -223,14 +224,17 @@ export async function awardLevels(button: HTMLElement) {
   if (!game.user.isGM) return ui.notifications.warn(t('GMOnly'))
   const amount = Math.floor(Number(button.dataset.amount) || 0)
   const names: string[] = []
+  const pets: string[] = []
   for (const uuid of String(button.dataset.uuids ?? '').split(',').filter(Boolean)) {
     const actor: any = await fromUuid(uuid)
     if (actor?.type !== 'crawler') continue
     await actor.update({ 'system.details.level': (Number(actor.system.details.level) || 0) + amount })
     names.push(actor.name)
+    // Awarded levels are level-ups like any other: the crawler's pets level with it.
+    pets.push(...(await levelPetsWith(actor, amount)))
   }
   button.setAttribute('disabled', '')
-  if (names.length) await ChatMessage.create({ speaker: SYSTEM_SPEAKER(), content: `<div class="crawl-card level-award"><p>${esc(t('Awarded', { names: names.join(', '), n: amount }))}</p></div>` })
+  if (names.length) await ChatMessage.create({ speaker: SYSTEM_SPEAKER(), content: `<div class="crawl-card level-award"><p>${esc(t('Awarded', { names: names.join(', '), n: amount }))}</p>${pets.length ? `<ul>${pets.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>` : ''}</div>` })
 }
 
 /** A Boss or a crawler went down to a crawler's damage (effects/kill-marks.ts): offer the levels. */

@@ -22,6 +22,7 @@ import { consumableKind } from '../rules/compendium-browser'
 import { applyFollowerAbility, assignPetStats, commandFollower, currentPetRole, hasRegeneration, isFollowerAbility, petRoles, regeneratePet, setPetRole, tameFollower } from '../actors/pets'
 import { ATTITUDES } from '../rules/pets'
 import { pendingStatPoints } from '../rules/upkeep'
+import { grindingBadge, openGrindingHours } from '../apps/grinding-hours'
 import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, resolveAttack, rowAmmunition, UNARMED_ID, unarmedRow } from '../actors/attacks'
 import { compatibleAmmo, isInfiniteAmmo } from '../rules/ammunition'
 import { handlingSkillNames, isExplosive } from '../rules/explosives'
@@ -616,6 +617,7 @@ export class CrawlerSheet extends CrawlActorSheet {
       upkeep: CrawlerSheet.#onUpkeep,
       openKills: CrawlerSheet.#onOpenKills,
       levelUp: CrawlerSheet.#onLevelUp,
+      grindingHours: CrawlerSheet.#onGrindingHours,
       openEffects: CrawlerSheet.#onOpenEffects,
       addClub: CrawlerSheet.#onAddClub,
       removeClub: CrawlerSheet.#onRemoveClub,
@@ -737,6 +739,7 @@ export class CrawlerSheet extends CrawlActorSheet {
         )
         context.anyShield = context.shieldBoxes.length + context.conditionShieldBoxes.length > 0
         context.pendingStatPoints = pendingStatPoints(system.details.level, system.upkeep.allocatedThroughLevel)
+        context.grinding = grindingBadge(this.actor)
         break
       case 'tabs': {
         for (const tab of Object.values(context.tabs ?? {}) as any[]) tab.svg = TAB_ICONS[tab.id] ?? ''
@@ -1171,6 +1174,10 @@ export class CrawlerSheet extends CrawlActorSheet {
   static async #onLevelUp(this: CrawlerSheet) {
     // Through upkeep, so a player's goes to the GM and the "Automate upkeep" setting applies.
     return upkeepAction([this.actor.uuid], 'level')
+  }
+
+  static async #onGrindingHours(this: CrawlerSheet) {
+    return openGrindingHours(this.actor)
   }
 
   static async #onOpenEffects(this: CrawlerSheet) {

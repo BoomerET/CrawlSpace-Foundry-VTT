@@ -7,12 +7,13 @@ import { STATS } from '../config'
 import { rollCheck } from '../dice/rolls'
 import { findCompendiumEntry } from '../import/fill-damage'
 import { DAY_SECONDS } from '../rules/time'
+import { canAssignStats } from '../rules/upkeep'
 import {
   PET_START,
   PET_STAT_KEYS,
   animalDifficulty,
   guideResult,
-  petLevelAfterCrawlerLevel,
+  petLevelAfterCrawlerLevels,
   petPendingStatPoints,
   regenerationAfterDeath,
   tameResult,
@@ -106,23 +107,33 @@ export async function tameFollower(actor: any, options: { fast?: boolean } = {})
   return card(actor, `<p>${t(`TameResult.${result.outcome}`, { name: esc(actor.name), attitude: t(`Attitude.${result.attitude}`) })}</p>`)
 }
 
-/** A crawler's level-up: each pet gains two levels until level 15, then one. Returns report lines. */
-export async function levelPetsWith(crawler: any): Promise<string[]> {
+/**
+ * A crawler's level-up, however it came (Party Upkeep, grinding, Personal Space training, a level award): each pet
+ * gains two levels per crawler level until level 15, then one. Grinding hours themselves never reach the pet; only
+ * the crawler's levels do. Returns report lines.
+ */
+export async function levelPetsWith(crawler: any, gained = 1): Promise<string[]> {
   const lines: string[] = []
+  if (!(gained > 0)) return lines
   for (const pet of followersOf(crawler).filter((actor: any) => actor.type === 'companion' && actor.system.kind === 'pet')) {
     const before = Number(pet.system.level) || 1
-    const level = petLevelAfterCrawlerLevel(before)
-    if (level === before) continue
+    const level = petLevelAfterCrawlerLevels(before, gained)
+    // A pet follows its crawler's owners (companions.ts); one this user can't edit is left to its own owners.
+    if (level === before || !pet.isOwner) continue
     await pet.update({ 'system.level': level })
     lines.push(t('LevelledUp', { name: pet.name, level, points: petPendingStatPoints(level, pet.system.pet.allocatedThrough) }))
   }
   return lines
 }
 
-/** Place a pet's waiting stat points: 3 per level gained, anywhere but INT. */
+/**
+ * Place a pet's waiting stat points: 3 per level gained, anywhere but INT. They work like a crawler's, so they wait
+ * for Floor 3 as a crawler's do; until then they bank.
+ */
 export async function assignPetStats(actor: any) {
   const points = petPendingStatPoints(actor.system.level, actor.system.pet.allocatedThrough)
   if (!points) return ui.notifications.info(game.i18n.localize('CRAWLSPACE.Upkeep.NoPoints'))
+  if (!canAssignStats(Number(actor.system.floor) || 0)) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Upkeep.FloorThree'))
   const content = `<p>${esc(t('AssignHint', { points }))}</p>${PET_STAT_KEYS.map(
     (key) => `<div class="form-group"><label>${STATS[key].label} (${actor.system.attributes[key].value ?? 0})</label><input type="number" name="${key}" value="0" min="0" step="1"></div>`,
   ).join('')}`
