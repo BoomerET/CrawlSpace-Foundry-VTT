@@ -2,7 +2,7 @@ import { areaEditorContext, bindAreaEditor, hasAreas } from '../effects/areas'
 import { CHECK_TYPES, DAMAGE_TYPES, GEAR_SLOTS, STATS } from '../config'
 import { prepareLootBox } from '../apps/awards'
 import { boxSummary, databaseRows, inventoryFromFoundry, rowKey } from '../loot/database'
-import { fitsInBox } from '../rules/box-contents'
+import { addedQuantity, enteredQuantity, fitsInBox, isRolledQuantity } from '../rules/box-contents'
 import { lootTiers, lootTypes } from '../crawlspace-shared/shared/lootData'
 import { REWARD_TYPES } from '../actors/achievement-rewards'
 import { linkSpec, type BuildLink, type LinkKind } from '../rules/build-links'
@@ -165,7 +165,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       lootEdit: item.type === 'lootBox' && game.user.isGM && this.isEditable,
       lootContents:
         item.type === 'lootBox' && Array.isArray(system.loot?.items)
-          ? { gold: Math.max(0, Math.floor(Number(system.loot.gold) || 0)), items: system.loot.items.map((entry: any, index: number) => ({ index, name: entry.name, quantity: Math.max(1, Math.floor(Number(entry.quantity)) || 1) })) }
+          ? { gold: Math.max(0, Math.floor(Number(system.loot.gold) || 0)), items: system.loot.items.map((entry: any, index: number) => ({ index, name: entry.name, quantity: isRolledQuantity(entry.quantity) ? String(entry.quantity).trim() : Math.max(1, Math.floor(Number(entry.quantity)) || 1) })) }
           : null,
       systemSource: item._source.system,
       systemFields: system.schema.fields,
@@ -545,7 +545,13 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         const index = Number(input.closest<HTMLElement>('[data-loot-index]')?.dataset.lootIndex)
         const loot = this.#lootSource()
         if (!loot.items[index]) return
-        loot.items[index].quantity = String(Math.max(1, Math.floor(Number(input.value)) || 1))
+        // A number or a roll formula ("1d4", "2d6+1"), rolled when the box is opened. Anything else is refused.
+        const quantity = enteredQuantity(input.value, (formula) => Roll.validate(formula))
+        if (quantity === null) {
+          ui.notifications.warn(game.i18n.format('CRAWLSPACE.Loot.BadQuantity', { value: input.value }))
+          return this.render()
+        }
+        loot.items[index].quantity = quantity
         this.#saveLoot(loot)
       })
     zone.querySelector<HTMLInputElement>('input[data-loot-gold]')?.addEventListener('change', (event) => {
@@ -595,7 +601,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const quantity = Math.max(1, Math.floor(Number(dropped.system?.quantity)) || 1)
     // The same item again adds to its count rather than listing it twice.
     const same = loot.items.find((item: any) => item.name === entry.name && !!item.foundry === !!entry.foundry)
-    if (same) same.quantity = String(Math.max(1, Math.floor(Number(same.quantity)) || 1) + quantity)
+    if (same) same.quantity = addedQuantity(same.quantity, quantity)
     else loot.items.push({ ...entry, quantity: String(quantity) })
     await this.#saveLoot(loot)
   }

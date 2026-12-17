@@ -17,7 +17,7 @@ import { awardNumber, awardsEach, BOSS_KILL_CARD, boxIdentity, missingBoxes } fr
 import { membersOfParty, partyKeyFor, playersPartyCrawlers } from '../actors/party'
 import { isCrawler } from '../rules/party'
 import { contextFor, inventoryFromFoundry, rowKey, type DatabaseRow } from '../loot/database'
-import { fitsInBox } from '../rules/box-contents'
+import { enteredQuantity, fitsInBox } from '../rules/box-contents'
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api
 
@@ -622,8 +622,12 @@ function applyPreview(preview: Preview, data: any) {
     const fields = data.entry?.[index]
     if (fields === undefined) continue
     if ('checked' in fields || !preview.manual) entry.checked = !!fields.checked
-    // The GM's count stands: whole numbers from 1 up.
-    if (fields.quantity !== undefined) entry.item.quantity = String(Math.max(1, Math.floor(Number(fields.quantity)) || 1))
+    // The GM's count stands: a whole number from 1 up, or a roll formula ("1d4", "2d6+1") rolled when the box is opened.
+    if (fields.quantity !== undefined && String(fields.quantity).trim() !== String(entry.item.quantity ?? '').trim()) {
+      const quantity = enteredQuantity(fields.quantity, (formula) => Roll.validate(formula))
+      if (quantity === null) ui.notifications.warn(game.i18n.format('CRAWLSPACE.Loot.BadQuantity', { value: fields.quantity }))
+      else entry.item.quantity = quantity
+    }
   }
 }
 

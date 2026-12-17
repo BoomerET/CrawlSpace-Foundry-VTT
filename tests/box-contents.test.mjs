@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { buildSync } from 'esbuild'
-import { BOX_CONTENT_TYPES, fitsInBox, keepsRecord, openingGold, planGold, stacksFromBox } from '../src/rules/box-contents.ts'
+import { BOX_CONTENT_TYPES, addedQuantity, enteredQuantity, fitsInBox, isRolledQuantity, keepsRecord, openedQuantity, openingGold, planGold, stacksFromBox } from '../src/rules/box-contents.ts'
 import { LOOT_TYPES } from '../src/rules/looting.ts'
 
 // The loot tables use the shared loot data's extensionless imports: bundled for Node, as loot-tables.test.mjs does.
@@ -56,4 +56,45 @@ test('the Default box’s tier gold is what a box rolls at opening, and none whe
   assert.equal(planGold(planCell(cell, options(false))), 0)
   assert.equal(planGold(planCell(cell, { ...options(true), settings: { generosity: 1.5 } })), 63)
   assert.equal(planGold(planCell(cell, { ...options(true), settings: { gold: false } })), 0)
+})
+
+// Foundry's Roll.validate stands in: dice, numbers and arithmetic.
+const validate = (formula) => /^[\dd+\-*/() ]+$/i.test(formula) && /\d/.test(formula)
+
+test('a sealed count is a plain number or a roll formula', () => {
+  assert.equal(enteredQuantity('3', validate), '3')
+  assert.equal(enteredQuantity(' 2.7 ', validate), '2')
+  assert.equal(enteredQuantity('0', validate), '1')
+  for (const formula of ['1d4', '2d6+1', '1d3*10']) assert.equal(enteredQuantity(formula, validate), formula)
+  assert.equal(enteredQuantity(' 1d4 ', validate), '1d4')
+  assert.equal(enteredQuantity('lots', validate), null)
+  assert.equal(enteredQuantity('', validate), null)
+  // Actor data has no place in a box's count.
+  assert.equal(enteredQuantity('@level', () => true), null)
+  assert.equal(isRolledQuantity('1d4'), true)
+  assert.equal(isRolledQuantity('4'), false)
+  assert.equal(isRolledQuantity(4), false)
+  assert.equal(isRolledQuantity(undefined), false)
+})
+
+test('an opened box rolls formula counts, rounded down, never below 0', async () => {
+  const rolled = []
+  const roll = (value) => (formula) => (rolled.push(formula), value)
+  assert.equal(await openedQuantity('2d6+1', roll(9)), 9)
+  assert.equal(await openedQuantity('1d3*10', roll(14.9)), 14)
+  assert.equal(await openedQuantity('1d4-2', roll(-1)), 0)
+  assert.equal(await openedQuantity('1d4', async () => 3), 3)
+  assert.deepEqual(rolled, ['2d6+1', '1d3*10', '1d4-2'])
+  // Plain counts, as old boxes hold them, aren't rolled.
+  const never = () => assert.fail('a plain count was rolled')
+  assert.equal(await openedQuantity('3', never), 3)
+  assert.equal(await openedQuantity(5, never), 5)
+  assert.equal(await openedQuantity(undefined, never), 1)
+  assert.equal(await openedQuantity('0', never), 1)
+})
+
+test('dropping more of an item adds to its count, or onto its formula', () => {
+  assert.equal(addedQuantity('2', 3), '5')
+  assert.equal(addedQuantity(undefined, 1), '2')
+  assert.equal(addedQuantity('1d4', 2), '1d4+2')
 })
