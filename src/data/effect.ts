@@ -102,8 +102,9 @@ export function createEffectDataModel() {
       if (actorTurnedOff(effect)) return 'off'
       // Broken gear does nothing until it is repaired.
       if (item.system?.broken) return 'broken'
-      // A spell's own effects aren't always on: casting it puts a copy on the caster (applyCastEffects).
-      if (item.type === 'spell' && effect.transfer) return 'cast'
+      // A spell's own effects aren't always on: casting it puts a copy on the caster (applyCastEffects). An Always on
+      // effect is the exception: knowing the spell is enough (Soul Collector's kill bonus waits for a killing blow).
+      if (item.type === 'spell' && effect.transfer && !effect.flags?.crawlspace?.alwaysOn) return 'cast'
       if (['weapon', 'equipment', 'tattoo'].includes(item.type) && !item.system.equipped) return 'unequipped'
       const from = this.requiredRank ?? null
       const until = this.untilRank ?? null

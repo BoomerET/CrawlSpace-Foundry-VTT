@@ -6,7 +6,7 @@
  */
 import { ALWAYS_TRIGGERED, RULE_TYPES, ruleById } from '../effects/rules.ts'
 import { CHOICE_KINDS, readChoice, type BenefitChoice } from '../effects/benefit-rules.ts'
-import { TRIGGERS, TRIGGER_LIMITS, wrapTriggered } from '../effects/trigger-events.ts'
+import { FOE_LEVELS, TRIGGERS, TRIGGER_LIMITS, wrapTriggered } from '../effects/trigger-events.ts'
 import { buildEffect, raceClassBuild, rankedSystem, stableId, toHtml } from './convert.ts'
 
 export const FORMAT_VERSION = 1
@@ -14,14 +14,14 @@ export const ENTRY_TYPES = ['race', 'class', 'skill', 'spell'] as const
 export type EntryType = (typeof ENTRY_TYPES)[number]
 
 /** A rule in short form: its id, its fields by name, and optionally a trigger (when, timing, limit, uses, with). */
-export type RuleSpec = { rule: string; when?: string; timing?: string; limit?: string; uses?: number; with?: string; [field: string]: unknown }
+export type RuleSpec = { rule: string; when?: string; timing?: string; limit?: string; uses?: number; with?: string; foe?: string; [field: string]: unknown }
 
 /** Rules that belong together on one effect: a benefit's, with the choice they ask for. */
 export type RuleGroup = { benefit?: string; name?: string; choice?: unknown; fromRank?: number; rules: RuleSpec[] }
 
 export class FormatError extends Error {}
 
-const TRIGGER_KEYS = ['rule', 'when', 'timing', 'limit', 'uses', 'with']
+const TRIGGER_KEYS = ['rule', 'when', 'timing', 'limit', 'uses', 'with', 'foe']
 const ICONS: Record<EntryType, string> = { race: 'icons/svg/mystery-man.svg', class: 'icons/svg/combat.svg', skill: 'icons/svg/book.svg', spell: 'icons/svg/lightning.svg' }
 const str = (value: unknown) => (value === undefined || value === null ? '' : String(value)).trim()
 const int = (value: unknown) => (Number.isFinite(Number(value)) ? Math.floor(Number(value)) : 0)
@@ -45,7 +45,8 @@ export function compileRule(spec: RuleSpec, where = 'rule'): Record<string, unkn
   if (!when || when === 'always') return change
   if (!(TRIGGERS as readonly string[]).includes(when)) throw new FormatError(`${where} (${spec.rule}): unknown trigger "${when}"`)
   if (spec.limit && !(TRIGGER_LIMITS as readonly string[]).includes(String(spec.limit))) throw new FormatError(`${where} (${spec.rule}): limit must be one of ${TRIGGER_LIMITS.filter(Boolean).join(', ')}`)
-  return wrapTriggered(change, when, spec.timing === 'after' ? 'after' : 'before', { limit: str(spec.limit), uses: spec.uses, with: str(spec.with) })
+  if (spec.foe && !(FOE_LEVELS as readonly string[]).includes(String(spec.foe))) throw new FormatError(`${where} (${spec.rule}): foe must be one of ${FOE_LEVELS.filter(Boolean).join(', ')}`)
+  return wrapTriggered(change, when, spec.timing === 'after' ? 'after' : 'before', { limit: str(spec.limit), uses: spec.uses, with: str(spec.with), foe: str(spec.foe) })
 }
 
 function checkChoice(value: unknown, where: string): BenefitChoice | null {

@@ -2314,6 +2314,7 @@
         "condition": "Condition",
         "stacks": "Stacks",
         "stacksOrAll": "Stacks (0 = all)",
+        "stackUpTo": "Stack up to (blank: a new copy each time; a number or RANK)",
         "text": "Text",
         "when": "When",
         "timing": "Timing",
@@ -2322,6 +2323,7 @@
         "limit": "Limit",
         "uses": "Uses per limit",
         "with": "Only attacks with",
+        "foe": "Only against",
         "dieTarget": "Rolls (comma list: This item, Damage, Healing, Intervene, Call a Play, Help, All, or a skill, spell or weapon by name)",
         "dieValue": "Die size"
       },
@@ -2503,6 +2505,11 @@
         "combat": "Once per combat",
         "day": "Once per day",
         "floor": "Once per floor"
+      },
+      "Foe": {
+        "any": "Anyone",
+        "halfLevel": "A foe of at least half your level",
+        "level": "A foe of at least your level"
       }
     },
     "Browser": {

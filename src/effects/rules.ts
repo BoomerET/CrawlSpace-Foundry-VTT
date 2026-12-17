@@ -7,7 +7,7 @@ import { lossScope } from '../rules/mod-loss.ts'
 import { DAMAGE_TYPES, STATS, STAT_KEYS, statKeyFromCode } from '../config.ts'
 import { DEBUFFS } from '../rules/debuffs.ts'
 import { CUSTOM_CHANGE_TYPES } from './mapping.ts'
-import { TRIGGER_GROUPS, TRIGGER_LIMITS, unwrapTriggered, wrapTriggered } from './trigger-events.ts'
+import { FOE_LEVELS, TRIGGER_GROUPS, TRIGGER_LIMITS, unwrapTriggered, wrapTriggered } from './trigger-events.ts'
 import { formConfig } from '../rules/forms.ts'
 import { MOVEMENT_RULES } from '../rules/action-economy.ts'
 import { DIE_LADDER, DIE_TARGETS } from '../rules/die-size.ts'
@@ -43,6 +43,7 @@ type Field = {
     | 'condition'
     | 'trigger'
     | 'timing'
+    | 'foe'
     | 'applyTarget'
     | 'damageScope'
     | 'yesNo'
@@ -175,9 +176,15 @@ const SPLIT_SPECIALS: RuleType[] = [
   // Always triggered: a condition on yourself or the other side of the roll.
   specialRule(
     'applyCondition',
-    [field('condition', 'condition', 'condition'), field('stacks', 'stacks', 'number'), field('target', 'appliesTo', 'applyTarget')],
-    (d) => ({ condition: d.condition ?? '', stacks: d.stacks ?? 1, target: d.target === 'other' ? 'other' : 'self' }),
-    (v) => ({ condition: String(v.condition ?? '').trim(), stacks: Math.max(1, Math.floor(num(v.stacks) || 1)), target: v.target === 'other' ? 'other' : 'self' }),
+    [field('condition', 'condition', 'condition'), field('stacks', 'stacks', 'number'), field('target', 'appliesTo', 'applyTarget'), field('upTo', 'stackUpTo', 'text')],
+    (d) => ({ condition: d.condition ?? '', stacks: d.stacks ?? 1, target: d.target === 'other' ? 'other' : 'self', upTo: d.upTo ?? '' }),
+    (v) => ({
+      condition: String(v.condition ?? '').trim(),
+      stacks: Math.max(1, Math.floor(num(v.stacks) || 1)),
+      target: v.target === 'other' ? 'other' : 'self',
+      // Again adds stacks to the copy it gave, up to a number or RANK (triggers.ts applyTriggeredCondition).
+      ...(String(v.upTo ?? '').trim() ? { upTo: String(v.upTo).trim().toUpperCase() === 'RANK' ? 'RANK' : String(Math.max(0, Math.floor(num(v.upTo) || 0))) } : {}),
+    }),
   ),
   // The inverse of Apply Condition (an Antidote): take stacks off a condition, removing it at the last one; 0
   // removes it outright. With a trigger it acts like Apply Condition; with none it acts when the effect is given
@@ -480,6 +487,7 @@ const OPTIONS: Record<string, () => { value: string; label: string }[]> = {
   checkTier: () => ['success', 'amazing', 'critical'].map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.CheckTier.${value}`) })),
   rewardKind: () => REWARD_KINDS.map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.RewardKind.${value}`) })),
   limit: () => TRIGGER_LIMITS.map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.Limit.${value || 'none'}`) })),
+  foe: () => FOE_LEVELS.map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Rules.Foe.${value || 'any'}`) })),
   dieValue: () => [
     ...[-3, -2, -1, 1, 2, 3].map((step) => ({ value: step > 0 ? `+${step}` : String(step), label: game.i18n.format(`CRAWLSPACE.Rules.DieValue.${step > 0 ? 'up' : 'down'}`, { n: Math.abs(step) }) })),
     ...DIE_LADDER.map((sides) => ({ value: `d${sides}`, label: game.i18n.format('CRAWLSPACE.Rules.DieValue.set', { die: `d${sides}` }) })),
@@ -501,6 +509,7 @@ export function rulesContext(effect: any) {
       limit: triggered?.limit ?? '',
       uses: triggered?.uses ?? 1,
       with: triggered?.with ?? '',
+      foe: triggered?.foe ?? '',
     }
     const fields: Field[] = [...rule.fields, { name: 'when', label: 'CRAWLSPACE.Rules.Field.when', kind: 'trigger' }]
     if (triggered)
@@ -509,6 +518,7 @@ export function rulesContext(effect: any) {
         { name: 'limit', label: 'CRAWLSPACE.Rules.Field.limit', kind: 'limit' },
         { name: 'uses', label: 'CRAWLSPACE.Rules.Field.uses', kind: 'number' },
         { name: 'with', label: 'CRAWLSPACE.Rules.Field.with', kind: 'text' },
+        { name: 'foe', label: 'CRAWLSPACE.Rules.Field.foe', kind: 'foe' },
       )
     return {
       index,
@@ -609,7 +619,7 @@ function changeFromBlock(block: HTMLElement): Change {
     values[input.dataset.ruleField as string] = input.value
   const change = rule.write(values)
   const when = values.when && values.when !== 'always' ? String(values.when) : ALWAYS_TRIGGERED[rule.id]
-  return when ? wrapTriggered(change, when, values.timing === 'after' ? 'after' : 'before', { limit: values.limit, uses: values.uses, with: values.with }) : change
+  return when ? wrapTriggered(change, when, values.timing === 'after' ? 'after' : 'before', { limit: values.limit, uses: values.uses, with: values.with, foe: values.foe }) : change
 }
 
 async function writeChanges(effect: any, mutate: (changes: Change[]) => void) {

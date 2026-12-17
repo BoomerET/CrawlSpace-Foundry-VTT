@@ -29,7 +29,8 @@ export function useConditions(item: any): any[] {
 
 /** A spell's own effects ("Applies to the owner") that its caster gets when casting it, at its current Rank. */
 export function castSelfEffects(item: any): any[] {
-  return item?.type === 'spell' ? rankedEffects(item, true).filter((effect: any) => !effect.disabled) : []
+  // An Always on effect already works while the spell is known: casting doesn't copy it.
+  return item?.type === 'spell' ? rankedEffects(item, true).filter((effect: any) => !effect.disabled && !effect.flags?.crawlspace?.alwaysOn) : []
 }
 
 /**

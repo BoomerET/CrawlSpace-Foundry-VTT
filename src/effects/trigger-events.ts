@@ -48,8 +48,38 @@ export type Timing = 'before' | 'after'
 export const TRIGGER_LIMITS = ['', 'round', 'combat', 'day', 'floor'] as const
 export type TriggerLimit = (typeof TRIGGER_LIMITS)[number]
 
+/**
+ * Who the other side must be for the rule to fire, by level: anyone, a foe of at least half your level (Soul
+ * Collector's killing blow), or at least your level.
+ */
+export const FOE_LEVELS = ['', 'halfLevel', 'level'] as const
+
 /** Extra settings a triggered rule can carry besides its trigger and timing. */
-export type TriggerOptions = { limit?: string; uses?: number; with?: string }
+export type TriggerOptions = { limit?: string; uses?: number; with?: string; foe?: string }
+
+/** Does the other side's level meet the rule's foe setting? An unknown level never holds a rule back. */
+export function foeLevelMet(foe: unknown, ownLevel: unknown, otherLevel: unknown) {
+  if (foe !== 'halfLevel' && foe !== 'level') return true
+  const own = Number(ownLevel)
+  const other = Number(otherLevel)
+  if (ownLevel === null || ownLevel === undefined || otherLevel === null || otherLevel === undefined || !Number.isFinite(own) || !Number.isFinite(other)) return true
+  return other >= (foe === 'halfLevel' ? Math.floor(own / 2) : own)
+}
+
+/**
+ * Apply Condition's "stack up to": blank (a new copy each time, as before), a number, or RANK (the Rank of the
+ * skill or spell the rule is on). 0 when it doesn't stack.
+ */
+export function stackLimit(value: unknown, rank: unknown) {
+  const text = String(value ?? '').trim()
+  if (!text) return 0
+  if (/^rank$/i.test(text)) return Math.max(0, Math.floor(Number(rank) || 0))
+  return Math.max(0, Math.floor(Number(text) || 0))
+}
+
+/** The stacks a stacking condition has after `add` more, never above its limit (and at least 1). */
+export const nextStacks = (current: unknown, add: unknown, limit: number) =>
+  Math.max(1, Math.min(limit > 0 ? limit : Infinity, Math.floor(Number(current) || 0) + Math.max(1, Math.floor(Number(add) || 1))))
 
 /** The trigger groups, for the editor's dropdown. */
 export const TRIGGER_GROUPS: { id: string; triggers: TriggerEvent[] }[] = [
@@ -111,6 +141,8 @@ export type TriggerEntry = {
   uses?: number
   /** Only for attacks made with these skills, spells or weapons (comma-separated; "Weapon" is any weapon). */
   with?: string
+  /** Only when the other side's level is high enough (FOE_LEVELS). */
+  foe?: string
 }
 
 /** Item types whose rolls are their own: their roll triggers only count for rolls made with them. */
@@ -124,7 +156,7 @@ const ROLLING_ITEMS = ['weapon', 'skill', 'spell', 'consumable', 'ammunition']
 export function matchTriggers(
   entries: TriggerEntry[],
   events: string[],
-  context: { timing: Timing; afterPhase: boolean; sources?: string[] },
+  context: { timing: Timing; afterPhase: boolean; sources?: string[]; levels?: { own?: number | null; other?: number | null } },
 ) {
   const sources = (context.sources ?? []).map((name) => String(name).trim().toLowerCase())
   return entries.filter((entry) => {
@@ -133,6 +165,8 @@ export function matchTriggers(
     // "When you kill a foe with a Pugilism attack": only attacks made with what the rule names.
     const wanted = splitNames(entry.with)
     if (wanted.length && !wanted.some((name) => sources.includes(name))) return false
+    // "A foe of at least half your level": the other side's level against yours.
+    if (entry.foe && !foeLevelMet(entry.foe, context.levels?.own, context.levels?.other)) return false
     // A sword's "on an Amazing Success" is about the sword's attacks, not every check its wielder makes.
     if (entry.when.startsWith('roll') && ROLLING_ITEMS.includes(entry.itemType)) return sources.includes(entry.itemName.trim().toLowerCase())
     // An item's "On use" rule is about using that item, not anything else its owner uses.
@@ -191,6 +225,7 @@ export function unwrapTriggered(change: { type: string; value: unknown }) {
     limit: (TRIGGER_LIMITS as readonly string[]).includes(data.limit) ? String(data.limit) : '',
     uses: Math.max(1, Math.floor(Number(data.uses) || 1)),
     with: String(data.with ?? '').trim(),
+    foe: (FOE_LEVELS as readonly string[]).includes(data.foe) ? String(data.foe) : '',
     change: { key: String(inner.key ?? ''), type: String(inner.type ?? 'add'), value: inner.value ?? '' },
   }
 }
@@ -203,6 +238,7 @@ export function wrapTriggered(change: { key: string; type: string; value: unknow
     if (Math.floor(Number(options.uses) || 1) > 1) extra.uses = Math.floor(Number(options.uses))
   }
   if (String(options.with ?? '').trim()) extra.with = String(options.with).trim()
+  if (options.foe && (FOE_LEVELS as readonly string[]).includes(options.foe)) extra.foe = options.foe
   return {
     key: change.key,
     type: TRIGGERED_TYPE,

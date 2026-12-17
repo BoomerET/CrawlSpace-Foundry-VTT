@@ -9,10 +9,10 @@
 import { debuffByName } from '../rules/debuffs'
 import { floorCheckDc } from '../rules/floor-checks'
 import { rollCheck } from '../dice/rolls'
-import { giveCondition } from './use-conditions'
+import { conditionData, giveCondition, useConditions } from './use-conditions'
 import { reduceCondition } from './stacks'
 import { meetsTier, REWARD_PATHS, rewardAmount } from './benefit-rules'
-import { defenseEvents, limitPeriod, matchTriggers, rollEvents, spendUse, TIER_OUTCOME, type Timing, type TriggerEntry } from './trigger-events'
+import { defenseEvents, limitPeriod, matchTriggers, nextStacks, rollEvents, spendUse, stackLimit, TIER_OUTCOME, type Timing, type TriggerEntry } from './trigger-events'
 
 const CHANNEL = 'system.crawlspace'
 
@@ -37,6 +37,12 @@ const json = (value: unknown): any => {
   }
 }
 
+/** An actor's level: a crawler's, or a mob's, pet's or NPC's own. Null when it has none. */
+const levelOf = (actor: any): number | null => {
+  const level = actor?.type === 'crawler' ? actor.system?.details?.level : actor?.system?.level
+  return Number.isFinite(Number(level)) && level !== null && level !== '' ? Number(level) : null
+}
+
 /** The effect a triggered rule lives on. */
 function sourceEffect(actor: any, entry: TriggerEntry) {
   const item = entry.itemId ? actor.items.get(entry.itemId) : null
@@ -49,7 +55,7 @@ function sourceEffect(actor: any, entry: TriggerEntry) {
  */
 export async function fireTriggers(actor: any, events: string[], context: TriggerContext) {
   if (!actor || !events.length) return
-  const entries = matchTriggers(actor.system?.triggers ?? [], events, context)
+  const entries = matchTriggers(actor.system?.triggers ?? [], events, { ...context, levels: { own: levelOf(actor), other: context.other ? levelOf(context.other?.actor ?? context.other) : null } })
   if (!entries.length) return
   if (!game.user.isActiveGM) {
     if (!game.users.activeGM) return
@@ -143,7 +149,12 @@ async function giveReward(actor: any, entry: TriggerEntry, data: any) {
   })
 }
 
-/** Apply condition: a standard condition by name, or a dropped effect (by UUID), on the actor or the other side. */
+/**
+ * Apply condition: a standard condition by name, a dropped effect (by UUID), or a condition of the rule's own item by
+ * name (Soul Collector's kill bonus at its current Rank), on the actor or the other side. With "stack up to", applying
+ * it again adds stacks to the copy it gave before (up to that many, or the item's Rank) and restarts its duration;
+ * a stacking condition from another of the item's conditions (a lower Rank's) is replaced, its stacks carried over.
+ */
 async function applyTriggeredCondition(actor: any, entry: TriggerEntry, data: any, context: TriggerContext) {
   const target = data.target === 'other' ? context.other : actor
   const name = String(data.condition ?? '').trim()
@@ -151,9 +162,30 @@ async function applyTriggeredCondition(actor: any, entry: TriggerEntry, data: an
   const stacks = Math.max(1, Math.floor(Number(data.stacks) || 1))
   const debuff = debuffByName(name)
   if (debuff) return target.addDebuff(debuff.id, stacks)
-  const effect: any = await fromUuid(name)
-  if (effect?.documentName === 'ActiveEffect') return giveCondition(effect, target)
-  console.warn(`CrawlSpace | ${entry.source}: no condition named "${name}"`)
+  const item = entry.itemId ? actor.items.get(entry.itemId) : null
+  const own = item ? itemCondition(item, name) : null
+  const effect: any = own ?? (/^(Actor|Item|Compendium|Scene)\./.test(name) ? await fromUuid(name).catch(() => null) : null)
+  if (effect?.documentName !== 'ActiveEffect') return void console.warn(`CrawlSpace | ${entry.source}: no condition named "${name}"`)
+  const limit = stackLimit(data.upTo, item?.system?.rank?.total)
+  if (!String(data.upTo ?? '').trim()) return giveCondition(effect, target)
+  // "Stack up to" a Rank of 0 gives nothing.
+  if (limit <= 0) return
+  // One pool per item: a Rank 10 kill bonus takes over the stacks the Rank 5 one gave.
+  const pool = (uuid: unknown) => uuid === effect.uuid || (!!item && String(uuid ?? '').startsWith(`${item.uuid}.ActiveEffect.`))
+  const given = target.effects.filter((existing: any) => pool(existing.flags?.crawlspace?.triggeredCondition))
+  const current = given.reduce((sum: number, existing: any) => sum + (Number(existing.system?.stacks) || 1), 0)
+  if (given.length) await target.deleteEmbeddedDocuments('ActiveEffect', given.map((existing: any) => existing.id))
+  const copy = conditionData(effect, { origin: item ?? undefined })
+  copy.system = { ...copy.system, stacks: nextStacks(current, stacks, limit), maxStacks: limit }
+  copy.flags = foundry.utils.mergeObject(copy.flags ?? {}, { crawlspace: { triggeredCondition: effect.uuid } })
+  return target.createEmbeddedDocuments('ActiveEffect', [copy])
+}
+
+/** The item's own condition with this name, preferring the ones its current Rank gives. */
+function itemCondition(item: any, name: string) {
+  const wanted = name.toLowerCase()
+  const named = (effect: any) => String(effect.name ?? '').trim().toLowerCase() === wanted
+  return useConditions(item).find(named) ?? item.effects.find((effect: any) => !effect.transfer && named(effect)) ?? null
 }
 
 /** Any other rule: the actor gets it as a condition of its own. Firing again refreshes it. */

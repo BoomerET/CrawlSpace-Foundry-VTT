@@ -35,6 +35,7 @@ import { registerCooldownIcons } from './effects/cooldowns'
 import { registerConditionDrops } from './effects/use-conditions'
 import { registerConditionItems } from './effects/condition-items'
 import { registerTriggers } from './effects/triggers'
+import { registerAlwaysOn, registerAlwaysOnSetting } from './effects/always-on'
 import { registerKillMarks } from './effects/kill-marks'
 import { registerLooting } from './apps/looting'
 import { registerTableAids } from './effects/table-aids'
@@ -376,6 +377,7 @@ Hooks.once('init', () => {
   registerConditionDrops()
   registerConditionItems()
   registerTriggers()
+  registerAlwaysOnSetting()
   registerKillMarks()
   registerLooting()
   registerBossAwardsPrompt()
@@ -446,6 +448,7 @@ Hooks.once('ready', () => {
     void syncAnimationDefaults()
   }
   registerSocket()
+  registerAlwaysOn()
   registerTime()
   registerImmunity()
   registerGrantedSkills()
