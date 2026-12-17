@@ -84,3 +84,25 @@ test('a Smush made before its compendium entry had rules takes them, keeping its
   assert.equal(damageEffectFill({ ...old, damageEffect: { ...old.damageEffect, damageMode: 'multiplyDice' } }, smushSource), null)
   assert.equal(damageEffectFill(old, { damageEffect: { enabled: true, damageMode: '', condition: { type: '' } } }), null)
 })
+
+test('an Aiming made before its compendium entry had damage takes its damage and Rank upgrades', () => {
+  const own = { damageEffect: { enabled: true, skills: ['Bow'] }, damage: { formula: '', types: [] }, upgrades: {} }
+  const source = { damageEffect: { enabled: true, skills: ['Bow'] }, damage: { formula: '1d4', types: [] }, upgrades: { rank5Damage: '2d4', rank10Damage: '3d4', rank15Damage: '4d4' } }
+  assert.deepEqual(damageEffectFill(own, source), { 'damage.formula': '1d4', 'upgrades.rank5Damage': '2d4', 'upgrades.rank10Damage': '3d4', 'upgrades.rank15Damage': '4d4' })
+  // Damage of its own stays; a published damage without its Rank upgrades (Toss) takes the ones it left blank.
+  assert.equal(damageEffectFill({ ...own, damage: { formula: '1d6' } }, source), null)
+  const toss = { damageEffect: { enabled: true }, damage: { formula: '1d8+STR' }, upgrades: { rank15Damage: '2d8+STR' } }
+  assert.deepEqual(damageEffectFill({ damageEffect: { enabled: true }, damage: { formula: '1d8 + STR' }, upgrades: {} }, toss), { 'upgrades.rank15Damage': '2d8+STR' })
+})
+
+test('a damage effect gives its debuffs for its Rank tier, and an old copy takes them', () => {
+  const debuffs = { value: 'Woozy', rank5: 'Woozy and The Taint', rank10: '', rank15: 'Woozy, The Taint, Blinded and Minor Injury' }
+  const dirty = (rank) => ({ name: 'Dirty Fighting', rank, effect: { enabled: true, skills: ['Pugilism'], debuffs }, damage: { base: '', dice: '' } })
+  assert.equal(linkedDamageEffects([dirty(1)], 'Pugilism')[0].debuffs, 'Woozy')
+  assert.equal(linkedDamageEffects([dirty(12)], 'Pugilism')[0].debuffs, 'Woozy and The Taint')
+  assert.equal(linkedDamageEffects([dirty(15)], 'Pugilism')[0].debuffs, 'Woozy, The Taint, Blinded and Minor Injury')
+  // None below the Rank that gives them (Skullcracker from Rank 10).
+  const skull = { name: 'Skullcracker', rank: 4, effect: { enabled: true, skills: ['Noggin Nocker'], debuffs: { rank10: 'Stunned' } }, damage: { base: '1d4', dice: '' } }
+  assert.equal(linkedDamageEffects([skull], 'Noggin Nocker')[0].debuffs, undefined)
+  assert.deepEqual(damageEffectFill({ damageEffect: { enabled: true }, damage: { formula: '' } }, { damageEffect: { enabled: true, debuffs } }), { 'damageEffect.debuffs': { value: 'Woozy', rank5: 'Woozy and The Taint', rank10: '', rank15: 'Woozy, The Taint, Blinded and Minor Injury' } })
+})

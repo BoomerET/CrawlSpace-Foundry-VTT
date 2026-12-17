@@ -3,8 +3,8 @@
  * skill database. Fill them from the compendium entry with the same name, so weapons and attack skills roll
  * the skill's damage at the current Rank (a weapon's own damage is only a bonus on top).
  *
- * A damage effect skill made before its compendium entry had rules (a multiplier, a target health condition) takes
- * those too (rules/damage-effects.ts damageEffectFill).
+ * A damage effect skill made before its compendium entry was complete (a multiplier, a target health condition, its
+ * Rank upgrades' damage, the debuffs it gives) takes those too (rules/damage-effects.ts damageEffectFill).
  */
 import { damageEffectFill } from '../rules/damage-effects.ts'
 
@@ -49,7 +49,7 @@ const missingHealing = (system: any) => HEALING_KEYS.every((key) => !String(syst
 
 /** Damage and healing fields for one skill/spell's data, or null when the compendium has nothing to add. */
 async function damageFor(type: string, name: string, system: any) {
-  const needsEffect = type === 'skill' && !!system?.damageEffect?.enabled && !system.damageEffect.damageMode && !system.damageEffect.condition?.type
+  const needsEffect = type === 'skill' && !!system?.damageEffect?.enabled
   const needsDamage = missingDamage(system)
   const needsHealing = missingHealing(system)
   if (!needsDamage && !needsHealing && !needsEffect) return null
@@ -65,7 +65,9 @@ async function damageFor(type: string, name: string, system: any) {
   }
   if (needsHealing && !missingHealing(source)) fill.healing = Object.fromEntries(HEALING_KEYS.map((key) => [key, source.healing?.[key] ?? '']))
   if (!needsDamage && source.damage?.area && !system.damage?.area) fill['damage.area'] = true
-  if (needsEffect) Object.assign(fill, damageEffectFill(system, source) ?? {})
+  // Measured against the damage just filled, so the two don't both write it.
+  const filled = fill.damage ? { ...system, damage: fill.damage, upgrades: { ...system.upgrades, ...fill.upgrades } } : system
+  if (needsEffect) Object.assign(fill, damageEffectFill(filled, source?.toObject?.() ?? source) ?? {})
   return Object.keys(fill).length ? foundry.utils.expandObject(fill) : null
 }
 
@@ -92,8 +94,8 @@ export async function fillActorDamage(actor: any) {
 }
 
 /**
- * Once a world loads (GM): damage effect skills on actors that lack the rules their compendium entry now has (Smush's
- * target health condition and multiplier) take them. Only those skills are looked up.
+ * Once a world loads (GM): damage effect skills on actors that lack what their compendium entry now has (Smush's
+ * target health condition and multiplier, Aiming's damage, Dirty Fighting's debuffs) take it.
  */
 export async function repairDamageEffects() {
   let repaired = 0
@@ -101,7 +103,7 @@ export async function repairDamageEffects() {
     const updates: any[] = []
     for (const item of actor.items) {
       const system = item._source.system
-      if (item.type !== 'skill' || !system?.damageEffect?.enabled || system.damageEffect.damageMode || system.damageEffect.condition?.type) continue
+      if (item.type !== 'skill' || !system?.damageEffect?.enabled) continue
       const source = (await findCompendiumEntry('skill', item.name))?.system
       const fill = damageEffectFill(system, source?.toObject?.() ?? source)
       if (fill) updates.push({ _id: item.id, system: foundry.utils.expandObject(fill) })

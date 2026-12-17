@@ -3691,6 +3691,8 @@
   .crawlspace .damage-effect .damage-effect-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
   .crawlspace .damage-effect label.check { flex-direction: row; align-items: center; gap: 4px; }
   .crawlspace .damage-effect .damage-effect-scaling { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .crawlspace .damage-effect .damage-effect-debuffs { display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 6px; align-items: center; }
+  .crawl-footer .attack-targets .effect-debuff { flex: 0 1 auto; width: auto; max-width: 100%; white-space: normal; text-align: left; line-height: 1.2; height: auto; }
 }
 
 @layer system {

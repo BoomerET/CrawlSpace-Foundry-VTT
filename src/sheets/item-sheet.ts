@@ -22,7 +22,7 @@ import { unitValue } from '../rules/item-value'
 const { HandlebarsApplicationMixin } = foundry.applications.api
 const { ItemSheetV2 } = foundry.applications.sheets
 
-import { CONDITION_TYPES, DAMAGE_MODES, damageEffectSettings, damageModeOf, effectMultiplier, multiplierPart } from '../rules/damage-effects'
+import { CONDITION_TYPES, DAMAGE_MODES, damageEffectSettings, damageModeOf, effectDebuffsAtRank, effectMultiplier, multiplierPart } from '../rules/damage-effects'
 import { rankNumber, tierValue } from '../rules/rank-values'
 import { AMMO_TYPES } from '../rules/ammunition'
 import { suggestOnSheet } from '../actors/item-economy'
@@ -473,6 +473,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const atRank = [
       ...(multiplies ? [game.i18n.format(`CRAWLSPACE.DamageEffect.${damageMode === 'multiplyDice' ? 'DiceTimes' : 'TotalTimes'}`, { n: rankNumber(multiplierPart(this.item.system.damage?.tier) ?? this.item.system.damage?.tier, rank, 1) })] : []),
       ...(trigger ? [game.i18n.format('CRAWLSPACE.DamageEffect.Condition.HealthMet', { threshold: rankNumber(tierValue(rank, { base: condition.value, ...source.condition }), rank, 0) })] : []),
+      ...(enabled && effectDebuffsAtRank(source.debuffs, rank) ? [game.i18n.format('CRAWLSPACE.DamageEffect.Debuffs', { debuffs: effectDebuffsAtRank(source.debuffs, rank) })] : []),
     ]
     return {
       damageMode,
@@ -480,6 +481,12 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       multiplies,
       trigger,
       condition,
+      // The debuffs a hit gives, then what replaces them from Rank 5, 10 and 15.
+      debuffRows: ['value', 'rank5', 'rank10', 'rank15'].map((key) => ({
+        key,
+        value: source.debuffs?.[key] ?? '',
+        label: key === 'value' ? game.i18n.localize('CRAWLSPACE.DamageEffect.DebuffsPlaceholder') : game.i18n.format('CRAWLSPACE.Effect.AtRank', { rank: key.slice(4) }),
+      })),
       conditions: Object.fromEntries([['', 'CRAWLSPACE.DamageEffect.Conditions.none'], ...CONDITION_TYPES.map((type) => [type, `CRAWLSPACE.DamageEffect.Conditions.${type}`])]),
       atRank: atRank.length ? game.i18n.format('CRAWLSPACE.DamageEffect.AtRank', { rank, values: atRank.join(', ') }) : '',
       enabled,

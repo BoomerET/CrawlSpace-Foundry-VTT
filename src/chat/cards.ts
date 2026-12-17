@@ -288,6 +288,9 @@ async function renderFooter(message: any) {
     return foundry.applications.handlebars.renderTemplate('systems/crawlspace/templates/chat/card-footer.hbs', {
       isAttack: true,
       targets,
+      // Ticked damage effects' debuffs: a button for each on each target hit (or for the selected tokens with none).
+      effectDebuffs: flags.effectDebuffs ?? [],
+      origin: message.speaker?.actor ? game.actors.get(message.speaker.actor)?.uuid ?? '' : '',
       hasDamage: !!flags.damage?.formula,
       allMissed: targets.length > 0 && targets.every((target: any) => !target.success),
     })

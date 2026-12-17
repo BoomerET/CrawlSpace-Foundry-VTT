@@ -163,6 +163,7 @@ function damageEffectModifiers(actor: any, attackSkill: string): Modifier[] {
       ...(option.damage || option.undoubled ? [t('Damage', { formula: joinFormula(option.damage, option.undoubled) })] : []),
       ...(option.diceMultiplier !== undefined ? [t('DiceTimes', { n: option.diceMultiplier })] : []),
       ...(option.totalMultiplier !== undefined ? [t('TotalTimes', { n: option.totalMultiplier })] : []),
+      ...(option.debuffs ? [t('Debuffs', { debuffs: option.debuffs })] : []),
       ...(option.conditionNote ? [t(option.conditionNote.key, option.conditionNote.data)] : []),
     ]
     const detail = option.unavailable

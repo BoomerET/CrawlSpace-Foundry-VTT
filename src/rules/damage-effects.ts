@@ -131,6 +131,7 @@ export type DamageEffectSkill = {
     mode?: string | null
     damageMode?: string | null
     condition?: { type?: string | null; value?: string | null; rank5?: string | null; rank10?: string | null; rank15?: string | null } | null
+    debuffs?: RankText | null
   }
   /**
    * Damage at the skill's Rank: the part a Critical Hit doubles, and its Rank dice (added once); `tier`, the formula as
@@ -140,6 +141,12 @@ export type DamageEffectSkill = {
   /** Time left on the skill's running cooldown: it can't be ticked until then. */
   cooldown?: string | null
 }
+
+type RankText = { value?: string | null; rank5?: string | null; rank10?: string | null; rank15?: string | null }
+
+/** The debuffs a damage effect gives a target it hits at this Rank ("Woozy and The Taint"), or "". */
+export const effectDebuffsAtRank = (debuffs: RankText | null | undefined, rank: number) =>
+  tierValue(rank, { base: debuffs?.value, rank5: debuffs?.rank5, rank10: debuffs?.rank10, rank15: debuffs?.rank15 }).trim()
 
 /** An attack's target, for conditions: its health as a percentage of its Health Bar (null when it has none). */
 export type EffectTarget = { name: string; health: number | null }
@@ -257,6 +264,7 @@ export function linkedDamageEffects(skills: DamageEffectSkill[], attackSkill: st
     const damage = damageMode === 'add' ? String(skill.damage.base ?? '').trim() : ''
     const undoubled = damageMode === 'add' ? String(skill.damage.dice ?? '').trim() : ''
     const condition = conditionCheck(skill.effect.condition, skill.rank, targets)
+    const debuffs = effectDebuffsAtRank(skill.effect.debuffs, skill.rank)
     const unavailable: EffectNote | undefined = skill.cooldown ? { key: 'OnCooldown', data: { remaining: skill.cooldown } } : condition.met ? undefined : condition.note
     // An effect the dice can't do is still offered: it is applied by hand. One whose condition is met starts ticked.
     return [
@@ -272,6 +280,7 @@ export function linkedDamageEffects(skills: DamageEffectSkill[], attackSkill: st
         undoubled,
         ...(damageMode === 'multiplyDice' ? { diceMultiplier: multiplier } : {}),
         ...(damageMode === 'multiplyTotal' ? { totalMultiplier: multiplier } : {}),
+        ...(debuffs ? { debuffs } : {}),
         skillRank: skill.rank,
       },
     ]
@@ -329,22 +338,38 @@ export const isRangedAttackText = (details: unknown) => /^Ranged Attack\b/i.test
 /** Has this damage effect skill none of the rules a compendium entry can give it (a damage mode or a condition)? */
 const lacksEffectRules = (system: any) => !system?.damageEffect?.damageMode && !system?.damageEffect?.condition?.type
 const blank = (value: unknown) => !String(value ?? '').trim()
+const DAMAGE_TIERS = ['rank5Damage', 'rank10Damage', 'rank15Damage']
+const COOLDOWN_TIERS = ['rank5Cooldown', 'rank10Cooldown', 'rank15Cooldown']
+const RANK_TEXT = ['value', 'rank5', 'rank10', 'rank15']
+const lacksDamage = (system: any) => blank(system?.damage?.formula) && DAMAGE_TIERS.every((key) => blank(system?.upgrades?.[key]))
+const sameFormula = (a: unknown, b: unknown) => !blank(a) && String(a).replace(/\s+/g, '').toLowerCase() === String(b ?? '').replace(/\s+/g, '').toLowerCase()
+const lacksDebuffs = (system: any) => RANK_TEXT.every((key) => blank(system?.damageEffect?.debuffs?.[key]))
 
 /**
- * A damage effect skill made before its compendium entry had rules (Smush, Choke Out: a multiplier, a target health
- * condition, a cooldown) takes them from that entry: its damage mode and condition, and the multipliers and cooldowns
- * it left blank. Its own settings stay. Null when there is nothing to fill.
+ * A damage effect skill made before its compendium entry was complete takes what that entry now has: its rules
+ * (Smush, Choke Out: a damage mode, a target health condition, and the multipliers and cooldowns it left blank), its
+ * damage and Rank upgrades' damage when it has none (Aiming), and the debuffs it gives (Dirty Fighting). Its own
+ * settings stay. Null when there is nothing to fill.
  */
 export function damageEffectFill(own: any, source: any): Record<string, unknown> | null {
-  if (!own?.damageEffect?.enabled || !source?.damageEffect?.enabled || !lacksEffectRules(own) || lacksEffectRules(source)) return null
-  const fill: Record<string, unknown> = {
-    'damageEffect.damageMode': source.damageEffect.damageMode ?? '',
-    'damageEffect.condition': { ...(source.damageEffect.condition ?? {}) },
+  if (!own?.damageEffect?.enabled || !source?.damageEffect?.enabled) return null
+  const fill: Record<string, unknown> = {}
+  // Damage only between skills that add damage: a multiplier of its own is left alone.
+  if (lacksEffectRules(own) && !lacksEffectRules(source)) {
+    fill['damageEffect.damageMode'] = source.damageEffect.damageMode ?? ''
+    fill['damageEffect.condition'] = { ...(source.damageEffect.condition ?? {}) }
+    // A multiplier typed in "add" mode ("×2") was the skill's own: it stays.
+    if (blank(own.damage?.formula)) fill['damage.formula'] = source.damage?.formula ?? ''
+    for (const key of [...DAMAGE_TIERS, ...COOLDOWN_TIERS]) if (blank(own.upgrades?.[key]) && !blank(source.upgrades?.[key])) fill[`upgrades.${key}`] = source.upgrades[key]
+    if (blank(own.cooldown) && !blank(source.cooldown)) fill.cooldown = source.cooldown
+  } else if (lacksEffectRules(own) && lacksEffectRules(source) && lacksDamage(own) && !lacksDamage(source)) {
+    fill['damage.formula'] = source.damage?.formula ?? ''
+    if (!own.damage?.types?.length && source.damage?.types?.length) fill['damage.types'] = [...source.damage.types]
+    for (const key of DAMAGE_TIERS) fill[`upgrades.${key}`] = source.upgrades?.[key] ?? ''
+  } else if (lacksEffectRules(own) && lacksEffectRules(source) && sameFormula(own.damage?.formula, source.damage?.formula)) {
+    // Its damage as published, without the Rank upgrades' damage (Toss's +1d8 at Rank 15): those it left blank.
+    for (const key of DAMAGE_TIERS) if (blank(own.upgrades?.[key]) && !blank(source.upgrades?.[key])) fill[`upgrades.${key}`] = source.upgrades[key]
   }
-  // A multiplier typed in "add" mode ("×2") was the skill's own: it stays.
-  if (blank(own.damage?.formula)) fill['damage.formula'] = source.damage?.formula ?? ''
-  for (const key of ['rank5Damage', 'rank10Damage', 'rank15Damage', 'rank5Cooldown', 'rank10Cooldown', 'rank15Cooldown'])
-    if (blank(own.upgrades?.[key]) && !blank(source.upgrades?.[key])) fill[`upgrades.${key}`] = source.upgrades[key]
-  if (blank(own.cooldown) && !blank(source.cooldown)) fill.cooldown = source.cooldown
-  return fill
+  if (lacksDebuffs(own) && !lacksDebuffs(source)) fill['damageEffect.debuffs'] = Object.fromEntries(RANK_TEXT.map((key) => [key, source.damageEffect.debuffs?.[key] ?? '']))
+  return Object.keys(fill).length ? fill : null
 }

@@ -194,6 +194,16 @@ export class SkillData extends foundry.abstract.TypeDataModel {
           rank10: text(),
           rank15: text(),
         }),
+        /**
+         * Debuffs a hit with it ticked gives the target ("Woozy", "Woozy and The Taint"), each replaced from Rank 5, 10
+         * and 15 by `rank5`… like the upgrades (blank keeps the tier below). The attack card offers them as buttons.
+         */
+        debuffs: new fields.SchemaField({
+          value: text(),
+          rank5: text(),
+          rank10: text(),
+          rank15: text(),
+        }),
       }),
     }
   }

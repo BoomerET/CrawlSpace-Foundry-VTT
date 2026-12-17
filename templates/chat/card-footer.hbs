@@ -8,11 +8,13 @@
         <span class="target-evade">{{localize "CRAWLSPACE.Stat.Evade"}} {{difficulty}}</span>
         <span class="outcome">{{outcome}}</span>
         {{#if pvpPending}}<button type="button" data-crawl-action="pvp-evade" data-target="{{uuid}}"><i class="fa-solid fa-person-running"></i> {{localize "CRAWLSPACE.Combat.Evade"}}</button>{{/if}}
+        {{#if success}}{{#each @root.effectDebuffs as |effect|}}<button type="button" class="effect-debuff" data-crawl-action="apply-debuff" data-debuff="{{effect.debuffs}}" data-target="{{../uuid}}" data-origin="{{@root.origin}}" data-tooltip="{{localize 'CRAWLSPACE.DamageEffect.DebuffHint' skill=effect.label name=../name}}"><i class="fa-solid fa-skull-crossbones"></i> {{effect.debuffs}}</button>{{/each}}{{/if}}
       </li>
       {{/each}}
     </ul>
     {{else}}
     <p class="hint">{{localize "CRAWLSPACE.Roll.NoTargets"}}</p>
+    {{#if effectDebuffs.length}}<div class="card-buttons">{{#each effectDebuffs as |effect|}}<button type="button" class="effect-debuff" data-crawl-action="apply-debuff" data-debuff="{{effect.debuffs}}" data-origin="{{@root.origin}}" data-tooltip="{{localize 'CRAWLSPACE.DamageEffect.DebuffSelectedHint' skill=effect.label}}"><i class="fa-solid fa-skull-crossbones"></i> {{effect.debuffs}}</button>{{/each}}</div>{{/if}}
     {{/if}}
     {{#if hasDamage}}
     <div class="card-buttons {{#if allMissed}}muted{{/if}}">

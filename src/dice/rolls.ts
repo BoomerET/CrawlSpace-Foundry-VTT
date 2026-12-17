@@ -32,6 +32,8 @@ export type Modifier = {
   /** A damage effect that multiplies the base dice (Powerful Strike) or the total (Choke Out) when ticked. */
   diceMultiplier?: number
   totalMultiplier?: number
+  /** Debuffs a damage effect gives the targets it hits ("Woozy and The Taint"): buttons on the attack card. */
+  debuffs?: string
   /** A damage effect that can't be ticked now (its condition isn't met, or it is cooling down), and why. */
   unavailable?: EffectNote
   /** The damage effect skill's item id (its cooldown starts when it is used). */
@@ -506,6 +508,8 @@ export async function rollAttack(actor: any, attack: AttackSource, options: { fa
           subtitle: attack.subtitle ?? '',
           img: attack.img ?? '',
           targets: rows,
+          // Debuffs the ticked damage effects give the targets hit (Dirty Fighting's Woozy): buttons on the card.
+          effectDebuffs: result.modifiers.filter((modifier) => modifier.debuffs).map((modifier) => ({ label: modifier.label, debuffs: modifier.debuffs })),
           sources: attack.sources,
           itemId: attack.item?.id ?? '',
         },

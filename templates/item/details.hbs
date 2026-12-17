@@ -36,6 +36,10 @@
         <label data-tooltip="{{localize 'CRAWLSPACE.DamageEffect.DamageModeHint'}}">{{localize "CRAWLSPACE.DamageEffect.DamageMode"}}<select name="system.damageEffect.damageMode">{{selectOptions damageEffect.damageModes selected=damageEffect.damageMode localize=true}}</select></label>
         <label data-tooltip="{{localize 'CRAWLSPACE.DamageEffect.ConditionHint'}}">{{localize "CRAWLSPACE.DamageEffect.ConditionLabel"}}<select name="system.damageEffect.condition.type">{{selectOptions damageEffect.conditions selected=damageEffect.condition.type localize=true}}</select></label>
       </div>
+      <div class="damage-effect-debuffs" data-tooltip="{{localize 'CRAWLSPACE.DamageEffect.DebuffsHint'}}">
+        <span>{{localize "CRAWLSPACE.DamageEffect.DebuffsLabel"}}</span>
+        {{#each damageEffect.debuffRows as |row|}}<input type="text" name="system.damageEffect.debuffs.{{row.key}}" value="{{row.value}}" placeholder="{{row.label}}">{{/each}}
+      </div>
     </fieldset>
     {{/if}}
     {{/if}}
