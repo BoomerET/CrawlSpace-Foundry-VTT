@@ -52,6 +52,7 @@ import { registerMinions } from './actors/minions'
 import { registerForms } from './actors/forms'
 import { registerTodo } from './apps/todo'
 import { registerLight } from './actors/light'
+import { registerTorches, staysOffOnEquip } from './actors/torches'
 import { registerSpellAutomation } from './actors/spell-automation'
 import { registerTokenSize } from './actors/token-size'
 import { groupActorDirectory, registerCompanions } from './actors/companions'
@@ -344,6 +345,7 @@ Hooks.once('init', () => {
   registerForms()
   registerTodo()
   registerLight()
+  registerTorches()
   registerSpellAutomation()
   registerCompanions()
   registerBuilder()
@@ -415,12 +417,13 @@ Hooks.on('preCreateActor', (actor: any, data: any) => {
   if (actor.type === 'crawler' && data.prototypeToken?.actorLink === undefined) actor.updateSource({ 'prototypeToken.actorLink': true })
 })
 
-/** Equipping gear turns its effects back on for that actor (they may have been switched off while unequipped). */
+/** Equipping gear turns its effects back on for that actor (they may have been switched off while unequipped), except a torch's light. */
 Hooks.on('updateItem', (item: any, changes: any) => {
   const actor = item.actor
   const off: string[] = actor?.flags?.crawlspace?.offEffects ?? []
   if (!actor?.isOwner || foundry.utils.getProperty(changes, 'system.equipped') !== true || !off.length) return
-  const kept = off.filter((key) => !key.startsWith(`${item.id}.`))
+  // A torch stays unlit until it is lit (actors/torches.ts).
+  const kept = off.filter((key) => !key.startsWith(`${item.id}.`) || staysOffOnEquip(actor, key))
   if (kept.length !== off.length) actor.setFlag('crawlspace', 'offEffects', kept)
 })
 

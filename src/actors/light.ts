@@ -4,7 +4,8 @@
  * its tokens shine with the orb's bright and dim radii. The token's own light is saved and comes back when the
  * condition ends. Where the caster has placed an orb token on a scene (Torch, actors/torch.ts), the orb shines
  * there instead of the caster, and it goes away with the condition. Gear with a Light rule shines while it is
- * equipped. The active GM's client makes the change, since players can't always update every token.
+ * equipped, and a torch (a Light rule with a time limit) once it is lit (actors/torches.ts). The active GM's client
+ * makes the change, since players can't always update every token.
  */
 import { CUSTOM_CHANGE_TYPES } from '../effects/mapping'
 

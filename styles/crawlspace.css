@@ -3500,6 +3500,9 @@
     pointer-events: none;
   }
   #token-hud .effect-control { position: relative; }
+  /* Core centres each side column on its own, so a column with fewer buttons starts lower than the other. Both
+     start at the top instead (the torch button, actors/torches.ts, heads the left one). */
+  #token-hud .col.left, #token-hud .col.right { justify-content: flex-start; }
 }
 }
 
