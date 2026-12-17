@@ -152,7 +152,7 @@ async function onAction(message: any, button: HTMLElement): Promise<unknown> {
       for (const actor of await chosenActors()) {
         const own = damagesFor(actor.uuid, damages)
         if (action === 'apply-card-heal') {
-          await healthAction(actor, 'applyHealing', own.reduce((sum, damage) => sum + damage.total, 0))
+          await healthAction(actor, 'applyHealing', own.reduce((sum, damage) => sum + damage.total, 0), { healer: ChatMessage.getSpeakerActor(message.speaker)?.uuid })
           continue
         }
         for (const damage of own) await applyCardDamage(actor, damage.flags, damage.total, multiplier, damage.blocked.includes(actor.uuid), true)
@@ -161,7 +161,7 @@ async function onAction(message: any, button: HTMLElement): Promise<unknown> {
     }
     case 'apply-heal': {
       const healed = await rowActors(button, flags.targets ?? [])
-      for (const actor of healed) await healthAction(actor, 'applyHealing', total)
+      for (const actor of healed) await healthAction(actor, 'applyHealing', total, { healer: ChatMessage.getSpeakerActor(message.speaker)?.uuid })
       if (flags.firstAid) await cureBloodTrail(healed)
       return
     }

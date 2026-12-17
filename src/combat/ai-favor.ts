@@ -12,6 +12,8 @@ import { addFavorUse, combatFavorAward, isChosenHuman, levelUpFavor, rerollBlock
 import { naturalD20 } from '../dice/rolls'
 import { combatAction } from '../socket'
 import { combatantFor } from './economy'
+import { attackRollOutcome, checkOutcome } from '../rules/game-stats'
+import { countReroll } from '../effects/game-stats'
 
 const t = (key: string, data?: Record<string, unknown>) => (data ? game.i18n.format(`CRAWLSPACE.AiFavor.${key}`, data) : game.i18n.localize(`CRAWLSPACE.AiFavor.${key}`))
 const esc = (text: unknown) => foundry.utils.escapeHTML(String(text ?? ''))
@@ -143,6 +145,21 @@ export async function rerollWithFavor(message: any) {
   await actor.update({ 'system.details.aiFavor': favorOf(actor) - 1 })
   await game.dice3d?.showForRoll?.(roll, game.user, true)
   await message.update(update)
+  // Gameplay stats: the roll counts once, at its new result (a defense is swapped by the GM in rerollDefense).
+  if (flags.kind === 'check' || flags.kind === 'attack') {
+    const grades = (targets: any[] | undefined, total: number, nat: number | undefined) => (targets ?? []).map((target: any) => attackOutcome(total, Number(target.difficulty) || 0, nat))
+    const was = naturalD20(old)
+    if (flags.kind === 'attack') {
+      const before = attackRollOutcome({ natural: was, outcomes: (flags.targets ?? []).map((target: any) => target.outcome) })
+      const after = attackRollOutcome({ natural, outcomes: grades(flags.targets, roll.total, natural) })
+      await countReroll(actor, 'attacks', before, after)
+    } else {
+      const opposed = flags.opposed ? flags.targets : []
+      const before = checkOutcome({ outcome: flags.outcome, natural: was, grades: grades(opposed, old.total, was) })
+      const after = checkOutcome({ outcome: update['flags.crawlspace.outcome'] ?? (flags.outcome ? attackOutcome(roll.total, Number(flags.difficulty) || 0, natural) : null), natural, grades: grades(opposed, roll.total, natural) })
+      await countReroll(actor, 'checks', before, after)
+    }
+  }
   if (flags.kind === 'defense') {
     const combat = game.combats.get(flags.combatId)
     if (combat) await combatAction(combat, 'rerollDefense', flags.declarationId, flags.combatantId, roll.total, natural ?? 0)

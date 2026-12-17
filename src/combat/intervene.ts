@@ -10,6 +10,7 @@ import { rollStatCheck } from '../effects/crb-effects'
 import { actorDieFormula } from '../rules/die-size'
 import { combatAction } from '../socket'
 import { useAction } from './economy'
+import { addStats } from '../effects/game-stats'
 
 export type InterveneEntry = { name: string; value: number }
 
@@ -45,6 +46,7 @@ async function rollIntervene(rollerUuid: string, forName: string) {
   const roll = await Roll.create(actorDieFormula(helper, '1d6', ['Intervene'])).evaluate()
   await roll.toMessage({ speaker: speakerFor(helper), flavor: `<div class="crawl-card check"><h4 class="card-title">${foundry.utils.escapeHTML(t('Roll', { name: forName }))}</h4></div>` })
   await useAction(helper, { kind: 'interrupt', label: t('Label') })
+  await addStats(helper, { 'answers.intervene': 1 })
   return { helper, value: Number(roll.total) || 0 }
 }
 
@@ -189,5 +191,7 @@ export async function redirectOnDefense(message: any, combatantId: string, how: 
     success = result.success
   }
   await useAction(helper.actor, { kind: 'interrupt', label: t(how === 'catch' ? 'Catch' : 'Taunt') })
+  // Gameplay stats: the Catch or Taunt tried, whether or not a Taunt's check takes the attack.
+  await addStats(helper.actor, { [`answers.${how}`]: 1 })
   if (success) return combatAction(combat, 'redirectDeclaration', id, combatantId, helper.id, how)
 }

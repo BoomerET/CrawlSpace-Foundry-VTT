@@ -7,6 +7,7 @@ import { applyCastEffects, runReductions } from '../effects/use-conditions'
 import { recordSpellCast } from '../settings/mana'
 import { castScroll, learnFromTome, scrollSpell, tomeSpell } from '../actors/scrolls'
 import { openLootBoxes } from '../loot/boxes'
+import { countConsumable, countUse } from '../effects/game-stats'
 import { recordUse } from '../actors/item-value'
 import { buildEffect, effectDuration, stableId } from '../import/convert'
 import { BUILD_EFFECT_FIELDS } from '../data/items'
@@ -173,8 +174,23 @@ export class CrawlItem extends Item {
     // "On use" rules on this item (effects/trigger-events.ts) fire once it has been used.
     if (result && this.actor) await fireTriggers(this.actor, ['onUse'], { timing: 'before', afterPhase: false, sources: [this.name] })
     if (result && this.actor && !options.noAction && this.#countsAsAction()) await useAction(this.actor, { kind: 'action', label: this.name })
+    if (result && this.actor) await this.#countStats(result)
     if (result) await this.removeIfUsedUp()
     return result
+  }
+
+  /**
+   * Gameplay stats (effects/game-stats.ts): a skill or spell of the actor's own used (a scroll's copy of its spell
+   * isn't), a potion drunk, a scroll read.
+   */
+  async #countStats(result: any) {
+    const actor = this.actor
+    // A damage effect skill ticked for the attack (Powerful Strike) is used with it.
+    const effects = (Array.isArray(result?.effectItemIds) ? result.effectItemIds : []).map((id: string) => actor.items.get(id))
+    if (['skill', 'spell'].includes(this.type)) return actor.items.get(this.id) === this ? countUse(actor, [this, ...effects]) : undefined
+    if (this.type !== 'consumable') return
+    const potion = this.system?.consumableType === 'potion' || /\bpotion\b/i.test(String(this.name ?? ''))
+    return countConsumable(actor, this, scrollSpell(this) ? 'scroll' : potion ? 'potion' : null)
   }
 
   #countsAsAction() {

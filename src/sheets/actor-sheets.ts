@@ -33,6 +33,7 @@ import { PaperDollApp } from '../apps/paper-doll-app'
 import { TokenMakerApp } from '../apps/token-maker'
 import { HeadshotMakerApp } from '../apps/headshot-maker'
 import { KillsApp } from '../apps/kills'
+import { confirmResetStats, statsContext } from '../effects/game-stats'
 import { CraftingApp } from '../apps/crafting'
 import { editLootBoxes } from '../apps/sealed-boxes'
 import { applyTableUpgrade, upgradeableTables } from '../actors/crafting'
@@ -585,6 +586,7 @@ const TAB_ICONS: Record<string, string> = {
   abilities: '<path d="m12 2 7 4v6c0 5-7 10-7 10S5 17 5 12V6zM8 12l3 3 5-6"/>',
   effects: '<path d="M9 2h6M10 2v7L4 19q-1 3 3 3h10q4 0 3-3L14 9V2M7 15h10"/>',
   biography: '<path d="M12 6C8 3 3 4 3 4v16s5-1 9 2c4-3 9-2 9-2V4s-5-1-9 2Zm0 0v16"/>',
+  gameStats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
 }
 
 const TRAIT_SECTIONS = ['immunities', 'vulnerabilities', 'resistances'] as const
@@ -617,6 +619,7 @@ export class CrawlerSheet extends CrawlActorSheet {
       repairShield: CrawlerSheet.#onRepairShield,
       upkeep: CrawlerSheet.#onUpkeep,
       openKills: CrawlerSheet.#onOpenKills,
+      resetGameStats: CrawlerSheet.#onResetGameStats,
       levelUp: CrawlerSheet.#onLevelUp,
       grindingHours: CrawlerSheet.#onGrindingHours,
       openEffects: CrawlerSheet.#onOpenEffects,
@@ -665,11 +668,12 @@ export class CrawlerSheet extends CrawlActorSheet {
     abilities: { template: 'systems/crawlspace/templates/actor/crawler-abilities.hbs', scrollable: [''] },
     effects: { template: 'systems/crawlspace/templates/actor/effects.hbs', scrollable: [''] },
     biography: { template: 'systems/crawlspace/templates/actor/crawler-biography.hbs', scrollable: [''] },
+    gameStats: { template: 'systems/crawlspace/templates/actor/crawler-game-stats.hbs', scrollable: [''] },
   }
 
   static TABS = {
     primary: {
-      tabs: ['character', 'actions', 'inventory', 'skills', 'spells', 'abilities', 'effects', 'biography'].map((id) => ({ id })),
+      tabs: ['character', 'actions', 'inventory', 'skills', 'spells', 'abilities', 'effects', 'biography', 'gameStats'].map((id) => ({ id })),
       initial: 'character',
       labelPrefix: 'CRAWLSPACE.Tab',
     },
@@ -811,6 +815,9 @@ export class CrawlerSheet extends CrawlActorSheet {
       case 'abilities':
         context.featureSections = (await this.#featureSections(items)).filter((section) => section.key !== 'achievement')
         context.forms = await formsContext(this.actor, (item: any) => this.itemRow(item))
+        break
+      case 'gameStats':
+        context.gameStats = statsContext(actor)
         break
       case 'biography':
         context.achievementSection = (await this.#featureSections(items)).find((section) => section.key === 'achievement')
@@ -1239,6 +1246,11 @@ export class CrawlerSheet extends CrawlActorSheet {
     return openUpkeep(this.actor)
   }
 
+  /** GM: start this crawler's gameplay stats over (effects/game-stats.ts). */
+  static async #onResetGameStats(this: CrawlerSheet) {
+    return confirmResetStats(this.actor)
+  }
+
   static #onOpenKills(this: CrawlerSheet) {
     return KillsApp.open(this.actor)
   }
@@ -1423,6 +1435,7 @@ export class MobSheet extends CrawlActorSheet {
       assignPetStats: MobSheet.#onAssignPetStats,
       addFollowerSkill: MobSheet.#onAddFollowerSkill,
       regeneratePet: MobSheet.#onRegeneratePet,
+      resetGameStats: MobSheet.#onResetGameStats,
     },
   }
 
@@ -1558,6 +1571,8 @@ export class MobSheet extends CrawlActorSheet {
       case 'notes':
         context.enriched = { description: await this.enrich(system.description), notes: await this.enrich(system.notes) }
         if (actor.type === 'companion' && system.kind !== 'pet') context.enriched.accessories = await this.enrich(system.companion.accessories)
+        // A pet's, mount's or minion's gameplay stats, under its notes (null for a mob, which keeps none).
+        context.gameStats = statsContext(actor)
         break
     }
     return context
@@ -1656,6 +1671,11 @@ export class MobSheet extends CrawlActorSheet {
 
   static async #onAssignPetStats(this: MobSheet) {
     return assignPetStats(this.actor)
+  }
+
+  /** GM: start this pet's, mount's or minion's gameplay stats over (effects/game-stats.ts). */
+  static async #onResetGameStats(this: MobSheet) {
+    return confirmResetStats(this.actor)
   }
 
   static async #onRegeneratePet(this: MobSheet) {
