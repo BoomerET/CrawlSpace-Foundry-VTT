@@ -1,4 +1,10 @@
 <section class="tab description {{tab.cssClass}}" data-group="{{tab.group}}" data-tab="{{tab.id}}">
+  {{#if lootGmNotes.length}}
+  <aside class="loot-gm-notes" data-tooltip="{{localize "CRAWLSPACE.Generator.GmNotesHint"}}">
+    <strong><i class="fa-solid fa-user-secret"></i> {{localize "CRAWLSPACE.Generator.GmNotes"}}</strong>
+    {{#each lootGmNotes}}<p>{{this}}</p>{{/each}}
+  </aside>
+  {{/if}}
   {{#if editable}}
   <prose-mirror name="system.description" value="{{systemSource.description}}" toggled>{{{enrichedDescription}}}</prose-mirror>
   {{else}}

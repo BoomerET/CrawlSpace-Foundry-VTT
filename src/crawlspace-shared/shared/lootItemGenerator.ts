@@ -107,8 +107,10 @@ export const isGearKind = (kind: LootItemKind): kind is GearKind => kind in item
  * theme, so nothing biases its object, properties or consumable. */
 export function generateLootItem(request: LootItemRequest, context: LootContext, rng = Math.random): LootEntry {
   const entry = rollLootItem(request, context, rng)
-  const notes = entry.item.notes.replace(`${request.tier} Custom Box.`, `Generated ${request.tier} item.`)
-  return { ...entry, item: { ...entry.item, notes } }
+  const notes = entry.item.lootNotes
+  if (!notes) return entry
+  const rolls = notes.rolls.map((roll, index) => (index === 0 ? `Generated ${request.tier} item` : roll))
+  return { ...entry, item: { ...entry.item, lootNotes: { ...notes, rolls } } }
 }
 function rollLootItem(request: LootItemRequest, context: LootContext, rng: () => number): LootEntry {
   const { tier, kind, subtype } = request

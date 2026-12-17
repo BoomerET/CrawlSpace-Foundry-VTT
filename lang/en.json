@@ -3337,7 +3337,11 @@
       "ToDirectory": "Items directory",
       "Directory": "the Items directory",
       "Create": "Create",
-      "Created": "{name} added to {where}."
+      "Created": "{name} added to {where}.",
+      "GmNotes": "GM notes",
+      "GmNotesHint": "Left by the loot generator. Only the GM sees this.",
+      "LootRolls": "Loot generator rolls",
+      "Cleaned": "Rewrote {count} generated loot descriptions in the readable form."
     },
     "DamageEffect": {
       "Toggle": "Damage effect skill",

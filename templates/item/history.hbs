@@ -15,4 +15,9 @@
     {{/each}}
   </ol>
   <p class="hint">{{localize "CRAWLSPACE.Value.HistoryHint"}}</p>
+  {{#if lootRolls.length}}
+  <h3 class="pf-section">{{localize "CRAWLSPACE.Generator.LootRolls"}}</h3>
+  <ul class="loot-rolls">{{#each lootRolls}}<li>{{this}}</li>{{/each}}</ul>
+  <p class="hint">{{localize "CRAWLSPACE.Generator.GmNotesHint"}}</p>
+  {{/if}}
 </section>

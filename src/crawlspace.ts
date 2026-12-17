@@ -87,6 +87,7 @@ import { fillActorDamage, fillDamageData, repairDamageEffects } from './import/f
 import { registerCarlControls } from './apps/carl-controls'
 import { registerUpkeep, openUpkeep, rest, performUpkeep } from './apps/upkeep'
 import { migrateShieldLoss } from './rules/repair'
+import { cleanLootDescriptions } from './loot/clean-descriptions'
 import { PersonalSpaceData, SpaceUpgradeData } from './data/personal-space'
 import { registerItemValues, registerItemValueSettings } from './actors/item-value'
 import { registerGearSets, registerGearSetSetting } from './actors/gear-sets'
@@ -441,6 +442,7 @@ Hooks.once('ready', () => {
     void migrateShieldLoss().catch((error) => console.error('CrawlSpace | shield DR migration', error))
     void migrateLegacySpaces().catch((error) => console.error('CrawlSpace | personal space migration', error))
     void repairDamageEffects().catch((error) => console.error('CrawlSpace | damage effect repair', error))
+    void cleanLootDescriptions().catch((error) => console.error('CrawlSpace | loot description cleanup', error))
     void syncAnimationDefaults()
   }
   registerSocket()
