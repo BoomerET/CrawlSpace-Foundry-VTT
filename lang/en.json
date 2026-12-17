@@ -2701,7 +2701,13 @@
       "Checked": "checked today",
       "NoSkills": "No skills or spells to grind.",
       "Save": "Save",
-      "Close": "Close"
+      "Close": "Close",
+      "LevelUpAsk": "Level up?",
+      "AdvanceAsk": "{name} advancement?",
+      "ReadyTitle": "{name}: hours reached",
+      "ReadyHint": "The hours now reach these. Ticked ones run as grinding would: the level-up (its pets level too) or the skill's advancement check, which spends its banked hours. Unticked, the hours stay banked.",
+      "Yes": "Yes",
+      "No": "No"
     },
     "Awards": {
       "Title": "Crawler Awards",
@@ -4368,6 +4374,7 @@
       "CopiesFollow": "Its {count} clockwork copies follow suit.",
       "CopiesNeedCommands": "Its {count} clockwork copies each need their own command (an Action and an Unopposed Animal Handling check).",
       "AssignStats": "Assign {points} stat points",
+      "StatsWait": "{points} stat points wait for Floor 3, as a crawler's do. This pet's floor is its crawler's.",
       "AssignHint": "Place {points} stat points (3 per level gained). Pets can't raise Intelligence.",
       "LevelledUp": "{name} is now level {level} ({points} stat points to place).",
       "FloorHint": "Its crawler's floor: its skill and spell Ranks.",

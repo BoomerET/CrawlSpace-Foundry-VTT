@@ -2784,6 +2784,9 @@
   .application.crawlspace.grinding-hours .grinding-hours-table td.hours { width: 1%; white-space: nowrap; text-align: right; }
   .application.crawlspace.grinding-hours .grinding-hours-table td.hours input { width: 64px; }
   .application.crawlspace.grinding-hours h4 { margin: 6px 0 0; }
+  /* Hours set by hand that reach a level or a rank: one ticked line each. */
+  .application.crawlspace.grinding-ready label.checkbox { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; margin: 4px 0; text-align: left; }
+  .application.crawlspace.grinding-ready label.checkbox input { flex: none; margin: 0; }
 }
 
 /* ---- Crawler Awards and the loot box generator ---- */
@@ -4324,6 +4327,8 @@
   .crawlspace .pet-actions .pet-attitude { display: flex; align-items: center; gap: 4px; }
   .crawlspace .pet-actions .pet-attitude select { width: auto; }
   .crawlspace .pet-actions .pf-tag { align-self: center; }
+  /* A pet's stat points wait for Floor 3: its button stays, dimmed, with the reason on hover. */
+  .crawlspace .pet-actions button:disabled { opacity: 0.55; cursor: default; }
   .crawlspace .pet-actions .minion-command { flex: 1; align-self: center; }
   .crawlspace .follower-skills .rank-override { width: 3.5em; flex: none; text-align: center; }
   .crawl-pet-specials .pet-special-list { display: flex; flex-direction: column; gap: 4px; max-height: 420px; overflow-y: auto; }
