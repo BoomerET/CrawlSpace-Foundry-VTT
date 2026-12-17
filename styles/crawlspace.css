@@ -653,6 +653,9 @@
   .crawl-card .declaration-answer-all { list-style: none; padding: 0; margin: 0.25rem 0; }
   .crawl-card .declaration-answer-all li { display: flex; flex-wrap: wrap; gap: 0.25rem 0.4rem; align-items: center; padding: 2px 0; border-bottom: 1px dotted var(--crawl-border); }
   .crawl-card .declaration-answer-all .defend-buttons { flex: 1 1 100%; margin-top: 0; flex-wrap: wrap; }
+  /* A roll made from an attack card, shown only on the card (setting: Attack card rolls only on the card). */
+  body.crawl-rolls-on-card .chat-message.crawl-on-card { display: none !important; }
+  .crawl-card .favor-reroll { flex: none; }
   /* An attack's damage, once rolled, with the damage card's apply buttons. */
   .crawl-card .declaration-damage { margin-top: 0.25rem; padding-top: 0.2rem; border-top: 1px dotted var(--crawl-border); }
   .crawl-card .declaration-damage-total { margin: 0 0 0.1rem; }

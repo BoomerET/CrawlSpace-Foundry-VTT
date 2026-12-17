@@ -20,6 +20,8 @@ import { isNearMiss } from '../rules/crb-rules'
 import { reflectDamage } from '../effects/buffs'
 import { naturalD20 } from '../dice/rolls'
 import { renderApplyRows } from './apply-rows'
+import { showsRedirect } from '../rules/declaration-groups'
+import { rerollRefusal, rerollWithFavor } from '../combat/ai-favor'
 
 /**
  * Damage and healing run on the active GM's client when there is one, so the triggers and hooks they set off
@@ -202,6 +204,12 @@ async function onAction(message: any, button: HTMLElement): Promise<unknown> {
       if (!actor?.isOwner) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Warn.NotYours'))
       return combat.defendAll(message.id, button.dataset.target, button.dataset.kind, actor)
     }
+    case 'favor-reroll': {
+      // A defense roll kept off the chat log: AI Favor rerolls it from the attack card.
+      const roll = game.messages.get(button.dataset.rollMessage ?? '')
+      if (roll) return rerollWithFavor(roll)
+      return
+    }
     case 'declaration-damage': {
       const combat = game.combats.get(flags.combatId)
       if (combat && game.user.isGM) return combat.rollDeclarationDamage(declarationOf(button, flags))
@@ -299,6 +307,17 @@ export function registerChatHandlers() {
         ui.notifications.error(error.message)
       })
     })
+    // Catch and Taunt take an attack meant for someone else: not on attacks against the player's own crawler.
+    if (message.flags?.crawlspace?.kind === 'declaration') {
+      const combat = game.combats.get(message.flags.crawlspace.combatId)
+      for (const button of html.querySelectorAll<HTMLElement>('[data-crawl-action="catch-hit"], [data-crawl-action="taunt-hit"]')) {
+        const target = combat?.combatants.get(button.dataset.target ?? '')?.actor
+        if (!showsRedirect(game.user.isGM, !!target?.testUserPermission(game.user, 'OWNER'))) button.remove()
+      }
+      // AI Favor rerolls only for the player who rolled it, or the GM.
+      for (const button of html.querySelectorAll<HTMLElement>('[data-crawl-action="favor-reroll"]'))
+        if (rerollRefusal(game.messages.get(button.dataset.rollMessage ?? ''))) button.remove()
+    }
     const kind = message.flags?.crawlspace?.kind
     // The GM can keep Difficulties off players' cards (the result still shows).
     if (!game.user.isGM && hideDifficulties()) stripDifficulties(html)

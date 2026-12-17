@@ -559,6 +559,8 @@ export async function rollDamage(
     dieSize?: boolean
     /** The item rolled with: a Die Size rule targeting "This item" on it changes this roll. */
     itemId?: string
+    /** Shown only on the declaration card it was rolled from: the damage card is hidden from the chat log. */
+    onCard?: boolean
     /** Called with the damage card once it is posted (a declaration card shows its total and apply buttons). */
     onMessage?: (message: any) => unknown
   } = {},
@@ -628,6 +630,7 @@ export async function rollDamage(
           sources: options.sources ?? [],
           targets: options.targets ?? [],
           blocked: options.blocked ?? [],
+          ...(options.onCard ? { onCard: true } : {}),
         },
       },
     },

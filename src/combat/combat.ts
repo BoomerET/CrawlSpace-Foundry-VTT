@@ -30,7 +30,7 @@ import { hostileInReach, spendClueEdge } from '../effects/table-aids'
 import { mobAttackAnimationItem, playItemAnimation } from '../tokens/animations'
 import { animationHitIds, attackAvoided } from '../tokens/mob-attack-animation'
 import { renderApplyRows } from '../chat/apply-rows'
-import { chatAutoScroll } from '../chat/declaration-popout'
+import { chatAutoScroll, rollsOnCard } from '../chat/declaration-popout'
 
 export type DefenseKind = 'evade' | 'tank' | 'block' | 'clap'
 const DEFENSE_LABELS: Record<string, string> = { evade: 'CRAWLSPACE.Combat.Evade', block: 'CRAWLSPACE.Combat.Block', clap: 'CRAWLSPACE.Combat.Clap' }
@@ -53,6 +53,8 @@ export type DeclarationTarget = {
     edge?: boolean
     /** Allies who Intervened on this Evade, and what they added. */
     intervened?: InterveneEntry[]
+    /** The defense roll's own chat message (hidden from the log when rolls show only on the card). */
+    rollMessageId?: string
   }
   /** Who this target took the attack from (Catch or Taunt), for the card. */
   redirected?: { from: string; how: 'catch' | 'taunt' }
@@ -424,6 +426,7 @@ export class CrawlCombat extends Combat {
     const toHit = target ? targetToHit(declaration, target) : declaration.attack.toHit
     let total: number | undefined
     let natural: number | undefined
+    let rollMessage: any = null
     if (kind === 'evade') {
       const result = await rollD20(actor, {
         label: game.i18n.format('CRAWLSPACE.Combat.EvadeAgainst', { attack: declaration.attack.name }),
@@ -436,7 +439,7 @@ export class CrawlCombat extends Combat {
       await spendClueEdge(actor)
       total = result.roll.total
       natural = naturalD20(result.roll)
-      await result.roll.toMessage(
+      rollMessage = await result.roll.toMessage(
         { speaker: ChatMessage.getSpeaker({ actor }), flavor: await defenseFlavor(game.i18n.format('CRAWLSPACE.Combat.EvadeAgainst', { attack: declaration.attack.name }), result.mode), flags: defenseFlags(this.id, declarationId, combatantId, kind) },
         { messageMode: game.settings.get('core', 'messageMode') },
       )
@@ -452,15 +455,15 @@ export class CrawlCombat extends Combat {
       if (!result) return false
       total = result.roll.total
       natural = naturalD20(result.roll)
-      await result.roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: await defenseFlavor(label, result.mode), flags: defenseFlags(this.id, declarationId, combatantId, kind) }, { messageMode: game.settings.get('core', 'messageMode') })
+      rollMessage = await result.roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: await defenseFlavor(label, result.mode), flags: defenseFlags(this.id, declarationId, combatantId, kind) }, { messageMode: game.settings.get('core', 'messageMode') })
       // A Shield Block that Major or Critically Fails against the attack wears the shield down.
       if (kind === 'block' && toHit !== null) await wearShields(actor, attackOutcome(total ?? 0, toHit, natural))
     }
-    return combatAction(this, 'respondToDeclaration', declarationId, combatantId, kind, total ?? null, natural ?? null)
+    return combatAction(this, 'respondToDeclaration', declarationId, combatantId, kind, total ?? null, natural ?? null, rollMessage?.id ?? null)
   }
 
   /**
-   * Player side: Evade all, Block all, Blade Clap all or Tank all on a card (rules/declaration-groups.ts): the same
+   * Player side: Evade all, Block all or Tank all on a card (rules/declaration-groups.ts): the same
    * answer to every attack on it this crawler hasn't answered that allows it, each rolled on its own as the rules
    * ask. The first roll opens the roll dialog; the rest roll straight away. A Disadvantaged attack's Evade is still
    * free (respondToDeclaration works that out per attack).
@@ -475,11 +478,14 @@ export class CrawlCombat extends Combat {
   }
 
   /** GM: record a crawler's response and its outcome (combat.ts defenseOutcome). One change to the declarations at a time. */
-  async respondToDeclaration(declarationId: string, combatantId: string, kind: DefenseKind, total: number | null, natural: number | null, context: { userId?: string } = {}) {
-    return queued(this, () => this.#respondToDeclaration(declarationId, combatantId, kind, total, natural, context), 'declarations')
+  async respondToDeclaration(declarationId: string, combatantId: string, kind: DefenseKind, total: number | null, natural: number | null, rollMessageId: string | null | { userId?: string } = null, context: { userId?: string } = {}) {
+    // Called without the roll's message id (a Tank, or an older client): the context came in its place.
+    if (rollMessageId && typeof rollMessageId === 'object') [context, rollMessageId] = [rollMessageId, null]
+    const rollId = typeof rollMessageId === 'string' ? rollMessageId : null
+    return queued(this, () => this.#respondToDeclaration(declarationId, combatantId, kind, total, natural, context, rollId), 'declarations')
   }
 
-  async #respondToDeclaration(declarationId: string, combatantId: string, kind: DefenseKind, total: number | null, natural: number | null, context: { userId?: string } = {}) {
+  async #respondToDeclaration(declarationId: string, combatantId: string, kind: DefenseKind, total: number | null, natural: number | null, context: { userId?: string } = {}, rollMessageId: string | null = null) {
     const declarations = foundry.utils.deepClone(this.crawl.declarations) as Declaration[]
     const declaration = declarations.find((entry) => entry.id === declarationId)
     const target = declaration?.targets.find((entry) => entry.combatantId === combatantId)
@@ -495,6 +501,7 @@ export class CrawlCombat extends Combat {
     if (kind === 'clap' && (!bladeClapSkill(combatant?.actor) || !bladeClapAllowed(declaration.attack, bladeClapSkill(combatant.actor).system.rank.total))) return
     target.response = defenseResponse(kind, toHit, total, natural, !!declaration.attack.isArea)
     if (again && target.response) target.response.again = true
+    if (rollMessageId && target.response) target.response.rollMessageId = rollMessageId
     await this.update({ 'flags.crawlspace.declarations': declarations })
     if (kind === 'evade') await setEvadeEdge(combatant?.actor, declaration.mobActorUuid, !!target.response?.edge)
     // The defense is an Interrupt: Evade and Shield Block once a round however many attacks they answer, Blade Clap
@@ -534,8 +541,10 @@ export class CrawlCombat extends Combat {
     const user = game.users.get(context.userId ?? game.user.id)
     if (!user?.isGM && !this.combatants.get(combatantId)?.actor?.testUserPermission(user, 'OWNER')) return
     const again = target.response?.again
+    const rollMessageId = target.response?.rollMessageId
     target.response = defenseResponse(kind, targetToHit(declaration, target), Math.floor(Number(total) || 0), Math.floor(Number(natural) || 0), !!declaration.attack.isArea)
     if (again && target.response) target.response.again = true
+    if (rollMessageId && target.response) target.response.rollMessageId = rollMessageId
     await this.update({ 'flags.crawlspace.declarations': declarations })
     if (kind === 'evade') await setEvadeEdge(this.combatants.get(combatantId)?.actor, declaration.mobActorUuid, !!target.response?.edge)
     await this.#refreshCard(declaration.messageId)
@@ -569,7 +578,7 @@ export class CrawlCombat extends Combat {
     if (!declaration || !target || response?.kind !== 'evade' || response.total === undefined) return
     const added = Math.max(0, Math.floor(Number(value) || 0))
     const intervened = [...(response.intervened ?? []), { name: String(name), value: added }]
-    target.response = { ...defenseResponse('evade', targetToHit(declaration, target), response.total + added, response.natural ?? null, !!declaration.attack.isArea), intervened, ...(response.again ? { again: true } : {}) }
+    target.response = { ...defenseResponse('evade', targetToHit(declaration, target), response.total + added, response.natural ?? null, !!declaration.attack.isArea), intervened, ...(response.again ? { again: true } : {}), ...(response.rollMessageId ? { rollMessageId: response.rollMessageId } : {}) }
     await this.update({ 'flags.crawlspace.declarations': declarations })
     await setEvadeEdge(this.combatants.get(combatantId)?.actor, declaration.mobActorUuid, !!target.response?.edge)
     await this.#refreshCard(declaration.messageId)
@@ -658,6 +667,7 @@ export class CrawlCombat extends Combat {
         targetMods,
         targets: [...hit, ...unanswered].map((target) => target.actorUuid),
         blocked: hit.filter((target) => target.response?.blocked).map((target) => target.actorUuid),
+        onCard: rollsOnCard(),
         onMessage: (message: any) => {
           const roll = message.rolls?.[0]
           // A damage roll kept from the players (a GM-only or blind roll) keeps its total off their copy of this card.
@@ -711,7 +721,7 @@ export class CrawlCombat extends Combat {
     if (declarations.length === 1) return this.#renderDeclaration(declarations[0])
     const sections = await Promise.all(declarations.map((entry) => this.#renderDeclaration(entry, true)))
     const targets = [...new Set(declarations.flatMap((entry) => entry.targets.map((target) => target.name)))]
-    // Evade all, Block all, Blade Clap all, Tank all: per crawler, while two or more attacks on it wait for an answer.
+    // Evade all, Block all, Tank all: per crawler, while two or more attacks on it wait for an answer.
     const crawlers = new Map<string, DeclarationTarget>()
     for (const target of declarations.flatMap((entry) => entry.targets)) if (!crawlers.has(target.combatantId)) crawlers.set(target.combatantId, target)
     const answerAll = [...crawlers.values()]
@@ -766,6 +776,8 @@ export class CrawlCombat extends Combat {
         // Only while an Intervene die could still turn it into a successful Evade.
         canIntervene: !!this.started && target.response?.kind === 'evade' && target.response.hit && !target.response.half && canIntervene({ success: false, natural: target.response.natural, missBy: (targetToHit(declaration, target) ?? NaN) - (target.response.total ?? 0), reach: interveneReach() }),
         intervened: (target.response?.intervened ?? []).map((entry) => game.i18n.format('CRAWLSPACE.Intervene.Added', { name: entry.name, value: entry.value })).join('; '),
+        // The defense roll is hidden from the log: its AI Favor reroll is offered here instead.
+        favorReroll: !!target.response?.rollMessageId && !!game.messages.get(target.response.rollMessageId)?.flags?.crawlspace?.onCard && !game.messages.get(target.response.rollMessageId)?.flags?.crawlspace?.aiFavorReroll && target.response.natural !== 1,
         redirectNote: target.redirected ? game.i18n.format(`CRAWLSPACE.Intervene.${target.redirected.how === 'catch' ? 'Caught' : 'Taunted'}`, { from: target.redirected.from }) : '',
         canBlock: answerAllowed(declaration, fromUuidSync(target.actorUuid), 'block'),
         canClap: answerAllowed(declaration, fromUuidSync(target.actorUuid), 'clap'),
@@ -853,10 +865,10 @@ function answerAllowed(declaration: Declaration, actor: any, kind: string) {
   return kind === 'evade' || kind === 'tank'
 }
 
-const ANSWER_ICONS: Record<string, string> = { evade: 'fa-person-running', block: 'fa-shield-halved', clap: 'fa-hands-clapping', tank: 'fa-person-falling-burst' }
+const ANSWER_ICONS: Record<string, string> = { evade: 'fa-person-running', block: 'fa-shield-halved', tank: 'fa-person-falling-burst' }
 
 /** The flags on a crawler's defense roll, so AI Favor can reroll it (combat/ai-favor.ts). */
-const defenseFlags = (combatId: string, declarationId: string, combatantId: string, defense: DefenseKind) => ({ crawlspace: { kind: 'defense', combatId, declarationId, combatantId, defense } })
+const defenseFlags = (combatId: string, declarationId: string, combatantId: string, defense: DefenseKind) => ({ crawlspace: { kind: 'defense', combatId, declarationId, combatantId, defense, ...(rollsOnCard() ? { onCard: true } : {}) } })
 
 /** A crawler's answer to a declared attack, from its defense roll against the attack's to-hit. */
 function defenseResponse(kind: DefenseKind, toHit: number | null, total: number | null, natural: number | null, isArea: boolean): any {

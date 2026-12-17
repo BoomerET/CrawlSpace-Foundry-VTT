@@ -23,6 +23,7 @@
           {{#if (eq target.response.kind "tank")}}{{localize "CRAWLSPACE.Combat.Tanked"}}{{else if (eq target.response.kind "block")}}{{#if target.response.blocked}}{{localize "CRAWLSPACE.Combat.Blocked" total=target.response.total}}{{else}}{{localize "CRAWLSPACE.Combat.BlockFailed" total=target.response.total}}{{/if}}{{else if (eq target.response.kind "clap")}}{{localize "CRAWLSPACE.Combat.Clapped" total=target.response.total}} - {{target.response.outcome}}{{else}}{{localize "CRAWLSPACE.Combat.Evaded" total=target.response.total}} · {{target.response.outcome}}{{/if}}
           {{#if target.halfNote}} ({{localize "CRAWLSPACE.Combat.Half"}}){{/if}}
         </span>
+        {{#if target.favorReroll}}<button type="button" class="favor-reroll" data-crawl-action="favor-reroll" data-roll-message="{{target.response.rollMessageId}}" data-tooltip="{{localize 'CRAWLSPACE.Combat.FavorReroll'}}" aria-label="{{localize 'CRAWLSPACE.Combat.FavorReroll'}}"><i class="fa-solid fa-star"></i></button>{{/if}}
         {{#if target.failNote}}<span class="hint evade-fail-note">{{target.failNote}}</span>{{/if}}
         {{#if target.edgeNote}}<span class="hint evade-edge-note">{{target.edgeNote}}</span>{{/if}}
         {{#if target.intervened}}<span class="hint intervene-note">{{target.intervened}}</span>{{/if}}

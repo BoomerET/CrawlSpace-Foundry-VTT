@@ -36,14 +36,17 @@ export function actionsLeft(total: number | null | undefined, declared: number, 
   return Math.max(0, Math.max(1, Math.floor(Number(total) || 1)) - Math.max(0, declared) - Math.max(0, moved))
 }
 
-/** The answers a crawler can give every attack on a card at once (Taunt and Catch stay per attack). */
-export const GROUP_ANSWERS = ['evade', 'block', 'clap', 'tank'] as const
+/**
+ * The answers a crawler can give every attack on a card at once. Taunt and Catch stay per attack, and so does Blade
+ * Clap: it is used once per Action and doesn't cover every attack.
+ */
+export const GROUP_ANSWERS = ['evade', 'block', 'tank'] as const
 export type GroupAnswer = (typeof GROUP_ANSWERS)[number]
 
 /**
- * Evade all, Block all, Blade Clap all, Tank all: for one crawler on a card, each answer with the attacks it would
- * answer: those still unanswered by that crawler, not yet rolled for damage, that allow it (`allows`: Shield Block
- * and Blade Clap depend on the attack). Answers no attack allows are left out.
+ * Evade all, Block all, Tank all: for one crawler on a card, each answer with the attacks it would answer: those
+ * still unanswered by that crawler, not yet rolled for damage, that allow it (`allows`: Shield Block depends on the
+ * attack). Answers no attack allows are left out.
  */
 export function groupAnswers(
   declarations: GroupedDeclaration[],
@@ -59,6 +62,12 @@ export function groupAnswers(
  * (a player, for attacks on crawlers they own), `all` (the GM too, for every card) or `off`. Only while an attack on
  * the card still waits for an answer or its damage.
  */
+/**
+ * Catch and Taunt take an attack meant for someone else: a player sees them only on attacks against crawlers they
+ * don't own. The GM always sees them.
+ */
+export const showsRedirect = (isGM: boolean, ownsTarget: boolean) => isGM || !ownsTarget
+
 export function shouldPopout(mode: string, isGM: boolean, ownsTarget: boolean, pending: boolean) {
   if (!pending || mode === 'off') return false
   if (isGM) return mode === 'all'

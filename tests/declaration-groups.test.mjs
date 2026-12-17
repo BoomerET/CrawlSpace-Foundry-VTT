@@ -53,10 +53,10 @@ test('group answers list each answer with the unanswered attacks that allow it',
     { id: 'e', round: 1, mobCombatantId: 'm', targets: [{ combatantId: 'donut' }] },
   ]
   const answers = groupAnswers(declarations, 'carl', (entry, kind) => kind !== 'block' || !entry.area)
+  // Blade Clap is once per Action: never an "all" answer.
   assert.deepEqual(answers, [
     { kind: 'evade', ids: ['a', 'b'] },
     { kind: 'block', ids: ['a'] },
-    { kind: 'clap', ids: ['a', 'b'] },
     { kind: 'tank', ids: ['a', 'b'] },
   ])
   // Nothing left to answer: no buttons.
@@ -74,4 +74,11 @@ test('declaration popouts: players for their own crawlers, the GM only when aske
   assert.equal(shouldPopout('off', false, true, true), false)
   // Nothing left to do on the card: it stays put.
   assert.equal(shouldPopout('owned', false, true, false), false)
+})
+
+test('Catch and Taunt: not for a player on attacks against their own crawler', async () => {
+  const { showsRedirect } = await import('../src/rules/declaration-groups.ts')
+  assert.equal(showsRedirect(false, true), false)
+  assert.equal(showsRedirect(false, false), true)
+  assert.equal(showsRedirect(true, true), true)
 })

@@ -931,15 +931,15 @@
         "Resolved": "Resolved: damage rolled, or every target avoided it",
         "RollAll": "Roll all damage",
         "RollAllHint": "Roll damage for every attack on this card that hasn't had it rolled yet.",
-        "All": { "evade": "Evade all", "block": "Block all", "clap": "Blade Clap all", "tank": "Tank all" },
+        "All": { "evade": "Evade all", "block": "Block all", "tank": "Tank all" },
         "AllHint": {
           "evade": "Roll an Evade against each of the {count} attacks on this card you haven't answered. The roll dialog opens for the first only. A Disadvantaged attack's Evade is still free.",
           "block": "Roll Shield Block against each of the {count} attacks on this card you haven't answered that a shield can block. The roll dialog opens for the first only.",
-          "clap": "Roll Blade Clap against each of the {count} attacks on this card you haven't answered that it can stop. Each Blade Clap is its own Interrupt.",
           "tank": "Tank each of the {count} attacks on this card you haven't answered."
         }
       },
       "DamageRolled": "Damage",
+      "FavorReroll": "Spend AI Favor to reroll this roll",
       "DamageCardGone": "This attack's damage card was deleted.",
       "ApplyDebuffHint": "Give {name} this debuff (the selected tokens if {name} is gone).",
       "DeclareSelected": {
@@ -1788,6 +1788,10 @@
       "ChatAutoScroll": {
         "Name": "Scroll chat to new cards",
         "Hint": "Jump the chat log to the bottom when a new card is posted. Off: the log stays where you are reading (your own typed messages still scroll), and for the GM a mob attack card that more attacks join is updated where it is instead of moving to the bottom."
+      },
+      "RollsOnCard": {
+        "Name": "Attack card rolls only on the card",
+        "Hint": "Evade, Shield Block and Blade Clap rolls and damage rolls made from a mob attack card show only on that card, not as their own chat messages. Dice So Nice still shows the dice. Off: each roll also posts its own card."
       },
       "DeclarationPopout": {
         "Name": "Pop out attack cards",
