@@ -20,7 +20,8 @@ import { isNearMiss } from '../rules/crb-rules'
 import { reflectDamage } from '../effects/buffs'
 import { naturalD20 } from '../dice/rolls'
 import { renderApplyRows } from './apply-rows'
-import { showsRedirect } from '../rules/declaration-groups'
+import { damagesFor, showsRedirect } from '../rules/declaration-groups'
+import { combatantSide as combatSide } from '../combat/combat'
 import { rerollRefusal, rerollWithFavor } from '../combat/ai-favor'
 
 /**
@@ -59,19 +60,49 @@ async function debuffTargets(uuid?: string) {
   return controlled
 }
 
-/** Apply buttons that act for a damage card, wherever they are shown. */
-const DAMAGE_CARD_ACTIONS = ['apply-damage', 'apply-heal', 'toggle-block']
+/** One damage card's damage on one actor, with the card's types, Shield Block and failed-Evade extras. */
+async function applyCardDamage(actor: any, flags: any, total: number, multiplier: number, blocking: boolean, quiet = false) {
+  // Shield Block: only for an actor that can block this damage (the toggle can't know every selected token).
+  const block = blocking ? shieldBlockFor(actor) : null
+  const shieldBlock = block && shieldBlockAllowed({ area: flags.area, types: flags.types }, block.rank) ? block : undefined
+  if (blocking && !shieldBlock && !quiet) ui.notifications.warn(game.i18n.format('CRAWLSPACE.Damage.CannotBlock', { name: actor.name }))
+  // A failed Evade's extra damage for this target (a Major Fail's +Floor, a Critical Fail's ×2).
+  const mod = flags.targetMods?.[actor.uuid] ?? {}
+  await healthAction(actor, 'applyDamage', total + (Number(mod.bonus) || 0), {
+    types: flags.types ?? [],
+    multiplier: multiplier * (Number(mod.multiplier) || 1),
+    ignoreDr: !!flags.ignoreDr,
+    fromDebuff: flags.fromDebuff || undefined,
+    armorPiercing: flags.armorPiercing,
+    magic: flags.magic,
+    area: flags.area,
+    damageKind: flags.damageKind ?? undefined,
+    magicBase: flags.magicBase ?? undefined,
+    killingBlowSpell: flags.killingBlowSpell,
+    shieldBlock,
+    tier: flags.tier ?? undefined,
+    attacker: flags.attacker || undefined,
+    sources: flags.sources ?? [],
+  })
+}
+
+/** The damage rolled for the attacks on an attack card, from their damage cards. */
+type CardDamage = { total: number; flags: any; targets: string[]; blocked: string[] }
+function cardDamages(flags: any): CardDamage[] {
+  const combat = game.combats.get(flags.combatId)
+  const ids: string[] = flags.declarationIds ?? (flags.declarationId ? [flags.declarationId] : [])
+  return (combat?.crawl?.declarations ?? [])
+    .filter((entry: any) => ids.includes(entry.id) && entry.damage)
+    .map((entry: any) => {
+      const message = game.messages.get(entry.damage.messageId)
+      const damageFlags = message?.flags?.crawlspace ?? {}
+      return { total: Math.floor(Number(message?.rolls?.[0]?.total ?? entry.damage.total) || 0), flags: damageFlags, targets: damageFlags.targets ?? [], blocked: damageFlags.blocked ?? [] }
+    })
+}
 
 async function onAction(message: any, button: HTMLElement): Promise<unknown> {
   const flags = message.flags?.crawlspace ?? {}
   const action = button.dataset.crawlAction
-  // A declaration card's apply buttons work for the attack's damage card (combat/combat.ts).
-  const damageCard = button.closest<HTMLElement>('[data-damage-message]')?.dataset.damageMessage
-  if (damageCard && damageCard !== message.id && DAMAGE_CARD_ACTIONS.includes(action ?? '')) {
-    const source = game.messages.get(damageCard)
-    if (!source) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Combat.DamageCardGone'))
-    return onAction(source, button)
-  }
   const total = Number(message.rolls?.[0]?.total) || 0
   switch (action) {
     case 'repair-item': {
@@ -109,29 +140,22 @@ async function onAction(message: any, button: HTMLElement): Promise<unknown> {
     case 'apply-damage': {
       const multiplier = Number(button.dataset.multiplier) || 1
       const blocking = button.closest('.apply-row')?.querySelector('[data-crawl-action="toggle-block"]')?.getAttribute('aria-pressed') === 'true'
-      for (const actor of await rowActors(button, flags.targets ?? [])) {
-        // Shield Block: only for an actor that can block this damage (the toggle can't know every selected token).
-        const block = blocking ? shieldBlockFor(actor) : null
-        const shieldBlock = block && shieldBlockAllowed({ area: flags.area, types: flags.types }, block.rank) ? block : undefined
-        if (blocking && !shieldBlock) ui.notifications.warn(game.i18n.format('CRAWLSPACE.Damage.CannotBlock', { name: actor.name }))
-        // A failed Evade's extra damage for this target (a Major Fail's +Floor, a Critical Fail's ×2).
-        const mod = flags.targetMods?.[actor.uuid] ?? {}
-        await healthAction(actor, 'applyDamage', total + (Number(mod.bonus) || 0), {
-          types: flags.types ?? [],
-          multiplier: multiplier * (Number(mod.multiplier) || 1),
-          ignoreDr: !!flags.ignoreDr,
-          fromDebuff: flags.fromDebuff || undefined,
-          armorPiercing: flags.armorPiercing,
-          magic: flags.magic,
-          area: flags.area,
-          damageKind: flags.damageKind ?? undefined,
-          magicBase: flags.magicBase ?? undefined,
-          killingBlowSpell: flags.killingBlowSpell,
-          shieldBlock,
-          tier: flags.tier ?? undefined,
-          attacker: flags.attacker || undefined,
-          sources: flags.sources ?? [],
-        })
+      for (const actor of await rowActors(button, flags.targets ?? [])) await applyCardDamage(actor, flags, total, multiplier, blocking)
+      return
+    }
+    case 'apply-card-damage':
+    case 'apply-card-heal': {
+      // The attack card's one apply row: every rolled damage that hit the selected token, each with its own types.
+      const damages = cardDamages(flags)
+      if (!damages.length) return
+      const multiplier = Number(button.dataset.multiplier) || 1
+      for (const actor of await chosenActors()) {
+        const own = damagesFor(actor.uuid, damages)
+        if (action === 'apply-card-heal') {
+          await healthAction(actor, 'applyHealing', own.reduce((sum, damage) => sum + damage.total, 0))
+          continue
+        }
+        for (const damage of own) await applyCardDamage(actor, damage.flags, damage.total, multiplier, damage.blocked.includes(actor.uuid), true)
       }
       return
     }
@@ -307,12 +331,18 @@ export function registerChatHandlers() {
         ui.notifications.error(error.message)
       })
     })
-    // Catch and Taunt take an attack meant for someone else: not on attacks against the player's own crawler.
+    // Catch and Taunt take an attack meant for someone else: a player sees them while they own a crawler in the fight
+    // that the attack doesn't target.
     if (message.flags?.crawlspace?.kind === 'declaration') {
       const combat = game.combats.get(message.flags.crawlspace.combatId)
+      const owned = (combat?.combatants ?? [])
+        .filter((combatant: any) => !combatant.defeated && combatant.actor?.testUserPermission(game.user, 'OWNER') && combatSide(combatant) === 'crawler')
+        .map((combatant: any) => combatant.id)
       for (const button of html.querySelectorAll<HTMLElement>('[data-crawl-action="catch-hit"], [data-crawl-action="taunt-hit"]')) {
-        const target = combat?.combatants.get(button.dataset.target ?? '')?.actor
-        if (!showsRedirect(game.user.isGM, !!target?.testUserPermission(game.user, 'OWNER'))) button.remove()
+        const id = button.closest<HTMLElement>('[data-declaration-id]')?.dataset.declarationId ?? message.flags.crawlspace.declarationId
+        const declaration = (combat?.crawl?.declarations ?? []).find((entry: any) => entry.id === id)
+        const targets = (declaration?.targets ?? []).map((target: any) => target.combatantId)
+        if (!showsRedirect(game.user.isGM, owned, targets.length ? targets : [button.dataset.target ?? ''])) button.remove()
       }
       // AI Favor rerolls only for the player who rolled it, or the GM.
       for (const button of html.querySelectorAll<HTMLElement>('[data-crawl-action="favor-reroll"]'))

@@ -65,20 +65,55 @@ test('group answers list each answer with the unanswered attacks that allow it',
   assert.deepEqual(groupAnswers(declarations, 'donut', (_entry, kind) => kind === 'tank').map((answer) => answer.kind), ['tank'])
 })
 
-test('declaration popouts: players for their own crawlers, the GM only when asked', async () => {
-  const { shouldPopout } = await import('../src/rules/declaration-groups.ts')
-  assert.equal(shouldPopout('owned', false, true, true), true)
-  assert.equal(shouldPopout('owned', false, false, true), false)
-  assert.equal(shouldPopout('owned', true, true, true), false)
-  assert.equal(shouldPopout('all', true, true, true), true)
-  assert.equal(shouldPopout('off', false, true, true), false)
-  // Nothing left to do on the card: it stays put.
-  assert.equal(shouldPopout('owned', false, true, false), false)
+test('Catch and Taunt: a player sees them while they own a crawler the attack does not target', async () => {
+  const { showsRedirect } = await import('../src/rules/declaration-groups.ts')
+  assert.equal(showsRedirect(false, ['jesse'], ['jesse']), false)
+  assert.equal(showsRedirect(false, ['jesse', 'jimmy'], ['jesse']), true)
+  assert.equal(showsRedirect(false, ['jesse', 'jimmy'], ['jesse', 'jimmy']), false)
+  assert.equal(showsRedirect(false, [], ['jesse']), false)
+  assert.equal(showsRedirect(true, [], ['jesse']), true)
 })
 
-test('Catch and Taunt: not for a player on attacks against their own crawler', async () => {
-  const { showsRedirect } = await import('../src/rules/declaration-groups.ts')
-  assert.equal(showsRedirect(false, true), false)
-  assert.equal(showsRedirect(false, false), true)
-  assert.equal(showsRedirect(true, true), true)
+test('one Roll damage button, once every attack still needing damage is answered', async () => {
+  const { cardDamageReady } = await import('../src/rules/declaration-groups.ts')
+  const answered = (hit) => ({ combatantId: 'carl', response: { hit } })
+  const card = (...targets) => targets.map((target, index) => ({ id: String(index), round: 1, mobCombatantId: 'm', targets: [target] }))
+  assert.equal(cardDamageReady(card(answered(true), { combatantId: 'carl' })), false)
+  assert.equal(cardDamageReady(card(answered(true), answered(false))), true)
+  // Everything avoided, or already rolled: nothing to roll.
+  assert.equal(cardDamageReady(card(answered(false), answered(false))), false)
+  assert.equal(cardDamageReady([{ id: 'a', round: 1, mobCombatantId: 'm', damageRolled: true, targets: [answered(true)] }]), false)
+})
+
+test('the card\'s damage a selected actor takes: the attacks rolled against it, else all', async () => {
+  const { damagesFor } = await import('../src/rules/declaration-groups.ts')
+  const damages = [{ id: 'a', targets: ['jesse'] }, { id: 'b', targets: ['jimmy'] }, { id: 'c', targets: ['jesse', 'jimmy'] }]
+  assert.deepEqual(damagesFor('jesse', damages).map((d) => d.id), ['a', 'c'])
+  assert.deepEqual(damagesFor('katia', damages).map((d) => d.id), ['a', 'b', 'c'])
+})
+
+test('pop-outs: players for their own crawlers, the GM only with their own setting on', async () => {
+  const { shouldPopout } = await import('../src/rules/declaration-groups.ts')
+  assert.equal(shouldPopout(true, false, false, true, true), true)
+  assert.equal(shouldPopout(true, false, false, false, true), false)
+  assert.equal(shouldPopout(false, false, false, true, true), false)
+  assert.equal(shouldPopout(true, false, true, true, true), false)
+  assert.equal(shouldPopout(true, true, true, false, true), true)
+  assert.equal(shouldPopout(true, true, true, true, false), false)
+})
+
+test('a roll\'s dice for a tooltip', async () => {
+  const { rollTooltip } = await import('../src/rules/roll-tooltip.ts')
+  assert.equal(rollTooltip({ formula: '1d20 + 3', total: 10, dice: [{ faces: 20, results: [{ result: 7, active: true }] }] }), '1d20 + 3 (d20: 7) = 10')
+  assert.equal(rollTooltip({ formula: '2d20kh + 3', total: 18, dice: [{ faces: 20, results: [{ result: 15, active: true }, { result: 4, active: false, discarded: true }] }] }), '2d20kh + 3 (d20: 15, ~4~) = 18')
+  assert.equal(rollTooltip(null), '')
+})
+
+test('End Turn marks the player\'s selected combatant, else their character, else all theirs', async () => {
+  const { endTurnTargets } = await import('../src/rules/phase-done.ts')
+  const active = ['jesse', 'jimmy', 'donut']
+  assert.deepEqual(endTurnTargets(active, [], ['jesse', 'jimmy'], ['jimmy']), ['jimmy'])
+  assert.deepEqual(endTurnTargets(active, [], ['jesse', 'jimmy'], [], ['jesse']), ['jesse'])
+  assert.deepEqual(endTurnTargets(active, ['jesse'], ['jesse', 'jimmy']), ['jimmy'])
+  assert.deepEqual(endTurnTargets(active, [], ['katia']), [])
 })

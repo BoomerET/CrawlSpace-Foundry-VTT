@@ -928,9 +928,10 @@
       "ResolveHint": "Roll damage for every target that was hit. Unanswered targets count as tanking.",
       "Group": {
         "Title": "{count} attacks on {targets}",
+        "TitleOne": "Attack on {targets}",
+        "ApplyHint": "Apply the damage rolled on this card to the selected tokens: each attack's damage that was rolled against them (all of it, for a token none of them hit), with its own damage types.",
         "Resolved": "Resolved: damage rolled, or every target avoided it",
-        "RollAll": "Roll all damage",
-        "RollAllHint": "Roll damage for every attack on this card that hasn't had it rolled yet.",
+        "RollAllHint": "Roll damage for every attack on this card that hit someone. Shown once every attack has been answered.",
         "All": { "evade": "Evade all", "block": "Block all", "tank": "Tank all" },
         "AllHint": {
           "evade": "Roll an Evade against each of the {count} attacks on this card you haven't answered. The roll dialog opens for the first only. A Disadvantaged attack's Evade is still free.",
@@ -938,9 +939,7 @@
           "tank": "Tank each of the {count} attacks on this card you haven't answered."
         }
       },
-      "DamageRolled": "Damage",
       "FavorReroll": "Spend AI Favor to reroll this roll",
-      "DamageCardGone": "This attack's damage card was deleted.",
       "ApplyDebuffHint": "Give {name} this debuff (the selected tokens if {name} is gone).",
       "DeclareSelected": {
         "Title": "Declare selected mobs",
@@ -1793,12 +1792,13 @@
         "Name": "Attack card rolls only on the card",
         "Hint": "Evade, Shield Block and Blade Clap rolls and damage rolls made from a mob attack card show only on that card, not as their own chat messages. Dice So Nice still shows the dice. Off: each roll also posts its own card."
       },
-      "DeclarationPopout": {
-        "Name": "Pop out attack cards",
-        "Hint": "When mobs declare attacks on a crawler, open that card in its own window. It updates as attacks are answered and more attacks join it.",
-        "owned": "Attacks on crawlers I own (players)",
-        "all": "Every attack card (GM too)",
-        "off": "Never"
+      "AttackPopout": {
+        "Name": "Pop out attacks on my crawlers",
+        "Hint": "When mobs declare attacks on a crawler you own, open that card in its own window. It updates as attacks are answered and more attacks join it."
+      },
+      "AttackPopoutGm": {
+        "Name": "GM: pop out every attack card",
+        "Hint": "For the GM: open each mob attack card in its own window too, to keep track of them."
       },
       "AutoAdvance": {
         "Name": "Auto-advance combat phases",

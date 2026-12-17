@@ -657,11 +657,14 @@
   body.crawl-rolls-on-card .chat-message.crawl-on-card { display: none !important; }
   .crawl-card .favor-reroll { flex: none; }
   /* An attack's damage, once rolled, with the damage card's apply buttons. */
-  .crawl-card .declaration-damage { margin-top: 0.25rem; padding-top: 0.2rem; border-top: 1px dotted var(--crawl-border); }
-  .crawl-card .declaration-damage-total { margin: 0 0 0.1rem; }
-  .crawl-card .declaration-damage-total strong { font-size: 1.05rem; }
-  .crawl-card .declaration-damage-total small { color: var(--crawl-muted); }
-  .crawl-card .declaration-damage .crawl-footer { margin-top: 0; padding: 0; border: none; background: none; box-shadow: none; }
+  /* An attack's rolled damage on its own title line; the card's one apply row below every attack. */
+  .crawl-card.declaration .card-title { display: flex; align-items: baseline; gap: 0.4rem; }
+  .crawl-card.declaration .declaration-name { flex: 1; min-width: 0; }
+  .crawl-card .declaration-damage-badge { flex: none; font-weight: bold; padding: 0 0.4rem; border-radius: 3px; background: var(--crawl-accent-soft); cursor: help; }
+  .crawl-card .outcome[data-tooltip] { cursor: help; }
+  .crawl-card .card-apply { display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 4px; align-items: center; margin-top: 0.35rem; padding-top: 0.3rem; border-top: 1px dotted var(--crawl-border); }
+  .crawl-card .card-apply button { margin: 0; width: 100%; }
+  .crawl-card .card-apply-total { font-weight: bold; padding: 0 0.3rem; }
   /* Declare selected mobs: the targets, then one row per mob with a picker for each Action it has left. */
   .crawl-declare-selected .declare-targets { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .crawl-declare-selected .declare-targets .tag { display: inline-flex; align-items: center; gap: 0.3rem; }
@@ -4002,6 +4005,9 @@
   }
   :is(#sidebar, .chat-popout, #chat-notifications) .chat-message button:hover:not(:disabled) { background: #246ca7; border-color: #8cfff6; }
   :is(#sidebar, .chat-popout, #chat-notifications) .chat-message .crawl-card :is(.attack-targets li, .declaration-targets li) { border-color: rgb(131 223 255 / 30%); }
+  /* Hit and miss colours, in a popped-out card too (the system's window rule paints a crawlspace window's spans white). */
+  :is(#sidebar, .chat-popout, #chat-notifications) .chat-message .crawl-card :is(.success .outcome, .outcome.success) { color: var(--crawl-good); }
+  :is(#sidebar, .chat-popout, #chat-notifications) .chat-message .crawl-card :is(.failure .outcome, .outcome.failure) { color: var(--crawl-bad); }
   :is(#sidebar, .chat-popout, #chat-notifications) .chat-message .crawl-card .tag {
     color: #ffffff;
     background: rgb(6 26 52 / 60%);

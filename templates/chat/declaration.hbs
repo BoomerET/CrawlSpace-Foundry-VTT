@@ -1,5 +1,5 @@
 <div class="crawl-card declaration{{#if grouped}} grouped{{/if}}" data-declaration-id="{{declaration.id}}">
-  <h4 class="card-title"><i class="fa-solid fa-skull"></i> {{declaration.mobName}}: {{declaration.attack.name}}{{#if grouped}}{{#if resolved}} <i class="fa-solid fa-check declaration-done" data-tooltip="{{localize 'CRAWLSPACE.Combat.Group.Resolved'}}"></i>{{/if}}{{/if}}</h4>
+  <h4 class="card-title"><span class="declaration-name"><i class="fa-solid fa-skull"></i> {{declaration.mobName}}: {{declaration.attack.name}}{{#if resolved}} <i class="fa-solid fa-check declaration-done" data-tooltip="{{localize 'CRAWLSPACE.Combat.Group.Resolved'}}"></i>{{/if}}</span>{{#if declaration.damage}}<span class="declaration-damage-badge" {{#if declaration.damage.secret}}data-gm-only{{/if}} data-tooltip="{{damageTip}}"><i class="fa-solid fa-burst"></i> {{declaration.damage.total}}</span>{{/if}}</h4>
   <p class="damage-tags">
     <span class="tag">{{localize "CRAWLSPACE.Mob.ToHitShort"}} {{toHit}}</span>
     {{#if mode}}<span class="tag">{{mode}}</span>{{/if}}
@@ -19,7 +19,7 @@
       {{#if target.sizeNote}}<span class="hint size-note">{{target.sizeNote}}</span>{{/if}}
       {{#if target.redirectNote}}<span class="hint redirect-note">{{target.redirectNote}}</span>{{/if}}
       {{#if target.response}}
-        <span class="outcome {{#if target.response.blocked}}success{{else if target.response.hit}}failure{{else}}success{{/if}}">
+        <span class="outcome {{#if target.response.blocked}}success{{else if target.response.hit}}failure{{else}}success{{/if}}"{{#if target.rollTip}} data-tooltip="{{target.rollTip}}"{{/if}}>
           {{#if (eq target.response.kind "tank")}}{{localize "CRAWLSPACE.Combat.Tanked"}}{{else if (eq target.response.kind "block")}}{{#if target.response.blocked}}{{localize "CRAWLSPACE.Combat.Blocked" total=target.response.total}}{{else}}{{localize "CRAWLSPACE.Combat.BlockFailed" total=target.response.total}}{{/if}}{{else if (eq target.response.kind "clap")}}{{localize "CRAWLSPACE.Combat.Clapped" total=target.response.total}} - {{target.response.outcome}}{{else}}{{localize "CRAWLSPACE.Combat.Evaded" total=target.response.total}} · {{target.response.outcome}}{{/if}}
           {{#if target.halfNote}} ({{localize "CRAWLSPACE.Combat.Half"}}){{/if}}
         </span>
@@ -43,16 +43,4 @@
     </li>
     {{/each}}
   </ul>
-  {{#if declaration.damageRolled}}
-  {{#if damageApply}}
-  <div class="declaration-damage" data-damage-message="{{declaration.damage.messageId}}" {{#if declaration.damage.secret}}data-gm-only{{/if}}>
-    <p class="declaration-damage-total"><i class="fa-solid fa-burst"></i> {{localize "CRAWLSPACE.Combat.DamageRolled"}} <strong>{{declaration.damage.total}}</strong> <small>{{declaration.damage.formula}}</small></p>
-    {{{damageApply}}}
-  </div>
-  {{/if}}
-  {{else}}{{#unless resolved}}
-  <div class="card-buttons">
-    <button type="button" data-crawl-action="declaration-damage" data-tooltip="{{localize 'CRAWLSPACE.Combat.ResolveHint'}}"><i class="fa-solid fa-burst"></i> {{localize "CRAWLSPACE.Combat.ResolveDamage"}}</button>
-  </div>
-  {{/unless}}{{/if}}
 </div>

@@ -16,8 +16,9 @@ import { mobCrawlerCount } from '../actors/elite'
 import { manaRecoveryHouseRuleOn } from '../settings/mana'
 import { combatRecoveryMana } from '../rules/mana-recovery'
 import { adjustEconomy, mobMoveActions, queued, recordEconomyUse, settlePhaseSteps, storedEntry } from './economy'
-import { cardToJoin, groupAnswers } from '../rules/declaration-groups'
-import { autoDone, resolved } from '../rules/phase-done'
+import { cardDamageReady, cardToJoin, groupAnswers } from '../rules/declaration-groups'
+import { rollTooltip } from '../rules/roll-tooltip'
+import { autoDone, endTurnTargets, resolved } from '../rules/phase-done'
 import { isSurpriseRound, roundText, startSurpriseRound } from './surprise'
 import { CRAWLER_ACTION_PHASE, pvpSkipsMobPhases, rollPvpInitiative, roundStartPhase } from './pvp'
 import { recordAiFavorUse } from './ai-favor'
@@ -29,7 +30,6 @@ import { killerCrawler } from '../effects/kill-marks'
 import { hostileInReach, spendClueEdge } from '../effects/table-aids'
 import { mobAttackAnimationItem, playItemAnimation } from '../tokens/animations'
 import { animationHitIds, attackAvoided } from '../tokens/mob-attack-animation'
-import { renderApplyRows } from '../chat/apply-rows'
 import { chatAutoScroll, rollsOnCard } from '../chat/declaration-popout'
 
 export type DefenseKind = 'evade' | 'tank' | 'block' | 'clap'
@@ -220,7 +220,15 @@ export class CrawlCombat extends Combat {
   }
 
   async nextTurn() {
-    if (!game.user.isGM) return
+    // A player's End Turn marks their crawler done for this phase, Actions left or not (rules/phase-done.ts).
+    if (!game.user.isGM) {
+      const owned = this.combatants.filter((combatant: any) => combatant.isOwner).map((combatant: any) => combatant.id)
+      const selected = (canvas?.tokens?.controlled ?? []).map((token: any) => this.combatants.find((combatant: any) => combatant.tokenId === token.id)?.id).filter(Boolean)
+      const character = this.combatants.filter((combatant: any) => game.user.character && combatant.actorId === game.user.character.id).map((combatant: any) => combatant.id)
+      const ids = endTurnTargets(this.activeCombatants.map((combatant: any) => combatant.id), this.crawl.done, owned, selected, character)
+      if (ids.length) await combatAction(this, 'endTurn', ids)
+      return this
+    }
     const phase = this.crawl.phase
     if (phase >= COMBAT_PHASES.length - 1) return this.nextRound()
     return this.setPhase(phase + 1)
@@ -263,6 +271,19 @@ export class CrawlCombat extends Combat {
     const done = new Set(this.crawl.done)
     if (done.has(combatantId)) done.delete(combatantId)
     else done.add(combatantId)
+    await this.update({ 'flags.crawlspace.done': [...done] })
+    await this.#advanceIfDone()
+  }
+
+  /** End Turn: these combatants are done for this phase (never undone, unlike the tracker's Done toggle). */
+  async endTurn(combatantIds: string[], context: { userId?: string } = {}) {
+    const user = game.users.get(context.userId ?? game.user.id)
+    const done = new Set(this.crawl.done)
+    for (const id of Array.isArray(combatantIds) ? combatantIds : []) {
+      const combatant = this.combatants.get(id)
+      if (combatant && (user?.isGM || combatant.actor?.testUserPermission(user, 'OWNER'))) done.add(id)
+    }
+    if (done.size === this.crawl.done.length) return
     await this.update({ 'flags.crawlspace.done': [...done] })
     await this.#advanceIfDone()
   }
@@ -718,9 +739,11 @@ export class CrawlCombat extends Combat {
    * under one heading, each with its own answers and damage, and Roll all damage at the bottom.
    */
   async #renderCard(declarations: Declaration[]) {
-    if (declarations.length === 1) return this.#renderDeclaration(declarations[0])
+    // One attack or several, it is the same card: the attacks, Roll damage once they're all answered, and one row
+    // of apply buttons for the damage rolled (rules/declaration-groups.ts).
     const sections = await Promise.all(declarations.map((entry) => this.#renderDeclaration(entry, true)))
     const targets = [...new Set(declarations.flatMap((entry) => entry.targets.map((target) => target.name)))]
+    const rolled = declarations.map((entry) => entry.damage).filter((damage): damage is NonNullable<Declaration['damage']> => !!damage)
     // Evade all, Block all, Tank all: per crawler, while two or more attacks on it wait for an answer.
     const crawlers = new Map<string, DeclarationTarget>()
     for (const target of declarations.flatMap((entry) => entry.targets)) if (!crawlers.has(target.combatantId)) crawlers.set(target.combatantId, target)
@@ -739,21 +762,21 @@ export class CrawlCombat extends Combat {
       })
       .filter((entry) => entry.open >= 2)
     return foundry.applications.handlebars.renderTemplate('systems/crawlspace/templates/chat/declaration-group.hbs', {
-      title: game.i18n.format('CRAWLSPACE.Combat.Group.Title', { count: declarations.length, targets: targets.join(', ') }),
+      title: game.i18n.format(declarations.length === 1 ? 'CRAWLSPACE.Combat.Group.TitleOne' : 'CRAWLSPACE.Combat.Group.Title', { count: declarations.length, targets: targets.join(', ') }),
       answerAll,
       sections,
-      pending: declarations.some((entry) => !resolved(entry)),
+      canRoll: cardDamageReady(declarations),
+      damage: rolled.length ? { total: rolled.reduce((sum, entry) => sum + entry.total, 0), secret: rolled.every((entry) => entry.secret) } : null,
     })
   }
 
   async #renderDeclaration(declaration: Declaration, grouped = false) {
-    // Damage rolled: its total and the damage card's apply buttons, here on the declaration card too.
+    // Damage rolled: its total on the attack's own line, its dice on hover.
     const damageCard = declaration.damage ? game.messages.get(declaration.damage.messageId) : null
-    const damageApply = damageCard ? await renderApplyRows(damageCard.flags?.crawlspace ?? {}) : ''
     return foundry.applications.handlebars.renderTemplate('systems/crawlspace/templates/chat/declaration.hbs', {
       declaration,
       grouped,
-      damageApply,
+      damageTip: rollTooltip(damageCard?.rolls?.[0]),
       // Damage rolled, or every target avoided it: a tick by its name.
       resolved: resolved(declaration),
       combatId: this.id,
@@ -776,6 +799,8 @@ export class CrawlCombat extends Combat {
         // Only while an Intervene die could still turn it into a successful Evade.
         canIntervene: !!this.started && target.response?.kind === 'evade' && target.response.hit && !target.response.half && canIntervene({ success: false, natural: target.response.natural, missBy: (targetToHit(declaration, target) ?? NaN) - (target.response.total ?? 0), reach: interveneReach() }),
         intervened: (target.response?.intervened ?? []).map((entry) => game.i18n.format('CRAWLSPACE.Intervene.Added', { name: entry.name, value: entry.value })).join('; '),
+        // The defense roll's dice, on hover over the result.
+        rollTip: target.response?.rollMessageId ? rollTooltip(game.messages.get(target.response.rollMessageId)?.rolls?.[0]) : '',
         // The defense roll is hidden from the log: its AI Favor reroll is offered here instead.
         favorReroll: !!target.response?.rollMessageId && !!game.messages.get(target.response.rollMessageId)?.flags?.crawlspace?.onCard && !game.messages.get(target.response.rollMessageId)?.flags?.crawlspace?.aiFavorReroll && target.response.natural !== 1,
         redirectNote: target.redirected ? game.i18n.format(`CRAWLSPACE.Intervene.${target.redirected.how === 'catch' ? 'Caught' : 'Taunted'}`, { from: target.redirected.from }) : '',

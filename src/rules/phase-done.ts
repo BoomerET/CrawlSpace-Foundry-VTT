@@ -34,3 +34,16 @@ export function autoDone(phaseId: string, combatantId: string, declarations: Don
   }
   return false
 }
+
+/**
+ * End Turn on the combat tracker, for a player: which of their combatants acting in this phase it marks done, Actions
+ * left or not. The ones they have selected, else their own character's, else all of theirs not yet done.
+ */
+export function endTurnTargets(active: string[], done: string[], owned: string[], selected: string[] = [], character: string[] = []) {
+  const open = active.filter((id) => owned.includes(id) && !done.includes(id))
+  for (const preferred of [selected, character]) {
+    const picked = open.filter((id) => preferred.includes(id))
+    if (picked.length) return picked
+  }
+  return open
+}

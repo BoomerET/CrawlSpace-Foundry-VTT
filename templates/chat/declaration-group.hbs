@@ -15,9 +15,18 @@
   </ul>
   {{/if}}
   {{#each sections}}{{{this}}}{{/each}}
-  {{#if pending}}
-  <div class="card-buttons">
-    <button type="button" data-crawl-action="declaration-damage-all" data-tooltip="{{localize 'CRAWLSPACE.Combat.Group.RollAllHint'}}"><i class="fa-solid fa-burst"></i> {{localize "CRAWLSPACE.Combat.Group.RollAll"}}</button>
+  {{#if canRoll}}
+  <div class="card-buttons" data-gm-only>
+    <button type="button" data-crawl-action="declaration-damage-all" data-tooltip="{{localize 'CRAWLSPACE.Combat.Group.RollAllHint'}}"><i class="fa-solid fa-burst"></i> {{localize "CRAWLSPACE.Combat.ResolveDamage"}}</button>
+  </div>
+  {{/if}}
+  {{#if damage}}
+  <div class="card-apply" {{#if damage.secret}}data-gm-only{{/if}}>
+    <span class="card-apply-total" data-tooltip="{{localize 'CRAWLSPACE.Combat.Group.ApplyHint'}}"><i class="fa-solid fa-burst"></i> {{damage.total}}</span>
+    <button type="button" data-crawl-action="apply-card-damage" data-multiplier="0.5" data-tooltip="{{localize 'CRAWLSPACE.Damage.HalfHint'}}">½</button>
+    <button type="button" class="primary" data-crawl-action="apply-card-damage" data-multiplier="1" data-tooltip="{{localize 'CRAWLSPACE.Combat.Group.ApplyHint'}}"><i class="fa-solid fa-burst"></i></button>
+    <button type="button" data-crawl-action="apply-card-damage" data-multiplier="2" data-tooltip="{{localize 'CRAWLSPACE.Damage.DoubleHint'}}">×2</button>
+    <button type="button" data-crawl-action="apply-card-heal" data-tooltip="{{localize 'CRAWLSPACE.Damage.HealHint'}}"><i class="fa-solid fa-heart"></i></button>
   </div>
   {{/if}}
 </div>

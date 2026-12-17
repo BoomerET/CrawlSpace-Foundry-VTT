@@ -58,18 +58,37 @@ export function groupAnswers(
 }
 
 /**
- * Who pops a declaration card out on their screen (chat/declaration-popout.ts). `mode`: the client setting, `owned`
- * (a player, for attacks on crawlers they own), `all` (the GM too, for every card) or `off`. Only while an attack on
- * the card still waits for an answer or its damage.
+ * Who pops a declaration card out on their screen (chat/declaration-popout.ts): a player, for attacks on crawlers they
+ * own (`players`, their setting, on by default); the GM, every card (`gm`, their own setting, off by default). Only
+ * while an attack on the card still waits for an answer or its damage.
  */
-/**
- * Catch and Taunt take an attack meant for someone else: a player sees them only on attacks against crawlers they
- * don't own. The GM always sees them.
- */
-export const showsRedirect = (isGM: boolean, ownsTarget: boolean) => isGM || !ownsTarget
+export function shouldPopout(players: boolean, gm: boolean, isGM: boolean, ownsTarget: boolean, pending: boolean) {
+  if (!pending) return false
+  if (isGM) return gm
+  return players && ownsTarget
+}
 
-export function shouldPopout(mode: string, isGM: boolean, ownsTarget: boolean, pending: boolean) {
-  if (!pending || mode === 'off') return false
-  if (isGM) return mode === 'all'
-  return ownsTarget
+/**
+ * Catch and Taunt take an attack meant for someone else: a player sees them on an attack while they own a crawler in
+ * the fight that it doesn't target (a player with two crawlers catches with the one not attacked). The GM always does.
+ */
+export const showsRedirect = (isGM: boolean, ownedCrawlerIds: string[], targetIds: string[]) =>
+  isGM || ownedCrawlerIds.some((id) => !targetIds.includes(id))
+
+/**
+ * The card's one Roll damage button: once every crawler has answered every attack on it (or the attack is already
+ * resolved), while an attack still needs its damage.
+ */
+export function cardDamageReady(declarations: GroupedDeclaration[]) {
+  const needs = declarations.filter((entry) => !resolved(entry))
+  return needs.length > 0 && needs.every((entry) => entry.targets.every((target) => !!target.response))
+}
+
+/**
+ * The card's damage a selected actor takes: the attacks whose damage was rolled against it, or, for an actor none of
+ * them targeted (the GM applying it to someone else), all of them.
+ */
+export function damagesFor<T extends { targets: string[] }>(actorUuid: string, damages: T[]): T[] {
+  const own = damages.filter((damage) => damage.targets.includes(actorUuid))
+  return own.length ? own : damages
 }

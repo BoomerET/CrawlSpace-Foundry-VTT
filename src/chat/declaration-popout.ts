@@ -7,7 +7,8 @@
  *     from a declaration card are still posted (the card reads them, Dice So Nice shows them, AI Favor can reroll
  *     them), but flagged `onCard` and kept out of the chat log while the setting is on.
  *   - Pop out attacks on my crawlers: when a crawler is the target of declared attacks, its owners get the card in
- *     its own window (Foundry's chat pop-out), kept up to date as answers come in and more attacks join it.
+ *     its own window (Foundry's chat pop-out), kept up to date as answers come in and more attacks join it. The GM
+ *     has a setting of their own (off by default) to pop out every attack card.
  */
 import { shouldPopout } from '../rules/declaration-groups'
 
@@ -23,7 +24,8 @@ function popout(message: any) {
   const flags = message.flags.crawlspace
   const owns = (flags.targetActors ?? []).some((uuid: string) => fromUuidSync(uuid)?.testUserPermission?.(game.user, 'OWNER'))
   const pending = flags.pending !== false
-  if (!shouldPopout(String(game.settings.get('crawlspace', 'declarationPopout') ?? 'owned'), game.user.isGM, owns, pending)) return
+  const setting = (key: string) => game.settings.get('crawlspace', key) === true
+  if (!shouldPopout(setting('attackPopout'), setting('attackPopoutGm'), game.user.isGM, owns, pending)) return
   // A card that took the place of an older one (more attacks joined it): its window takes the old one's place.
   const ids = new Set(cardIds(message))
   let position: any = null
@@ -60,18 +62,21 @@ export function registerDeclarationCards() {
     // Turning it off shows the rolls already made; turning it on hides them again.
     onChange: (on: boolean) => document.body.classList.toggle('crawl-rolls-on-card', on !== false),
   })
-  game.settings.register('crawlspace', 'declarationPopout', {
-    name: 'CRAWLSPACE.Settings.DeclarationPopout.Name',
-    hint: 'CRAWLSPACE.Settings.DeclarationPopout.Hint',
+  game.settings.register('crawlspace', 'attackPopout', {
+    name: 'CRAWLSPACE.Settings.AttackPopout.Name',
+    hint: 'CRAWLSPACE.Settings.AttackPopout.Hint',
     scope: 'client',
     config: true,
-    type: String,
-    choices: {
-      owned: 'CRAWLSPACE.Settings.DeclarationPopout.owned',
-      all: 'CRAWLSPACE.Settings.DeclarationPopout.all',
-      off: 'CRAWLSPACE.Settings.DeclarationPopout.off',
-    },
-    default: 'owned',
+    type: Boolean,
+    default: true,
+  })
+  game.settings.register('crawlspace', 'attackPopoutGm', {
+    name: 'CRAWLSPACE.Settings.AttackPopoutGm.Name',
+    hint: 'CRAWLSPACE.Settings.AttackPopoutGm.Hint',
+    scope: 'client',
+    config: true,
+    type: Boolean,
+    default: false,
   })
 
   // Scrolling off: new cards don't move the chat log (Foundry's own option for it). Your own typed messages still do.
