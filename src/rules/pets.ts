@@ -41,6 +41,15 @@ export function petLevelAfterCrawlerLevels(level: unknown, gained: unknown) {
 /** Stat points waiting to be placed: 3 for each level gained since the last time they were placed. */
 export const petPendingStatPoints = (level: unknown, allocatedThrough: unknown) => PET_STAT_POINTS * Math.max(0, whole(level) - Math.max(1, whole(allocatedThrough)))
 
+/**
+ * The pet sheet's stat point button: shown while points wait, and usable from Floor 3 as a crawler's are (the pet's
+ * floor is its crawler's). Before then it shows the waiting points, disabled.
+ */
+export const petStatButton = (level: unknown, allocatedThrough: unknown, floor: unknown) => {
+  const points = petPendingStatPoints(level, allocatedThrough)
+  return points ? { points, ready: whole(floor) >= 3 } : null
+}
+
 /** Stats a pet's points may go into: anything but Intelligence. */
 export const PET_STAT_KEYS = ['str', 'con', 'dex', 'cha'] as const
 

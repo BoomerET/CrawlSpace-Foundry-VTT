@@ -72,6 +72,23 @@ async function askAll(tasks: (() => Promise<GrindingAnswer>)[]) {
   return cancelled ? null : results
 }
 
+/** The levels a crawler gains from grinding: 1d2 for the party's single lowest-level crawler, one otherwise. */
+export async function grindingLevelsGained(level: number, otherLevels: number[]) {
+  return isUniqueLowestCrawler(level, otherLevels) ? (await Roll.create('1d2').evaluate()).total : 1
+}
+
+/** The other crawlers' levels, for the lowest-crawler rule. */
+export const otherCrawlerLevels = (actor: any) =>
+  game.actors.filter((other: any) => other.type === 'crawler' && other.uuid !== actor.uuid).map((other: any) => other.system.details.level)
+
+/** A skill's or spell's grinding check, once its banked hours reach its rank: the d20 total against the rank. */
+export async function grindingSkillCheck(actor: any, item: any, fatigue = 0) {
+  const rank = item.system.rank.base
+  const result = await rollD20(actor, { label: item.name, kind: 'check', modifiers: [...penaltyModifiers(actor), { label: t('Fatigue'), value: -fatigue }], fast: true })
+  const passed = result!.roll.total >= rank
+  return { passed, line: t('CheckResult', { name: item.name, total: result!.roll.total, rank, result: t(passed ? 'Advanced' : 'NotAdvanced') }) }
+}
+
 export async function openGrinding(actors: any[], hours = 1, policy: { advance?: boolean } = {}) {
   if (!game.user.isGM) return
   // Grinding hours are the crawlers' alone: pets, mounts and minions never grind (their ranks follow the floor and
@@ -154,18 +171,17 @@ export async function openGrinding(actors: any[], hours = 1, policy: { advance?:
       const rank = item.system.rank.base
       state.skillHours[item.id] = (state.skillHours[item.id] ?? 0) + allocations![item.id]
       if (state.skillHours[item.id] < Math.max(1, rank) || state.attempted[item.id] === state.day || rank >= rankCap(actor, item.name)) continue
-      const result = await rollD20(actor, { label: item.name, kind: 'check', modifiers: [...penaltyModifiers(actor), { label: t('Fatigue'), value: -entry.fatigue }], fast: true })
-      const passed = result!.roll.total >= rank
-      if (passed) entry.updates.push({ _id: item.id, 'system.rank.value': item.system.rank.value + 1 })
+      const check = await grindingSkillCheck(actor, item, entry.fatigue)
+      if (check.passed) entry.updates.push({ _id: item.id, 'system.rank.value': item.system.rank.value + 1 })
       state.skillHours[item.id] -= Math.max(1, rank)
       state.attempted[item.id] = state.day
-      entry.lines.push(t('CheckResult', { name: item.name, total: result!.roll.total, rank, result: t(passed ? 'Advanced' : 'NotAdvanced') }))
+      entry.lines.push(check.line)
     }
     state.unassignedHours = 0
     entry.level = actor.system.details.level
     if (state.levelHours >= entry.level) {
       const others = levels.filter((other: any) => other.uuid !== actor.uuid).map((other: any) => other.level)
-      const gained = isUniqueLowestCrawler(entry.level, others) ? (await Roll.create('1d2').evaluate()).total : 1
+      const gained = await grindingLevelsGained(entry.level, others)
       entry.level += gained
       state.levelHours = 0
       entry.lines.push(t('LevelResult', { gained, level: entry.level }))

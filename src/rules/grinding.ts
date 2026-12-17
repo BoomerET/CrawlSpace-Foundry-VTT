@@ -150,3 +150,40 @@ export function editGrindingHours(
     skillHours,
   }
 }
+
+/**
+ * What a hand edit of the hours (the Grinding Hours window) newly made ready: a level, when the hours toward the next
+ * level changed and now reach it (the crawler's level, as grinding counts it), and each skill or spell whose banked
+ * hours changed and now reach its rank (one hour at Rank 0), unless it had its check today or is at its rank cap.
+ * Hours that were already enough before the edit aren't asked about again.
+ */
+export function grindingThresholds(
+  before: GrindingState,
+  after: GrindingState,
+  level: number,
+  skills: { id: string; rank: number; capped?: boolean }[],
+) {
+  const needed = Math.max(0, Math.floor(Number(level) || 0))
+  return {
+    level: after.levelHours !== before.levelHours && after.levelHours >= needed,
+    skills: skills
+      .filter((skill) => {
+        const hours = after.skillHours[skill.id] ?? 0
+        return hours !== (before.skillHours[skill.id] ?? 0)
+          && hours >= Math.max(1, Math.floor(skill.rank) || 0)
+          && after.attempted[skill.id] !== after.day
+          && !skill.capped
+      })
+      .map((skill) => skill.id),
+  }
+}
+
+/** A skill check made from banked hours: the bank pays its rank (one hour at Rank 0) and the skill is checked today. */
+export function spendGrindingCheck(state: GrindingState, skillId: string, rank: number): GrindingState {
+  const required = Math.max(1, Math.floor(rank) || 0)
+  return {
+    ...state,
+    skillHours: { ...state.skillHours, [skillId]: Math.max(0, (state.skillHours[skillId] ?? 0) - required) },
+    attempted: { ...state.attempted, [skillId]: state.day },
+  }
+}

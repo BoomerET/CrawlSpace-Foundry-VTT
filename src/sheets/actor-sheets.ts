@@ -20,7 +20,7 @@ import { createFollower, followerKind, followersOf, linkFollower, unlinkFollower
 import { isOpposed } from '../rules/opposed'
 import { consumableKind } from '../rules/compendium-browser'
 import { applyFollowerAbility, assignPetStats, commandFollower, currentPetRole, hasRegeneration, isFollowerAbility, petRoles, regeneratePet, setPetRole, tameFollower } from '../actors/pets'
-import { ATTITUDES } from '../rules/pets'
+import { ATTITUDES, petStatButton } from '../rules/pets'
 import { pendingStatPoints } from '../rules/upkeep'
 import { grindingBadge, openGrindingHours } from '../apps/grinding-hours'
 import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, resolveAttack, rowAmmunition, UNARMED_ID, unarmedRow } from '../actors/attacks'
@@ -1470,7 +1470,7 @@ export class MobSheet extends CrawlActorSheet {
           context.petHeader = {
             pet: system.kind === 'pet',
             attitudeChoices: Object.fromEntries(ATTITUDES.map((key) => [key, `CRAWLSPACE.Pet.Attitude.${key}`])),
-            pendingStats: system.pendingStatPoints,
+            statButton: petStatButton(system.level, system.pet?.allocatedThrough, system.floor),
             canRegenerate: system.kind === 'pet' && system.health.value <= 0 && hasRegeneration(actor),
             role: currentPetRole(actor),
             roleChoices: system.kind === 'pet' ? (await petRoles()).map((role) => role.name) : [],

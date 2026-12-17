@@ -101,3 +101,14 @@ test('a pet places its stat points from Floor 3, as a crawler does', () => {
   const assign = source.slice(source.indexOf('export async function assignPetStats'))
   assert.match(assign.slice(0, assign.indexOf('DialogV2.prompt')), /if \(!canAssignStats\(Number\(actor\.system\.floor\) \|\| 0\)\) return/)
 })
+
+test('a pet\'s stat point button shows while points wait, usable only from its floor 3', async () => {
+  const { petStatButton } = await import('../src/rules/pets.ts')
+  assert.equal(petStatButton(1, 1, 5), null)
+  assert.deepEqual(petStatButton(3, 1, 1), { points: 6, ready: false })
+  assert.deepEqual(petStatButton(3, 1, 2), { points: 6, ready: false })
+  assert.deepEqual(petStatButton(3, 1, 3), { points: 6, ready: true })
+  // The sheet disables the button, with its reason, until then.
+  const header = readFileSync(new URL('../templates/actor/mob-header.hbs', import.meta.url), 'utf8')
+  assert.match(header, /data-action="assignPetStats" \{\{#unless petHeader\.statButton\.ready\}\}disabled/)
+})
