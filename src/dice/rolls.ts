@@ -17,6 +17,7 @@ import { playItemAnimation } from '../tokens/animations'
 import { hasEvadeEdge, spendEvadeEdge } from '../effects/crb-effects'
 import { calledPlayUse, isNearMiss, isStatSources, mobPenalized } from '../rules/crb-rules'
 import { attackRollOutcome } from '../rules/game-stats'
+import { markDodgeOnEvade } from '../combat/linked-skills'
 import { countRoll } from '../effects/game-stats'
 import { afterHideCheck, consumePending, cureBloodTrail, firstAidPatients, isFirstAid, coverModifier, hostileInReach, targetsInReach, noteFailedRetry, paceEffect, pendingModifiers, retryWarning, pvpTarget, revealOnAttack, showOffAward, showOffModifier, spendClueEdge } from '../effects/table-aids'
 
@@ -230,6 +231,8 @@ export async function rollD20(actor: any, options: CheckOptions) {
   await roll.evaluate()
   await consumePending(actor, modifiers.map((modifier) => modifier.pendingId).filter(Boolean) as string[])
   const playBonus = modifiers.filter((modifier) => modifier.play).reduce((sum, modifier) => sum + modifier.value, 0)
+  // Any Evade check marks the crawler's Dodge until its Rank 5 (the skill's Limitations).
+  if (options.kind === 'evade') await markDodgeOnEvade(actor)
   return { roll, mode, modifiers, playBonus, showOff: modifiers.some((modifier) => modifier.showOff) }
 }
 
@@ -308,7 +311,7 @@ export async function rollCheck(actor: any, options: CheckOptions) {
     opposedStat: opposed ? STATS[opposed].code : '',
     targets,
   })
-  await roll.toMessage(
+  const message: any = await roll.toMessage(
     { speaker: ChatMessage.getSpeaker({ actor }), flavor, flags: { crawlspace: { kind: 'check', outcome, difficulty: options.difficulty ?? null, sources: options.sources ?? [], ...(opposed ? { opposed, targets } : {}), ...options.flags } } },
     { messageMode: messageMode() },
   )
@@ -327,7 +330,7 @@ export async function rollCheck(actor: any, options: CheckOptions) {
   await afterHideCheck(actor, options.sources, gradedSuccess, natural)
   if (gradedSuccess && isFirstAid(options.sources)) await cureBloodTrail(firstAidPatients(actor))
   await afterAction(actor)
-  return { roll, outcome }
+  return { roll, outcome, message }
 }
 
 export type AttackSource = {
@@ -564,7 +567,7 @@ export async function rollDamage(
     /** The attack's skills, spells and weapon (for triggered rules). */
     sources?: string[]
     /** Per target (by actor UUID): a failed Evade's extra damage and multiplier, and the note shown on its row. */
-    targetMods?: Record<string, { bonus?: number; multiplier?: number; note?: string }>
+    targetMods?: Record<string, { bonus?: number; multiplier?: number; note?: string; dr?: number }>
     /** False for damage the roller's Die Size effects don't touch (falling, explosions). */
     dieSize?: boolean
     /** The item rolled with: a Die Size rule targeting "This item" on it changes this roll. */

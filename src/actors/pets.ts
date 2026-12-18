@@ -4,7 +4,8 @@
  * Numbers come from rules/pets.ts.
  */
 import { STATS } from '../config'
-import { rollCheck } from '../dice/rolls'
+import { penaltyModifiers, rollCheck } from '../dice/rolls'
+import { useAction } from '../combat/economy'
 import { findCompendiumEntry } from '../import/fill-damage'
 import { DAY_SECONDS } from '../rules/time'
 import { canAssignStats } from '../rules/upkeep'
@@ -48,6 +49,24 @@ async function animalHandling(crawler: any, label: string, difficulty: number | 
     : [{ label: STATS.cha.label, value: Number(crawler.system.statMod?.('CHA')) || 0, stat: 'cha' }]
   const result = await rollCheck(crawler, { label, kind: 'check', modifiers, sources: [skill?.name ?? 'Animal Handling'], difficulty, fast })
   return result ? tierOf(result.outcome ?? 'Hit') : null
+}
+
+/** Pets, mounts and minions get the Evade Interrupt as a built-in ability (vehicles don't). */
+export const hasFollowerEvade = (actor: any) => actor?.type === 'minion' || (actor?.type === 'companion' && actor.system.kind !== 'vehicle')
+
+/**
+ * The follower's Evade Interrupt: an Evade check, in or out of combat. In combat it uses the follower's Evade
+ * Interrupt, once a round however many attacks it answers (combat/economy.ts), as a crawler's Evade does.
+ */
+export async function followerEvade(actor: any, options: { fast?: boolean } = {}) {
+  const result = await rollCheck(actor, {
+    label: game.i18n.localize('CRAWLSPACE.Pet.Evade'),
+    kind: 'evade',
+    modifiers: [{ label: game.i18n.localize('CRAWLSPACE.Stat.Evade'), value: Number(actor.system.evade?.total) || 0 }, ...penaltyModifiers(actor)],
+    fast: options.fast,
+  })
+  if (result) await useAction(actor, { kind: 'interrupt', label: game.i18n.localize('CRAWLSPACE.Pet.Evade'), key: 'evade' })
+  return result
 }
 
 /** Copies Clockwork Triplicate made of this follower (clockwork.ts). */

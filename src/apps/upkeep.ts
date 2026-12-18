@@ -1,4 +1,5 @@
 import { levelPetsWith } from '../actors/pets'
+import { followersOf } from '../actors/companions'
 import { clearKillingBlows } from '../effects/killing-blows'
 import { rankCap } from '../effects/rank-cap'
 import { advancementModifiers } from '../rules/build-links'
@@ -16,7 +17,7 @@ import { inParty, otherParties, partyCrawlers, playerPartyLabel } from '../actor
 import { PLAYERS, rosterGroups, toggleGroup, upkeepSections } from '../rules/upkeep-roster'
 import { STATS, STAT_KEYS } from '../config'
 import { debuffByName } from '../rules/debuffs'
-import { advancementCheck, advances, canAssignStats, pendingStatPoints, recoverCrawler, type AdvancementKind, type RecoveryKind } from '../rules/upkeep'
+import { advancementCheck, advances, canAssignStats, followerSlotsAfterRest, learnsUntrainedOn, pendingStatPoints, recoverCrawler, type AdvancementKind, type RecoveryKind } from '../rules/upkeep'
 import { canMeditate, MEDITATION_SECONDS, meditationMana, meditationTier, pressedCalmHours, recentMeditations } from '../rules/mana-recovery'
 import { floorCheckDc } from '../rules/floor-checks'
 import { penaltyModifiers, rollCheck } from '../dice/rolls'
@@ -69,6 +70,11 @@ export async function restParty(actors: any[], kind: RecoveryKind, hours = 1, op
     if (cleared.length) parts.push(game.i18n.format('CRAWLSPACE.Upkeep.Cleared', { list: esc(cleared.join(', ')) }))
     for (const line of await afterSpaceRest(actor, kind)) parts.push(esc(line))
     rows.push(`<b>${esc(actor.name)}</b>: ${parts.join(' ')}`)
+    // The crawler's pets, mounts and minions rest with it.
+    for (const follower of followersOf(actor)) {
+      const row = await recoverFollower(follower, kind, hours)
+      if (row) rows.push(row)
+    }
   }
   const title = game.i18n.localize(`CRAWLSPACE.Upkeep.${kind}`) + (kind === 'hourly' ? ` (${game.i18n.format('CRAWLSPACE.Upkeep.HoursSpent', { hours })})` : '')
   const content = `<div class="crawlspace chat-card upkeep-card"><h3>${title}</h3><ul>${rows.map((row) => `<li>${row}</li>`).join('')}</ul></div>`
@@ -77,6 +83,39 @@ export async function restParty(actors: any[], kind: RecoveryKind, hours = 1, op
   await restartCalm(actors)
   // Crawlers who didn't rest may have calm hours due by now.
   void checkCalmHours()
+}
+
+/** Debuffs a rest clears (recoverCrawler's list) from an actor. Returns the names of those it had. */
+async function clearRestDebuffs(actor: any, names: string[]) {
+  const removed: string[] = []
+  for (const name of names) {
+    const debuff = debuffByName(name)
+    if (!debuff) continue
+    const effects = actor.effects.filter((effect: any) => effect.statuses.has(debuff.id))
+    if (effects.length) {
+      removed.push(name)
+      await actor.deleteEmbeddedDocuments('ActiveEffect', effects.map((effect: any) => effect.id))
+    }
+  }
+  return removed
+}
+
+/**
+ * A pet, mount or minion resting with its crawler: the same health slots back and the same debuffs cleared. A dead
+ * one stays dead (a pet comes back with Regeneration), and a vehicle is repaired, not rested. Its card row, or ''.
+ */
+async function recoverFollower(actor: any, kind: RecoveryKind, hours: number) {
+  if (actor.type === 'companion' && actor.system.kind === 'vehicle') return ''
+  if (!('slotsLost' in (actor.system ?? {})) || (Number(actor.system.health?.value) || 0) <= 0) return ''
+  const esc = foundry.utils.escapeHTML
+  const lost = Number(actor.system.slotsLost) || 0
+  const after = followerSlotsAfterRest(kind, lost, hours)
+  if (after !== lost) await actor.update({ 'system.slotsLost': after })
+  const cleared = await clearRestDebuffs(actor, recoverCrawler(kind, 0, 0, 0, hours).cleared)
+  if (after === lost && !cleared.length) return ''
+  const parts = [game.i18n.format('CRAWLSPACE.Upkeep.FollowerRestored', { slots: lost - after })]
+  if (cleared.length) parts.push(game.i18n.format('CRAWLSPACE.Upkeep.Cleared', { list: esc(cleared.join(', ')) }))
+  return `<b>${esc(actor.name)}</b>: ${parts.join(' ')}`
 }
 
 /** One crawler's recovery: health, mana and the debuffs it clears. Returns the names of those cleared. */
@@ -93,16 +132,7 @@ async function recover(actor: any, kind: RecoveryKind, hours: number, calmFor?: 
   }
   const result = recoverCrawler(kind, system.health.value, system.mana.value, system.mana.max, hours, calm)
   await actor.update({ 'system.health.value': result.health, 'system.mana.value': result.mana, 'system.health.dyingCountdown': null })
-  const removed: string[] = []
-  for (const name of result.cleared) {
-    const debuff = debuffByName(name)
-    if (!debuff) continue
-    const effects = actor.effects.filter((effect: any) => effect.statuses.has(debuff.id))
-    if (effects.length) {
-      removed.push(name)
-      await actor.deleteEmbeddedDocuments('ActiveEffect', effects.map((effect: any) => effect.id))
-    }
-  }
+  const removed = await clearRestDebuffs(actor, result.cleared)
   if (kind === 'short') await expireActorEvent('shortRest', [actor])
   if (kind === 'full') await expireActorEvent('fullRest', [actor])
   if (kind === 'long' || kind === 'full') {
@@ -203,7 +233,7 @@ export async function advanceMarked(actor: any, kind: AdvancementKind) {
   const lines: string[] = []
   const updates: any[] = []
   const untrained = actor.items.filter((item: any) => item.type === 'skill' && item.system.rank.base === 0)
-  const candidates = floor <= 3 ? untrained.filter((item: any) => item.system.marked && item.name.trim()) : []
+  const candidates = learnsUntrainedOn(floor) ? untrained.filter((item: any) => item.system.marked && item.name.trim()) : []
   if (candidates.length) {
     const chosen = candidates.length === 1 ? candidates[0].id : await foundry.applications.api.DialogV2.prompt({
       window: { title: game.i18n.localize('CRAWLSPACE.Upkeep.Untrained') }, classes: ['crawlspace'], rejectClose: false,

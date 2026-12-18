@@ -45,11 +45,16 @@ export type DamageOptions = {
   sources?: string[]
   /** Debuff damage: bypasses DR (CRB Damage-Dealing Debuffs). */
   ignoreDr?: boolean
+  /** More DR against this hit only (a catcher's Catcher Ranks). */
+  extraDr?: number
   /** The condition (effect UUID) dealing this Clean Up damage: a crawler it would drop to 0% gets a Con save. */
   fromDebuff?: string
   /** Healing from a card: the actor (UUID) whose card it was, credited with the healing in its stats. */
   healer?: string
 }
+
+/** A hit's own extra DR (DamageOptions.extraDr), whole and never negative. */
+const extraDrOf = (options: DamageOptions) => Math.max(0, Math.floor(Number(options.extraDr) || 0))
 
 /** Health in whole slots: a crawler's points by 10, anyone else's slots left. */
 const healthSlots = (actor: any) => (actor.type === 'crawler' ? Math.floor((Number(actor.system.health?.value) || 0) / 10) : Math.floor(Number(actor.system.health?.value) || 0))
@@ -244,7 +249,7 @@ export class CrawlActor extends Actor {
       const healthValues = system.health.slots
         .filter((slot: any) => slot.filled)
         .map((slot: any) => Number(slot.threshold))
-      const result = applySlotDamage(incoming, system.shield.slots, system.shield.value, system.dr.total, healthValues, {
+      const result = applySlotDamage(incoming, system.shield.slots, system.shield.value, system.dr.total + extraDrOf(options), healthValues, {
         armorPiercing,
         piercingDr: piercingDr(this),
         damageTypes: types,
@@ -278,7 +283,7 @@ export class CrawlActor extends Actor {
     const before = { slotsLost: system.slotsLost }
     const perSlot = Math.max(0, Number(system.health.perSlot) || 0)
     const remaining = system.health.value
-    const result = applySlotDamage(incoming, [], 0, system.dr?.total ?? 0, Array(remaining).fill(perSlot || 1), {
+    const result = applySlotDamage(incoming, [], 0, (system.dr?.total ?? 0) + extraDrOf(options), Array(remaining).fill(perSlot || 1), {
       armorPiercing,
       piercingDr: piercingDr(this),
       damageTypes: types,

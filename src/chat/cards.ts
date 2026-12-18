@@ -11,7 +11,8 @@ import { promptRepair } from '../rules/repair'
 import { answerCraftRequest } from '../actors/crafting'
 import { ExperimentReview } from '../apps/craft-review'
 import { regeneratePet } from '../actors/pets'
-import { interveneBar, interveneOnCard, interveneOnDefense, redirectOnDefense } from '../combat/intervene'
+import { activateCardRolls } from './card-rolls'
+import { interveneBar, interveneOnCard, interveneOnDefense, interveneOnTaunt, redirectOnDefense } from '../combat/intervene'
 import { awardLevels, rollGroupCheck } from '../apps/table-tools'
 import { cureBloodTrail, giveClueEdge, hideDifficulties, pvpEvade, stripDifficulties } from '../effects/table-aids'
 import { openAwards } from '../apps/awards'
@@ -19,7 +20,7 @@ import { partyCrawlers } from '../actors/party'
 import { isNearMiss } from '../rules/crb-rules'
 import { reflectDamage } from '../effects/buffs'
 import { naturalD20 } from '../dice/rolls'
-import { renderApplyRows } from './apply-rows'
+import { renderApplyRows, targetModOf } from './apply-rows'
 import { damagesFor, showsRedirect } from '../rules/declaration-groups'
 import { combatantSide as combatSide } from '../combat/combat'
 import { rerollRefusal, rerollWithFavor } from '../combat/ai-favor'
@@ -67,11 +68,13 @@ async function applyCardDamage(actor: any, flags: any, total: number, multiplier
   const shieldBlock = block && shieldBlockAllowed({ area: flags.area, types: flags.types }, block.rank) ? block : undefined
   if (blocking && !shieldBlock && !quiet) ui.notifications.warn(game.i18n.format('CRAWLSPACE.Damage.CannotBlock', { name: actor.name }))
   // A failed Evade's extra damage for this target (a Major Fail's +Floor, a Critical Fail's ×2).
-  const mod = flags.targetMods?.[actor.uuid] ?? {}
+  const mod = targetModOf(flags, actor.uuid)
   await healthAction(actor, 'applyDamage', total + (Number(mod.bonus) || 0), {
     types: flags.types ?? [],
     multiplier: multiplier * (Number(mod.multiplier) || 1),
     ignoreDr: !!flags.ignoreDr,
+    // A catcher's Catcher DR against the attack it caught (combat.ts).
+    extraDr: Math.max(0, Math.floor(Number(mod.dr) || 0)) || undefined,
     fromDebuff: flags.fromDebuff || undefined,
     armorPiercing: flags.armorPiercing,
     magic: flags.magic,
@@ -248,6 +251,8 @@ async function onAction(message: any, button: HTMLElement): Promise<unknown> {
       return interveneOnCard(message)
     case 'intervene-defense':
       return interveneOnDefense(message, button.dataset.target ?? '', declarationOf(button, flags))
+    case 'intervene-taunt':
+      return interveneOnTaunt(message, Number(button.dataset.index), declarationOf(button, flags))
     case 'pvp-evade':
       return pvpEvade(message, button.dataset.target ?? '')
     case 'clue-edge':
@@ -337,6 +342,8 @@ export function registerChatHandlers() {
     // Catch and Taunt take an attack meant for someone else: a player sees them while they own a crawler in the fight
     // that the attack doesn't target.
     if (message.flags?.crawlspace?.kind === 'declaration') {
+      // Click a result to show its roll on the card (chat/card-rolls.ts).
+      activateCardRolls(message, html)
       const combat = game.combats.get(message.flags.crawlspace.combatId)
       const owned = (combat?.combatants ?? [])
         .filter((combatant: any) => !combatant.defeated && combatant.actor?.testUserPermission(game.user, 'OWNER') && combatSide(combatant) === 'crawler')

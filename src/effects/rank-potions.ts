@@ -29,7 +29,7 @@ async function allSkillNames(actor?: any): Promise<string[]> {
 }
 
 /** A skill's data to learn it: the world's copy, else a compendium's. */
-async function findSkillData(name: string) {
+export async function findSkillData(name: string) {
   const key = name.trim().toLowerCase()
   const world = game.items.find((item: any) => item.type === 'skill' && item.name.toLowerCase() === key)
   if (world) return world.toObject()

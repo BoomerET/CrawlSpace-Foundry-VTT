@@ -87,6 +87,23 @@
       <span class="head-controls">{{#if editable}}<a data-action="createItem" data-type="ability" data-category="petSpecial"><i class="fa-solid fa-plus"></i></a> <a class="crawl-browse" data-browse="abilities" data-browse-filter="type:ability;category:petRole,petSpecial,petMature,mountUpgrade" data-tooltip="{{localize 'CRAWLSPACE.Pet.AbilitiesFromDatabase'}}"><i class="fa-solid fa-magnifying-glass"></i></a>{{/if}}</span>
     </div>
     <ol class="table-rows">
+      {{#if followerEvade}}
+      <li class="pf-strike crawl-row follower-evade {{#if followerEvade.expanded}}expanded{{/if}}" data-expand-key="followerEvade">
+        <div class="strike-main">
+          <img class="strike-icon row-img" src="icons/svg/wingfoot.svg" alt="" data-action="followerEvade" data-tooltip="{{localize 'CRAWLSPACE.Roll.EvadeHint'}}">
+          <div class="strike-body">
+            <div class="strike-title">
+              <a class="row-name" data-action="toggleExpand">{{localize "CRAWLSPACE.Pet.Evade"}}</a>
+              <span class="pf-tags"><span class="pf-tag">{{localize "CRAWLSPACE.Actions.interrupt"}}</span></span>
+            </div>
+            <div class="strike-buttons">
+              <button type="button" data-action="followerEvade" data-tooltip="{{localize 'CRAWLSPACE.Roll.EvadeHint'}}"><i class="fa-solid fa-dice-d20"></i> {{localize "CRAWLSPACE.Pet.Evade"}} {{followerEvade.signed}}</button>
+            </div>
+          </div>
+        </div>
+        <div class="row-details"><div class="row-description"><p>{{localize "CRAWLSPACE.Pet.EvadeAbility"}}</p></div></div>
+      </li>
+      {{/if}}
       {{#each abilityItems as |item|}}{{> "systems/crawlspace/templates/actor/item-row.hbs" item=item mode="plain"}}{{else}}<li class="empty">{{localize "CRAWLSPACE.Pet.NoAbilities"}}</li>{{/each}}
     </ol>
   </section>

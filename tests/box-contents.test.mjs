@@ -1,19 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { buildSync } from 'esbuild'
-import { BOX_CONTENT_TYPES, addedQuantity, enteredQuantity, fitsInBox, isRolledQuantity, keepsRecord, openedQuantity, openingGold, planGold, stacksFromBox } from '../src/rules/box-contents.ts'
+import { BOX_CONTENT_TYPES, addedQuantity, enteredQuantity, fitsInBox, isRolledQuantity, keepsRecord, openedQuantity, openingGold, stacksFromBox, tierGoldFormula } from '../src/rules/box-contents.ts'
 import { LOOT_TYPES } from '../src/rules/looting.ts'
-
-// The loot tables use the shared loot data's extensionless imports: bundled for Node, as loot-tables.test.mjs does.
-const dir = mkdtempSync(join(tmpdir(), 'crawl-box-contents-'))
-const outfile = join(dir, 'loot-tables.mjs')
-buildSync({ entryPoints: ['src/rules/loot-tables.ts'], bundle: true, format: 'esm', platform: 'node', outfile, logLevel: 'silent' })
-const { planCell } = await import(pathToFileURL(outfile).href)
-rmSync(dir, { recursive: true, force: true })
 
 test('every item type a crawler carries fits in a loot box', () => {
   for (const type of ['weapon', 'equipment', 'consumable', 'ammunition', 'tattoo', 'loot', 'material', 'craftingTable', 'lootBox']) assert.equal(fitsInBox(type), true, type)
@@ -43,19 +31,14 @@ test('Gold rolled at opening replaces the sealed Gold, rounded down', () => {
   assert.equal(openingGold(undefined, false, () => 3), 0)
 })
 
-test('only a plan’s gold rewards count toward Gold rolled at opening', () => {
-  const plan = { draws: [{ entry: { kind: 'gold' }, count: 30 }, { entry: { kind: 'item' }, count: 4 }, { entry: { kind: 'reward' }, count: 1 }, { entry: { kind: 'gold' }, count: 5 }] }
-  assert.equal(planGold(plan), 35)
-  assert.equal(planGold({ draws: [] }), 0)
-})
-
-test('the Default box’s tier gold is what a box rolls at opening, and none where gold isn’t allowed', () => {
-  const cell = { fixed: [{ id: 'default-gold', kind: 'gold', weight: 1, quantity: 'tier' }, { id: 'items', kind: 'generated', weight: 1, quantity: '3' }], entries: [] }
-  const options = (goldAllowed) => ({ key: 'Adventurer|Bronze', goldAllowed, tierGold: () => 42, lookup: () => null })
-  assert.equal(planGold(planCell(cell, options(true))), 42)
-  assert.equal(planGold(planCell(cell, options(false))), 0)
-  assert.equal(planGold(planCell(cell, { ...options(true), settings: { generosity: 1.5 } })), 63)
-  assert.equal(planGold(planCell(cell, { ...options(true), settings: { gold: false } })), 0)
+test('a box whose Gold rolls when opened rolls its tier’s standard Gold, and none where Gold isn’t allowed', () => {
+  const bronze = { dice: 1, sides: 10, multiplier: 1 }
+  assert.equal(tierGoldFormula(bronze, true), '1d10')
+  assert.equal(tierGoldFormula({ dice: 1, sides: 10, multiplier: 100 }, true), '1d10 * 100')
+  assert.equal(tierGoldFormula({ dice: 2, sides: 6, multiplier: 1000 }, true), '2d6 * 1000')
+  assert.equal(tierGoldFormula({ dice: 0, sides: 0, multiplier: 0 }, true), '')
+  assert.equal(tierGoldFormula(bronze, false), '')
+  assert.equal(tierGoldFormula(undefined, true), '')
 })
 
 // Foundry's Roll.validate stands in: dice, numbers and arithmetic.

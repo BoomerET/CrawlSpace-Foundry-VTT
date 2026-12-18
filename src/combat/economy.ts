@@ -26,6 +26,7 @@ import { isSurpriseRound } from './surprise'
 import { surpriseActions } from '../rules/surprise'
 import { combatantSide } from './combat'
 import { extraActionBlock } from '../rules/ai-favor'
+import { evadeIsFree } from './linked-skills'
 
 /** `favor`: Actions bought with AI Favor this round (one at most, rules/ai-favor.ts). */
 export type EconomyEntry = { round: number; used: UsedAction[]; adjust: number; favor?: number }
@@ -177,6 +178,8 @@ const phaseId = (combat: any) => COMBAT_PHASES[combat?.crawl?.phase ?? 0]?.id ??
  */
 export async function useAction(actor: any, entry: UsedAction) {
   if (!economyOn()) return
+  // Dodge at Rank 15: Evade without spending an Action.
+  if (entry.key === 'evade' && evadeIsFree(actor)) return
   const combat = game.combat
   const combatant = combatantFor(actor, combat)
   if (!combatant) return

@@ -1,6 +1,14 @@
 /** Pure upkeep rules from CrawlSpace `upkeep.ts` / `abilityAdvancement.ts`. */
 import { calmHourMana } from './mana-recovery.ts'
 
+/** The tutorial floors: up to this Floor, a marked Rank 0 (untrained) skill can be learned at upkeep. */
+export const UNTRAINED_LEARN_MAX_FLOOR = 3
+
+export const learnsUntrainedOn = (floor: unknown) => {
+  const whole = Math.floor(Number(floor) || 1)
+  return whole >= 1 && whole <= UNTRAINED_LEARN_MAX_FLOOR
+}
+
 export type RecoveryKind = 'short' | 'long' | 'full' | 'hourly'
 export type AdvancementKind = 'safeRoom' | 'session' | 'floor'
 
@@ -25,6 +33,17 @@ export function recoverCrawler(kind: RecoveryKind, health: number, mana: number,
   if (fullRecovery) cleared.push('Fatigued', 'Major Injury', 'Long-Term Minor Injury')
   if (kind === 'full') cleared.push('Long-Term Major Injury')
   return { health: restoredHealth, mana: restoredMana, cleared }
+}
+
+/**
+ * A pet's, mount's or minion's Health after its crawler rests: the same slots back as the crawler gets (an hour each
+ * hour, 5 for a Short Rest, all of them for a Long or Full Rest). Returns its slots lost afterwards.
+ */
+export function followerSlotsAfterRest(kind: RecoveryKind, slotsLost: number, hours = 1) {
+  const lost = Math.max(0, Math.floor(Number(slotsLost) || 0))
+  if (kind === 'long' || kind === 'full') return 0
+  const slots = kind === 'short' ? 5 : Math.max(0, Math.floor(Number(hours) || 0))
+  return Math.max(0, lost - slots)
 }
 
 export const pendingStatPoints = (level: number, allocatedThroughLevel: number) =>

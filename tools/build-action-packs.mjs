@@ -1,6 +1,6 @@
 /**
  * The Actions and Interrupt Actions packs: common combat actions a crawler can drop onto their actions tables. And
- * the GM Macros pack: script macros for the GM's hotbar (Declare selected mobs).
+ * the GM Macros pack: script macros for the GM's hotbar (Declare selected mobs, Revive selected mobs).
  * Written here (not read from a database) → packs-src/<pack>/*.json (committed) → packs/<pack> (LevelDB).
  *
  *   npm run packs:actions
@@ -81,16 +81,16 @@ const ACTIONS = {
     {
       name: 'Catcher',
       img: 'icons/svg/shield.svg',
-      behavior: 'check',
+      behavior: 'catch',
       skills: 'Catcher',
-      text: 'Step in and take a hit meant for another party member. You can’t Evade the damage you catch.',
+      text: 'Step in and take a hit meant for another party member. You can’t Evade the damage you catch. Your Catcher skill’s Ranks add DR against it (+5 at Ranks 5, 10 and 15). Without the skill you can still catch; on the tutorial floors (1 to 3) that puts Catcher on your sheet at Rank 0, to learn at upkeep.',
     },
     {
       name: 'Taunt',
       img: 'icons/svg/terror.svg',
-      behavior: 'check',
+      behavior: 'taunt',
       skills: 'Taunt',
-      text: 'Try to pull attacks announced against your allies onto yourself instead. You may still Evade them.',
+      text: 'Try to pull attacks announced against your allies onto yourself instead: a Taunt check against the mob’s INT; an Amazing success takes one more attack, a Critical two more. You may still Evade them (free from Rank 5, with Advantage from Rank 15). Without the skill you roll CHA at Disadvantage; on the tutorial floors (1 to 3) that puts Taunt on your sheet at Rank 0, to learn at upkeep.',
     },
     {
       name: 'Use Hotlist Item (Healing)',
@@ -107,6 +107,11 @@ const GM_MACROS = [
     name: 'Declare Selected Mobs',
     img: 'icons/svg/combat.svg',
     command: '// Target a crawler, select the mob tokens that attack it, pick their attacks and Declare.\ngame.crawlspace.declareSelected()',
+  },
+  {
+    name: 'Revive Selected Mobs',
+    img: 'icons/magic/life/heart-cross-strong-flame-green.webp',
+    command: '// Select dead mob tokens: each goes back to 1 health slot, and its dead status and defeated mark come off.\ngame.crawlspace.reviveSelected()',
   },
 ]
 

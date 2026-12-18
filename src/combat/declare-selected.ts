@@ -2,10 +2,11 @@
  * GM: Declare selected mobs. A window that follows the canvas: the crawlers the GM targets are the targets, the mob
  * tokens the GM selects are the attackers, each with a picker per Action it has left. Declare posts their attacks on
  * one card against those crawlers (CrawlCombat#declareAttacks) and the window stays open, so the GM targets the next
- * crawler, selects other mobs and declares again. Opened from the combat tracker, the GM Macros compendium, or
- * `game.crawlspace.declareSelected()`.
+ * crawler, selects other mobs and declares again. A targeted crawler not yet in the fight joins it on Declare.
+ * Opened from the combat tracker, the GM Macros compendium, `game.crawlspace.declareSelected()`, or a mob's attack
+ * used with no crawler targeted (opened on that mob and attack).
  */
-import { combatantSide, type CrawlCombat } from './combat'
+import { combatantSide, targetedCrawlers, targetedCrawlerTokens, type CrawlCombat } from './combat'
 import { mobMoveActions } from './economy'
 import { actionsLeft } from '../rules/declaration-groups'
 import { mobActionsPerRound } from '../rules/mob-kinds'
@@ -31,9 +32,15 @@ export class DeclareSelectedApp extends HandlebarsApplicationMixin(ApplicationV2
   #picks = new Map<string, string>()
   #mode = 'auto'
 
-  static open() {
+  static open(pick?: { mobCombatantId: string; attackId: string }) {
     if (!game.user.isGM) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Combat.DeclareSelected.GmOnly'))
     const app = (foundry.applications.instances.get(ID) as DeclareSelectedApp | undefined) ?? new DeclareSelectedApp()
+    // A mob's attack used from its sheet or the hotbar: that mob selected, its next Action on that attack.
+    if (pick) {
+      const token = game.combat?.combatants.get(pick.mobCombatantId)?.token?.object
+      if (token && !token.controlled) token.control({ releaseOthers: false })
+      app.#picks.set(`${pick.mobCombatantId}:0`, pick.attackId)
+    }
     return app.render({ force: true })
   }
 
@@ -44,8 +51,10 @@ export class DeclareSelectedApp extends HandlebarsApplicationMixin(ApplicationV2
   async _prepareContext() {
     const combat = this.combat
     if (!combat) return { combat: null }
-    const targeted = new Set([...game.user.targets].map((token: any) => token.id))
-    const targets = combat.combatants.filter((c: any) => combatantSide(c) === 'crawler' && !c.defeated && targeted.has(c.tokenId))
+    // Targeted crawlers in the fight, and those who join it on Declare. Defeated ones are left out.
+    const targets = targetedCrawlerTokens(combat)
+      .map((token: any) => ({ token, combatant: combat.combatants.find((c: any) => c.tokenId === token.id) }))
+      .filter((entry: any) => !entry.combatant?.defeated)
     const controlled = (canvas?.tokens?.controlled ?? []) as any[]
     const mobs: any[] = []
     const skipped: string[] = []
@@ -72,7 +81,7 @@ export class DeclareSelectedApp extends HandlebarsApplicationMixin(ApplicationV2
     }
     return {
       combat,
-      targets: targets.map((c: any) => ({ id: c.id, name: c.name, img: c.img ?? c.actor?.img })),
+      targets: targets.map(({ token, combatant }: any) => ({ name: token.name, img: combatant?.img ?? token.document.texture?.src ?? token.actor?.img, joins: !combatant })),
       mobs,
       skipped: skipped.length ? game.i18n.format('CRAWLSPACE.Combat.DeclareSelected.Skipped', { names: skipped.join(', ') }) : '',
       modes: MODES.map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Combat.MobModeChoice.${value}`), selected: value === this.#mode })),
@@ -95,9 +104,9 @@ export class DeclareSelectedApp extends HandlebarsApplicationMixin(ApplicationV2
     if (!combat) return
     const form = this.element.querySelector('form') as HTMLFormElement
     const picks = [...form.querySelectorAll<HTMLSelectElement>('select[name=attack]')].filter((select) => select.value).map((select) => ({ mobCombatantId: select.dataset.mob ?? '', attackId: select.value }))
-    const targeted = new Set([...game.user.targets].map((token: any) => token.id))
-    const targets = combat.combatants.filter((c: any) => combatantSide(c) === 'crawler' && !c.defeated && targeted.has(c.tokenId)).map((c: any) => c.id)
-    if (!picks.length || !targets.length) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Combat.DeclareAllNothing'))
+    if (!picks.length || !targetedCrawlerTokens(combat).length) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Combat.DeclareAllNothing'))
+    const targets = await targetedCrawlers(combat, { join: true })
+    if (!targets.length) return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Combat.DeclareAllNothing'))
     const mode = this.#mode !== 'auto' ? (this.#mode as RollModeName) : undefined
     // The slots these mobs used are spent: their next picks start fresh.
     for (const pick of picks) for (const key of [...this.#picks.keys()]) if (key.startsWith(`${pick.mobCombatantId}:`)) this.#picks.delete(key)

@@ -12,7 +12,9 @@ import { cooldownLabel, itemCooldown } from '../effects/cooldowns'
 import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, previewAttack } from '../actors/attacks'
 import { gearCooldown, gearCooldownState } from '../actors/gear-abilities'
 import { penaltyModifiers, rollAttack, rollDamage } from '../dice/rolls'
-import { combatantSide, promptDeclaration } from '../combat/combat'
+import { combatantSide, targetedCrawlers } from '../combat/combat'
+import { DeclareSelectedApp } from '../combat/declare-selected'
+import { followerEvade, hasFollowerEvade } from '../actors/pets'
 import { scrollSpell, scrollSpellItem } from '../actors/scrolls'
 import { findSpellData } from '../actors/inherent'
 import { combatantFor, economyOf, economyOn, economyView } from '../combat/economy'
@@ -279,6 +281,8 @@ const PANELS: { id: Exclude<HudPanel, ''>; label: string; icon: string }[] = [
   { id: 'interrupt', label: 'ActionHud.Interrupts', icon: 'fa-solid fa-hand' },
 ]
 
+const FOLLOWER_EVADE_IMG = 'icons/svg/wingfoot.svg'
+
 /** Actors the HUD can show: crawlers, and mobs, minions, pets and mounts (their attacks and abilities). */
 const HUD_TYPES = ['crawler', 'mob', 'minion', 'companion']
 
@@ -324,18 +328,21 @@ function mobCombatant(actor: any) {
 }
 
 /**
- * Use a mob attack. A mob or boss in combat declares it against the targeted crawlers, as the combat tracker's Declare
- * mob attack does, opening that dialog only when no crawler in the fight is targeted; NPCs, pets, mounts and minions
- * (and mobs outside combat) roll it.
+ * Use a mob attack. A mob or boss in combat declares it against the targeted crawlers (joining the fight if they aren't
+ * in it). With no crawler targeted, or other mobs selected too, Declare selected mobs opens on this mob and attack.
+ * NPCs, pets, mounts and minions (and mobs outside combat) roll it.
  */
 export async function useMobAttack(actor: any, attack: any, options: { fast?: boolean } = {}) {
   const combatant = actor.type === 'mob' && game.user.isGM ? mobCombatant(actor) : null
   if (combatant) {
     const combat = combatant.combat
-    const targeted = new Set([...game.user.targets].map((token: any) => token.id))
-    const targets = combat.combatants.filter((c: any) => combatantSide(c) === 'crawler' && !c.defeated && targeted.has(c.tokenId)).map((c: any) => c.id)
+    // Several mobs selected: they declare together in Declare selected mobs, this one's next Action on this attack.
+    const selectedMobs = (canvas?.tokens?.controlled ?? []).filter((token: any) => combat.combatants.some((c: any) => c.tokenId === token.id && combatantSide(c) === 'mob' && !c.defeated))
+    if (selectedMobs.length > 1) return DeclareSelectedApp.open({ mobCombatantId: combatant.id, attackId: attack.id })
+    // Targeted crawlers not yet in the fight join it.
+    const targets = await targetedCrawlers(combat, { join: true })
     if (targets.length) return combat.declareAttack(combatant.id, attack.id, targets)
-    return promptDeclaration(combat, combatant.id, attack.id)
+    return DeclareSelectedApp.open({ mobCombatantId: combatant.id, attackId: attack.id })
   }
   return rollAttack(actor, mobAttackSource(actor, attack), { fast: options.fast })
 }
@@ -393,6 +400,7 @@ export class ActionHud extends HandlebarsApplicationMixin(ApplicationV2) {
       mobAttack: ActionHud.#onMobAttack,
       mobDamage: ActionHud.#onMobDamage,
       mobAbility: ActionHud.#onMobAbility,
+      followerEvade: ActionHud.#onFollowerEvade,
       openSheet: ActionHud.#onOpenSheet,
       deleteEffect: ActionHud.#onResetCooldown,
     },
@@ -452,8 +460,10 @@ export class ActionHud extends HandlebarsApplicationMixin(ApplicationV2) {
       } else {
         context.mobAbilities = (actor.system.abilities ?? []).map((ability: any, index: number) => ({ index, name: ability.name }))
         context.itemRows = follower.actions
+        // Pets, mounts and minions: their built-in Evade (actors/pets.ts), as on their sheet.
+        if (hasFollowerEvade(actor)) context.followerEvade = { img: FOLLOWER_EVADE_IMG, signed: Handlebars.helpers.crawlSigned(Number(actor.system.evade?.total) || 0) }
       }
-      context.panelEmpty = !(context.mobAttacks?.length || context.mobAbilities?.length || context.itemRows.length)
+      context.panelEmpty = !(context.mobAttacks?.length || context.mobAbilities?.length || context.itemRows.length || context.followerEvade)
     }
     return context
   }
@@ -553,6 +563,10 @@ export class ActionHud extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onMobDamage(this: ActionHud, _event: PointerEvent, target: HTMLElement) {
     const attack = this.#mobAttack(target)
     if (attack) return mobAttackDamage(this.actor, attack, (target.dataset.tier as any) ?? 'normal')
+  }
+
+  static async #onFollowerEvade(this: ActionHud, event: PointerEvent) {
+    if (this.actor) return followerEvade(this.actor, { fast: event.shiftKey })
   }
 
   /** A mob's ability, posted to chat as its sheet does. */

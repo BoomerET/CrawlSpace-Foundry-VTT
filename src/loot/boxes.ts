@@ -7,11 +7,12 @@ import { addStats } from '../effects/game-stats'
 import { lootTypes, tierRules, type LootTier, type LootType } from '../crawlspace-shared/shared/lootData'
 import { finalizeLootItem, type InventoryItem } from '../crawlspace-shared/shared/inventoryItems'
 import { boxSummary, contextFor, foundryItemData } from './database'
-import { rollBox, rollBoxGold } from './loot-tables'
+import { rollBox } from './loot-tables'
+import { goldAllowed } from '../crawlspace-shared/shared/lootGenerator'
 import { markFromBox } from '../actors/item-value'
-import { isRolledQuantity, openedQuantity, openingGold, stacksFromBox } from '../rules/box-contents'
+import { isRolledQuantity, openedQuantity, openingGold, stacksFromBox, tierGoldFormula } from '../rules/box-contents'
 
-export type BoxContents = { gold: number; items: InventoryItem[]; note?: string }
+export type BoxContents = { gold: number; items: InventoryItem[]; note?: string; goldFormula?: string }
 
 /** Which box each received item came out of, for its History (actors/item-value.ts). */
 const sourceBox = new WeakMap<object, any>()
@@ -27,10 +28,13 @@ async function unitContents(actor: any, box: any): Promise<BoxContents> {
   const tier = (Object.keys(tierRules).includes(box.system.tier) ? box.system.tier : 'Bronze') as LootTier
   const type = (lootTypes.find((known) => known.toLowerCase() === String(box.system.boxType).toLowerCase()) ?? 'Custom') as LootType
   const { context } = await contextFor(actor)
-  // Sealed items, and Gold either sealed too or rolled now (each unit its own roll) for the opener's floor.
+  // Sealed items, and Gold either sealed too or rolled now (each unit its own roll): the tier's standard Gold on the
+  // opener's floor, with Foundry's dice, whatever loot ruleset the world uses.
   if (sealed && Array.isArray(sealed.items)) {
-    const rolled = box.system.goldOnOpen ? await rollBoxGold(tier, type, context) : 0
-    return { gold: openingGold(sealed.gold, !!box.system.goldOnOpen, () => rolled), items: sealed.items }
+    if (!box.system.goldOnOpen) return { gold: openingGold(sealed.gold, false, () => 0), items: sealed.items }
+    const formula = tierGoldFormula(tierRules[tier], goldAllowed(tier, context.floor, type))
+    const rolled = formula ? (await new Roll(formula).evaluate()).total : 0
+    return { gold: openingGold(sealed.gold, true, () => rolled), items: sealed.items, ...(formula ? { goldFormula: formula } : {}) }
   }
   const rolled = await rollBox(tier, type, context)
   return { gold: rolled.gold, items: rolled.items.map((entry) => entry.item), note: rolled.isDefault ? undefined : rolled.notes.join('; ') || undefined }
@@ -70,7 +74,10 @@ export async function openLootBoxes(actor: any, boxes?: any[]) {
       gold += contents.gold
       for (const item of items) sourceBox.set(item, box)
       received.push(...items)
-      lines.push(`<li><strong>${foundry.utils.escapeHTML(box.name)}</strong>: ${foundry.utils.escapeHTML(boxSummary({ gold: contents.gold, items: counts.shown }).join(', ') || game.i18n.localize('CRAWLSPACE.Loot.Empty'))}${contents.note ? ` <span class="hint">(${foundry.utils.escapeHTML(contents.note)})</span>` : ''}</li>`)
+      // Gold rolled at opening shows its dice, as a rolled count does: "7 Gold (1d10)".
+      const summary = boxSummary({ gold: contents.gold, items: counts.shown })
+      if (contents.goldFormula && contents.gold) summary[0] = `${summary[0]} (${contents.goldFormula})`
+      lines.push(`<li><strong>${foundry.utils.escapeHTML(box.name)}</strong>: ${foundry.utils.escapeHTML(summary.join(', ') || game.i18n.localize('CRAWLSPACE.Loot.Empty'))}${contents.note ? ` <span class="hint">(${foundry.utils.escapeHTML(contents.note)})</span>` : ''}</li>`)
     }
   // Stack onto unequipped items of the same name and type, as addLootToInventory does.
   const creates: any[] = []

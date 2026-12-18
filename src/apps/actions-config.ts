@@ -7,7 +7,8 @@ import { escapeActionRows } from '../effects/crb-effects'
 import { hotlistActions, hotlistSlots, placeInSlot } from '../rules/hotlist'
 import { orderRows } from '../rules/row-order'
 import { useAction } from '../combat/economy'
-import { penaltyModifiers, rollCheck } from '../dice/rolls'
+import { opposedDifficultyOf, penaltyModifiers, rollCheck } from '../dice/rolls'
+import { CATCHER, TAUNT, catcherNote, catcherRank, rollTaunt, useCatcher } from '../combat/linked-skills'
 import { markForAdvancement } from '../documents/item'
 import { STATS, STAT_KEYS } from '../config'
 import { scrollSpellItem } from '../actors/scrolls'
@@ -78,6 +79,12 @@ async function performAction(actor: any, action: any, options: { fast?: boolean 
   // Behaviors other parts of the system register (Bump Fists: apps/messenger.ts).
   const registered = actionBehavior(action.behavior)
   if (registered) return registered(actor, action)
+  switch (linkedBehavior(action)) {
+    case 'taunt':
+      return tauntAction(actor, action, options)
+    case 'catch':
+      return catchAction(actor, action)
+  }
   switch (action.behavior) {
     case 'evade':
       return rollCheck(actor, {
@@ -109,6 +116,31 @@ async function performAction(actor: any, action: any, options: { fast?: boolean 
     return roll.toMessage({ speaker: ChatMessage.implementation.getSpeaker({ actor }), flavor: action.name })
   }
   return postAction(actor, action)
+}
+
+/**
+ * Taunt and Catcher are tied to their skills (combat/linked-skills.ts). Rows saved before they had their own
+ * behaviors are checks preferring that one skill.
+ */
+function linkedBehavior(action: any): 'taunt' | 'catch' | '' {
+  if (action.behavior === 'taunt' || action.behavior === 'catch') return action.behavior
+  if (action.behavior !== 'check') return ''
+  const skills = String(action.skills ?? '').trim().toLowerCase()
+  return skills === TAUNT.toLowerCase() ? 'taunt' : skills === CATCHER.toLowerCase() ? 'catch' : ''
+}
+
+/** Taunt: the Taunt skill against a targeted mob's INT Difficulty (no Difficulty without a target). */
+async function tauntAction(actor: any, action: any, options: { fast?: boolean }) {
+  const mob = [...(game.user.targets ?? [])].map((token: any) => token.actor).find((target: any) => target && target !== actor && target.type !== 'crawler')
+  const label = mob ? game.i18n.format('CRAWLSPACE.Intervene.TauntLabel', { mob: mob.name }) : String(action.name || TAUNT)
+  return rollTaunt(actor, { label, difficulty: mob ? opposedDifficultyOf(mob, 'int', actor) : null, fast: options.fast })
+}
+
+/** Catcher: no roll; the card says what the catcher's Ranks add to the hit they take. */
+async function catchAction(actor: any, action: any) {
+  await useCatcher(actor)
+  const note = catcherNote(catcherRank(actor))
+  return postAction(actor, action, note ? `<p>${foundry.utils.escapeHTML(note)}</p>` : '')
 }
 
 export function postAction(actor: any, action: any, extra = '') {

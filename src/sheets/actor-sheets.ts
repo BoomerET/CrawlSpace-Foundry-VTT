@@ -19,7 +19,7 @@ import { gmActorAction, upkeepAction } from '../socket'
 import { createFollower, followerKind, followersOf, linkFollower, unlinkFollower } from '../actors/companions'
 import { isOpposed } from '../rules/opposed'
 import { consumableKind } from '../rules/compendium-browser'
-import { applyFollowerAbility, assignPetStats, commandFollower, currentPetRole, hasRegeneration, isFollowerAbility, petRoles, regeneratePet, setPetRole, tameFollower } from '../actors/pets'
+import { applyFollowerAbility, assignPetStats, commandFollower, currentPetRole, followerEvade, hasFollowerEvade, hasRegeneration, isFollowerAbility, petRoles, regeneratePet, setPetRole, tameFollower } from '../actors/pets'
 import { ATTITUDES, petStatButton } from '../rules/pets'
 import { pendingStatPoints } from '../rules/upkeep'
 import { grindingBadge, openGrindingHours } from '../apps/grinding-hours'
@@ -1435,6 +1435,7 @@ export class MobSheet extends CrawlActorSheet {
       assignPetStats: MobSheet.#onAssignPetStats,
       addFollowerSkill: MobSheet.#onAddFollowerSkill,
       regeneratePet: MobSheet.#onRegeneratePet,
+      followerEvade: MobSheet.#onFollowerEvade,
       resetGameStats: MobSheet.#onResetGameStats,
     },
   }
@@ -1561,6 +1562,10 @@ export class MobSheet extends CrawlActorSheet {
             })),
           )
           const abilities = follower ? actor.items.filter((item: any) => item.type === 'ability') : []
+          // The built-in Evade Interrupt, above the role and abilities (actors/pets.ts).
+          context.followerEvade = follower && hasFollowerEvade(actor)
+            ? { signed: Handlebars.helpers.crawlSigned(Number(system.evade?.total) || 0), expanded: this.expanded.has('followerEvade') }
+            : null
           context.abilityItems = await Promise.all(
             abilities.map(async (item: any) => ({ ...(await this.itemRow(item)), typeLabel: game.i18n.localize(`CRAWLSPACE.Ability.${item.system.category}`) })),
           )
@@ -1680,6 +1685,10 @@ export class MobSheet extends CrawlActorSheet {
 
   static async #onRegeneratePet(this: MobSheet) {
     return regeneratePet(this.actor)
+  }
+
+  static async #onFollowerEvade(this: MobSheet, event: PointerEvent) {
+    return followerEvade(this.actor, { fast: event.shiftKey })
   }
 
   /** The game content's Pets, Mounts & Minions compendium (homebrew items if it isn't installed). */

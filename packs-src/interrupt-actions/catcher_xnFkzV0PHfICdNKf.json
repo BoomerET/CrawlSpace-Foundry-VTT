@@ -5,7 +5,7 @@
   "img": "icons/svg/shield.svg",
   "sort": 300,
   "system": {
-    "description": "<p>Step in and take a hit meant for another party member. You can’t Evade the damage you catch.</p>",
+    "description": "<p>Step in and take a hit meant for another party member. You can’t Evade the damage you catch. Your Catcher skill’s Ranks add DR against it (+5 at Ranks 5, 10 and 15). Without the skill you can still catch; on the tutorial floors (1 to 3) that puts Catcher on your sheet at Rank 0, to learn at upkeep.</p>",
     "notes": "",
     "source": {
       "database": "",
@@ -14,7 +14,7 @@
       "pages": ""
     },
     "kind": "interrupt",
-    "behavior": "check",
+    "behavior": "catch",
     "skills": "Catcher",
     "formula": ""
   },
@@ -24,7 +24,7 @@
   "_stats": {
     "coreVersion": "14.370",
     "systemId": "crawlspace",
-    "systemVersion": "0.9.9.38",
+    "systemVersion": "0.9.9.48",
     "createdTime": null,
     "modifiedTime": null,
     "lastModifiedBy": null,

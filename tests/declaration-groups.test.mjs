@@ -102,13 +102,6 @@ test('pop-outs: players for their own crawlers, the GM only with their own setti
   assert.equal(shouldPopout(true, true, true, true, false), false)
 })
 
-test('a roll\'s dice for a tooltip', async () => {
-  const { rollTooltip } = await import('../src/rules/roll-tooltip.ts')
-  assert.equal(rollTooltip({ formula: '1d20 + 3', total: 10, dice: [{ faces: 20, results: [{ result: 7, active: true }] }] }), '1d20 + 3 (d20: 7) = 10')
-  assert.equal(rollTooltip({ formula: '2d20kh + 3', total: 18, dice: [{ faces: 20, results: [{ result: 15, active: true }, { result: 4, active: false, discarded: true }] }] }), '2d20kh + 3 (d20: 15, ~4~) = 18')
-  assert.equal(rollTooltip(null), '')
-})
-
 test('End Turn marks the player\'s selected combatant, else their character, else all theirs', async () => {
   const { endTurnTargets } = await import('../src/rules/phase-done.ts')
   const active = ['jesse', 'jimmy', 'donut']

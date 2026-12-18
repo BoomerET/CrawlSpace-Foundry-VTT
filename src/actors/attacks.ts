@@ -8,7 +8,6 @@ import { applyCastEffects, itemCardDetails } from '../effects/use-conditions'
 import { recordSpellCast } from '../settings/mana'
 import { orderRows } from '../rules/row-order'
 import { markAttackAdvancement } from '../documents/item'
-import { spellKillBonus } from '../effects/killing-blows'
 import { handlingSkillNames, isExplosive } from '../rules/explosives'
 /**
  * Crawler attacks: rows in `system.attacks`, plus automatic rows for equipped weapons, attack skills and
@@ -66,12 +65,10 @@ export type AttackDamage = {
 export function withEffectBonuses(actor: any, damage: AttackDamage, context: { names: string[]; itemIds: string[]; weapon: boolean; kind: DamageKind; rank?: number; ranged?: boolean }): AttackDamage {
   const names = [...new Set(context.names.filter(Boolean))]
   const bonuses = damage.formula ? damageBonuses(actor, names, context.weapon, context.kind, context.rank ?? 0, context.ranged) : []
-  const spell = context.kind === 'spell' ? actor.items.get(context.itemIds[0]) : null
-  const killBonus = spell ? spellKillBonus(spell, context.rank ?? 0) : 0
+  // Killing-blow bonuses (Soul Collector) come from triggered rules that stack a condition, read with the other
+  // Damage Modifiers above. The spell's old killingBlowStacking counter no longer adds damage.
   return {
     ...damage,
-    killingBlowSpell: spell?.system.killingBlowStacking ? spell.uuid : undefined,
-    formula: joinFormula(damage.formula, killBonus ? String(killBonus) : ''),
     undoubled: joinFormula(damage.undoubled, ...bonuses.map((bonus) => bonus.formula)),
     types: [...new Set([...damage.types, ...bonuses.flatMap((bonus) => bonus.types)])],
     armorPiercing: !!damage.armorPiercing || piercesArmor(actor, context.itemIds.filter(Boolean), names, context.weapon, context.kind, context.ranged),

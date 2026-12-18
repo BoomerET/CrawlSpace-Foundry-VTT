@@ -66,8 +66,9 @@ import { createEffectDataModel } from './data/effect'
 import { CHANGE_TYPE_HANDLERS } from './effects/change-types'
 import { CrawlActor } from './documents/actor'
 import { CrawlItem } from './documents/item'
-import { CrawlCombat, promptDeclaration } from './combat/combat'
+import { CrawlCombat } from './combat/combat'
 import { DeclareSelectedApp, registerDeclareSelected } from './combat/declare-selected'
+import { reviveSelected } from './combat/revive-selected'
 import { registerDeclarationCards } from './chat/declaration-popout'
 import { createCombatTracker } from './combat/tracker'
 import { CrawlerSheet, MobSheet, NpcSheet } from './sheets/actor-sheets'
@@ -182,7 +183,6 @@ const TEMPLATES = [
   'chat/health-change',
   'chat/item',
   'dialogs/roll-check',
-  'dialogs/declare',
   'combat/phases',
 ].map((path) => `systems/crawlspace/templates/${path}.hbs`)
 
@@ -421,7 +421,7 @@ Hooks.once('init', () => {
   registerShop()
   registerGearSets()
 
-  game.crawlspace = { config, startBossBattle, openParties, openHeadshotMaker: (actor: any) => HeadshotMakerApp.open(actor), openGrinding, openAwards, openBuilder, performUpkeep, openTime, advanceTime, settleTime, rest, importCharacter, importFile, openUpkeep, fillActorDamage, calibrateGrid, useAttack: useAttackRow, useAction: useActionRow, declareAttack: () => game.combat && promptDeclaration(game.combat), declareSelected: () => DeclareSelectedApp.open(), declareAll: () => DeclareSelectedApp.open(), openTokenMaker: (actor: any, options?: { source?: string; foreground?: string; pixelArt?: boolean }) => TokenMakerApp.open(actor, options), openNeighborhoodBuilder: () => new NeighborhoodBuilder().render({ force: true }), createBlankJournal: createBlank, compileFieldGuide, bestiary: bestiaryApi, bestiaryArt: bestiaryArtApi, openBestiary: bestiaryApi.open, openCrafting: (actor?: any) => openCraftingFor(actor), encounter: encounterApi, skillCreator: skillCreatorApi, importHomebrew, leaderboard: leaderboardApi, minimapMarker: minimapMarkerApi, priceItems: itemEconomyApi.priceItems, economy: itemEconomyApi, shop: shopApi, openCompendiumBrowser: (tab?: string, filter?: string) => CompendiumBrowser.open(tab, { filter }), openLootTables: openLootBoxManager, exploreCheck, stats: { get: statsOf, reset: resetStats } }
+  game.crawlspace = { config, startBossBattle, openParties, openHeadshotMaker: (actor: any) => HeadshotMakerApp.open(actor), openGrinding, openAwards, openBuilder, performUpkeep, openTime, advanceTime, settleTime, rest, importCharacter, importFile, openUpkeep, fillActorDamage, calibrateGrid, useAttack: useAttackRow, useAction: useActionRow, declareAttack: () => DeclareSelectedApp.open(), declareSelected: () => DeclareSelectedApp.open(), declareAll: () => DeclareSelectedApp.open(), reviveSelected, openTokenMaker: (actor: any, options?: { source?: string; foreground?: string; pixelArt?: boolean }) => TokenMakerApp.open(actor, options), openNeighborhoodBuilder: () => new NeighborhoodBuilder().render({ force: true }), createBlankJournal: createBlank, compileFieldGuide, bestiary: bestiaryApi, bestiaryArt: bestiaryArtApi, openBestiary: bestiaryApi.open, openCrafting: (actor?: any) => openCraftingFor(actor), encounter: encounterApi, skillCreator: skillCreatorApi, importHomebrew, leaderboard: leaderboardApi, minimapMarker: minimapMarkerApi, priceItems: itemEconomyApi.priceItems, economy: itemEconomyApi, shop: shopApi, openCompendiumBrowser: (tab?: string, filter?: string) => CompendiumBrowser.open(tab, { filter }), openLootTables: openLootBoxManager, exploreCheck, stats: { get: statsOf, reset: resetStats } }
 })
 
 /** A new crawler's tokens are linked to it unless the creator said otherwise. */

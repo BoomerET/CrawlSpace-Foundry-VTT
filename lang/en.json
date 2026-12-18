@@ -476,8 +476,6 @@
       "Upgrade5": "Rank 5",
       "Upgrade10": "Rank 10",
       "Upgrade15": "Rank 15",
-      "KillingBlowStacking": "Killing-blow stacking",
-      "KillingBlowStacks": "Killing-blow stacks",
       "Skills": "Skills"
     },
     "Usage": {
@@ -925,7 +923,6 @@
       "RoundPhase": "{round}: {phase}",
       "SystemAI": "System AI",
       "Declare": "Declare mob attack",
-      "Mob": "Mob",
       "Targets": "Targets",
       "MobModeLabel": "Mob Advantage",
       "MobModeHint": "Advantage adds 5 to the attack's Difficulty and Disadvantage takes 5 off. From effects uses the mob's own effects and debuffs. Either way, each target's conditions and the Size rule still count.",
@@ -951,9 +948,6 @@
       "FreeEvade": "Free Evade",
       "FreeEvadeButtonHint": "This attack is Disadvantaged: your first Evade against it is free and uses no Action.",
       "EvadeActionHint": "Uses your Evade Action for the round. One Evade Action covers every attack you Evade this round.",
-      "NoAttacks": "This mob has no attacks.",
-      "NoCrawlers": "No crawlers in this combat.",
-      "NoMobAttacks": "No mob with an attack is in this combat.",
       "AutoHit": "auto",
       "Area": "Area",
       "Evade": "Evade",
@@ -976,14 +970,16 @@
         "ApplyHint": "Apply the damage rolled on this card to the selected tokens: each attack's damage that was rolled against them (all of it, for a token none of them hit), with its own damage types.",
         "Resolved": "Resolved: damage rolled, or every target avoided it",
         "RollAllHint": "Roll damage for every attack on this card that hit someone. Shown once every attack has been answered.",
-        "All": { "evade": "Evade all", "block": "Block all", "tank": "Tank all" },
+        "All": { "evade": "Evade all", "freeEvade": "Roll free Evades", "block": "Block all", "tank": "Tank all" },
         "AllHint": {
-          "evade": "Roll an Evade against each of the {count} attacks on this card you haven't answered. The roll dialog opens for the first only. A Disadvantaged attack's Evade is still free.",
+          "evade": "Roll an Evade against each of the {count} attacks on this card you haven't answered, and again against those whose free Evade failed (that uses your Evade Action). The roll dialog opens for the first only.",
+          "freeEvade": "Roll your free Evade against each of the {count} attacks on this card that give one (Disadvantaged attacks, and those you Taunted at Taunt Rank 5). The roll dialog opens for the first only.",
           "block": "Roll Shield Block against each of the {count} attacks on this card you haven't answered that a shield can block. The roll dialog opens for the first only.",
           "tank": "Tank each of the {count} attacks on this card you haven't answered."
         }
       },
       "FavorReroll": "Spend AI Favor to reroll this roll",
+      "ShowRoll": "Click to show or hide the roll",
       "ApplyDebuffHint": "Give {name} this debuff (the selected tokens if {name} is gone).",
       "DeclareSelected": {
         "Title": "Declare selected mobs",
@@ -991,10 +987,17 @@
         "Button": "Declare",
         "Mobs": "Selected mobs",
         "NoTargets": "Target the crawler (or crawlers) these mobs attack.",
+        "Joins": "joins the fight",
+        "JoinsHint": "Not in this combat yet: Declare adds them to it.",
         "NoMobs": "Select the mob tokens that attack.",
         "NoCombat": "Start a combat first.",
         "Skipped": "Not a mob with attacks in this fight: {names}",
         "GmOnly": "Only the GM declares mob attacks."
+      },
+      "ReviveSelected": {
+        "GmOnly": "Only the GM can revive mobs.",
+        "NoMobs": "Select the mob tokens to revive.",
+        "Done": "Revived {count} mob(s) at 1 health slot."
       },
       "DeclareAllNone": "No attack",
       "DeclareAllNothing": "Pick at least one attack and one target.",
@@ -1008,7 +1011,6 @@
       "Clap": "Blade Clap",
       "ClapAgainst": "Blade Clap against {attack}",
       "Clapped": "Blade Clap {total}",
-      "ActionsUsed": "{declared} of {total} actions",
       "EvadeFail": {
         "major": "Major Fail: +{floor} damage, Minor Injury after combat",
         "critical": "Critical Fail: double damage, Major Injury after combat"
@@ -1689,6 +1691,7 @@
       "AssignHint": "{points} stat points to assign.",
       "AssignAll": "Assign all {points} points before confirming.",
       "Restored": "Restored {slots} health slots and {mana} mana.",
+      "FollowerRestored": "Restored {slots} health slots.",
       "BonusFrom": "Bonus from {list}: +{slots} health slots, +{mana} mana.",
       "HoursSpent": "{hours} h",
       "Cleared": "Cleared: {list}",
@@ -1966,7 +1969,9 @@
         "hotlist": "Use a hotlist item",
         "hotlistHealing": "Use a healing hotlist item",
         "move": "Show movement",
-        "bumpFists": "Bump fists (Chat Log contacts)"
+        "bumpFists": "Bump fists (Chat Log contacts)",
+        "taunt": "Taunt (the Taunt skill)",
+        "catch": "Catch (the Catcher skill)"
       },
       "Skills": "Check skills",
       "SkillsHint": "Skills the check uses, comma separated. If the crawler has exactly one of them it is rolled; otherwise they pick.",
@@ -2883,7 +2888,7 @@
       "Unsealed": "not sealed",
       "RollsOnOpenShort": "rolls its contents when opened",
       "GoldOnOpen": "Roll Gold when opened",
-      "GoldOnOpenHint": "The items stay sealed, but the Gold isn't fixed: it rolls when the box is opened, as the active loot system gives Gold for the box's tier and type, on the floor of the crawler who opens it (no Gold on Floor 1).",
+      "GoldOnOpenHint": "The items stay sealed, but the Gold isn't fixed: it rolls the tier's standard Gold when the box is opened (Bronze 1d10, Silver 1d10 × 100, Gold 1d6 × 1,000 …), on the floor of the crawler who opens it. No Gold on Floor 1, in Earth boxes or in Celestial ones.",
       "GoldOnOpenShort": "Gold rolls when opened",
       "QuantityHint": "Quantity: a number, or a roll formula such as 1d4, 2d6+1 or 1d3*10, rolled when the box is opened (at least 1)",
       "BadQuantity": "\"{value}\" isn't a number or a roll formula (such as 1d4, 2d6+1 or 1d3*10).",
@@ -4404,6 +4409,8 @@
       "Abilities": "Role & Abilities",
       "AbilitiesHint": "A pet's role, special abilities, level 15 benefit and a mount's upgrades. Drop one from the compendium, or make your own.",
       "NoAbilities": "No role or abilities yet. Drop a role (Tank, Aggressive, Utility) here.",
+      "Evade": "Evade",
+      "EvadeAbility": "Roll an Evade check against an attack aimed at it, in combat or out of it. In combat it's an Interrupt, once a round however many attacks it answers.",
       "Picks": "Special abilities to pick",
       "PicksHint": "When it lands on a pet, pick this many Pet Special Abilities (Tank 1, Utility 2).",
       "PickSpecials": "Pick {count} special abilities.",
@@ -4509,10 +4516,24 @@
       "Catch": "Catch",
       "CatchHint": "Spend your Interrupt to take this hit in their place. You Tank it: no roll. Select your own token first.",
       "Taunt": "Taunt",
-      "TauntHint": "Spend your Interrupt and roll INT against the mob's INT Difficulty. On a success the attack turns on you, and you can still Evade. Select your own token first.",
+      "TauntHint": "Spend your Interrupt and roll Taunt (CHA, or CHA at Disadvantage without the skill) against the mob's INT Difficulty. On a success the attack turns on you, and you can still Evade; an Amazing success takes one more attack, a Critical two more. Select your own token first.",
+      "TauntOutOfRange": "{mob} is {feet} ft away, beyond Taunt's {reach} ft reach. Taunt anyway?",
+      "TauntMoreTitle": "Taunt more attacks",
+      "TauntMoreHint": "Your Taunt can take {count} more attack(s) this round. Pick them:",
+      "TauntMoreChoice": "{mob}: {attack} on {target}",
+      "TauntMoreNone": "Your Taunt could take {count} more attack(s), but no other unanswered attack is in reach.",
+      "TauntFreeEvade": "Taunt: a free Evade against this attack.",
+      "TauntFreeEvadeAdvantage": "Taunt: a free Evade with Advantage against this attack.",
       "TauntLabel": "Taunt {mob}",
+      "TriedSkill": "{name} tries {skill} untrained: it's on the sheet at Rank 0, marked, and can be learned at the next upkeep.",
+      "CatcherDr": "Catcher: +{dr} DR against this hit.",
+      "CatcherDrNoDebuffs": "Catcher: +{dr} DR against this hit, and its Debuffs don't land.",
       "Caught": "Caught the hit meant for {from}",
-      "Taunted": "Taunted the mob away from {from}"
+      "Taunted": "Taunted the mob away from {from}",
+      "TauntedOnto": "Taunted onto {to}'s card.",
+      "TauntFailed": "{name} attempted to taunt {mob} but it failed.",
+      "TauntCheck": "Taunt {total} · {outcome}",
+      "TauntInterveneHint": "Spend your Interrupt: roll 1d6 and add it to this Taunt. If it now succeeds, the attack goes to the taunter. Select your own token first."
     },
     "Aid": {
       "PlayFrom": "Called Play ({name})",

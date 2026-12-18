@@ -22,11 +22,14 @@ export const keepsRecord = (type: string | undefined) => RECORD_TYPES.includes(S
 export const stacksFromBox = (type: string | undefined) => type !== 'lootBox'
 
 /**
- * The Gold in a loot system's roll plan (rules/loot-tables.ts planCell): what its gold rewards came to, rounded down.
- * Reward rows that give gold come with their items, so a box whose Gold rolls when it is opened leaves them out.
+ * The dice a box whose Gold rolls when it is opened rolls: its tier's standard Gold (`rule`: lootData tierRules) (Bronze 1d10, Silver 1d10 × 100,
+ * Gold 1d6 × 1,000 …), whatever loot ruleset the world uses. Blank where the tier gives none (Celestial), or where
+ * Gold isn't allowed (`allowed`: lootGenerator goldAllowed, Floor 1 and Earth boxes).
  */
-export const planGold = (plan: { draws: { entry: { kind: string }; count: number }[] }) =>
-  Math.max(0, Math.floor(plan.draws.filter((draw) => draw.entry.kind === 'gold').reduce((sum, draw) => sum + (Number(draw.count) || 0), 0)))
+export function tierGoldFormula(rule: { dice: number; sides: number; multiplier: number } | undefined, allowed: boolean) {
+  if (!allowed || !rule?.dice || !rule.sides) return ''
+  return `${rule.dice}d${rule.sides}${rule.multiplier > 1 ? ` * ${rule.multiplier}` : ''}`
+}
 
 /** What one unit of a sealed box gives in Gold: its sealed amount, or with Gold rolled at opening, the roll instead. */
 export const openingGold = (sealed: unknown, goldOnOpen: boolean, roll: () => number) =>

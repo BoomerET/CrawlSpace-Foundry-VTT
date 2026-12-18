@@ -6,7 +6,7 @@
   <fieldset class="declare-targets">
     <legend><i class="fa-solid fa-bullseye"></i> {{localize "CRAWLSPACE.Combat.Targets"}}</legend>
     {{#each targets}}
-    <span class="tag"><img src="{{img}}" alt=""> {{name}}</span>
+    <span class="tag"{{#if joins}} data-tooltip="{{localize 'CRAWLSPACE.Combat.DeclareSelected.JoinsHint'}}"{{/if}}><img src="{{img}}" alt=""> {{name}}{{#if joins}} <small>({{localize "CRAWLSPACE.Combat.DeclareSelected.Joins"}})</small>{{/if}}</span>
     {{else}}<p class="hint">{{localize "CRAWLSPACE.Combat.DeclareSelected.NoTargets"}}</p>{{/each}}
   </fieldset>
   <fieldset>

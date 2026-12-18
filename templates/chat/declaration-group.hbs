@@ -7,7 +7,7 @@
       <span class="target-name">{{crawler.name}}</span>
       <span class="defend-buttons">
         {{#each crawler.answers as |answer|}}
-        <button type="button" data-crawl-action="defend-all" data-kind="{{answer.kind}}" data-actor="{{crawler.actorUuid}}" data-target="{{crawler.combatantId}}" data-tooltip="{{localize (concat 'CRAWLSPACE.Combat.Group.AllHint.' answer.kind) count=answer.count}}"><i class="fa-solid {{answer.icon}}"></i> {{answer.label}} ({{answer.count}})</button>
+        <button type="button" data-crawl-action="defend-all" data-kind="{{answer.kind}}" data-actor="{{crawler.actorUuid}}" data-target="{{crawler.combatantId}}" data-tooltip="{{localize answer.hintKey count=answer.count}}"><i class="fa-solid {{answer.icon}}"></i> {{answer.label}} ({{answer.count}})</button>
         {{/each}}
       </span>
     </li>

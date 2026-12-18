@@ -6,11 +6,13 @@
 import { attackOutcome, outcomeLabel, SUCCESS_OUTCOMES } from '../rules/core'
 import { canIntervene, dieReach, isNearMiss, isStatSources } from '../rules/crb-rules'
 import { naturalD20, opposedDifficultyOf, speakerFor } from '../dice/rolls'
-import { rollStatCheck } from '../effects/crb-effects'
 import { actorDieFormula } from '../rules/die-size'
 import { combatAction } from '../socket'
+import { rollsOnCard } from '../chat/declaration-popout'
 import { useAction } from './economy'
 import { addStats } from '../effects/game-stats'
+import { rollTaunt, tauntRank, useCatcher } from './linked-skills'
+import { tauntedAttackCount, tauntRangeFeet } from '../rules/catcher'
 
 export type InterveneEntry = { name: string; value: number }
 
@@ -32,7 +34,7 @@ function helperActor() {
 export const interveneReach = () => dieReach(actorDieFormula(helperActor(), '1d6', ['Intervene']))
 
 /** Roll the Intervene die for a helper, spend their Interrupt, and post the die. Null when no helper or cancelled. */
-async function rollIntervene(rollerUuid: string, forName: string) {
+async function rollIntervene(rollerUuid: string, forName: string, onCard = false) {
   const helper = helperActor()
   if (!helper) {
     ui.notifications.warn(t('NoHelper'))
@@ -44,7 +46,8 @@ async function rollIntervene(rollerUuid: string, forName: string) {
   }
   // Die Size effects on Intervene (rules/die-size.ts): the Utility Belt of the Cheerful Contractor rolls a d8.
   const roll = await Roll.create(actorDieFormula(helper, '1d6', ['Intervene'])).evaluate()
-  await roll.toMessage({ speaker: speakerFor(helper), flavor: `<div class="crawl-card check"><h4 class="card-title">${foundry.utils.escapeHTML(t('Roll', { name: forName }))}</h4></div>` })
+  // On a mob attack's card, the die stays on the card like the Evade it helps (setting: Attack card rolls only on the card).
+  await roll.toMessage({ speaker: speakerFor(helper), flavor: `<div class="crawl-card check"><h4 class="card-title">${foundry.utils.escapeHTML(t('Roll', { name: forName }))}</h4></div>`, ...(onCard && rollsOnCard() ? { flags: { crawlspace: { onCard: true } } } : {}) })
   await useAction(helper, { kind: 'interrupt', label: t('Label') })
   await addStats(helper, { 'answers.intervene': 1 })
   return { helper, value: Number(roll.total) || 0 }
@@ -136,7 +139,7 @@ export async function interveneOnDefense(message: any, combatantId: string, decl
   const id = declarationId ?? flags.declarationId
   const target = combat?.crawl.declarations.find((entry: any) => entry.id === id)?.targets.find((entry: any) => entry.combatantId === combatantId)
   if (!combat || !target) return
-  const rolled = await rollIntervene(target.actorUuid, target.name)
+  const rolled = await rollIntervene(target.actorUuid, target.name, true)
   if (!rolled) return
   return combatAction(combat, 'interveneDefense', id, combatantId, rolled.helper.name, rolled.value)
 }
@@ -172,8 +175,10 @@ function helperCombatant(combat: any, targetCombatantId: string) {
 }
 
 /**
- * Catch (an Interrupt): the catcher takes the hit in the target's place and Tanks it, no roll. Taunt (an Interrupt):
- * an INT check against the mob's INT Difficulty; on a success the attack turns on the taunter, who may still Evade.
+ * Catch (an Interrupt): the catcher takes the hit in the target's place and Tanks it, no roll; the Catcher skill's
+ * Ranks add DR to it (combat.ts). Taunt (an Interrupt): the Taunt skill (CHA, at Disadvantage without it) against the
+ * mob's INT Difficulty; on a success the attack turns on the taunter, who may still Evade (combat/linked-skills.ts).
+ * An Amazing Taunt takes one more attack this round, a Critical two more, picked from a list.
  */
 export async function redirectOnDefense(message: any, combatantId: string, how: 'catch' | 'taunt', declarationId?: string) {
   const flags = message.flags?.crawlspace ?? {}
@@ -184,14 +189,83 @@ export async function redirectOnDefense(message: any, combatantId: string, how: 
   const helper = helperCombatant(combat, combatantId)
   if (!helper) return
   let success = true
+  let more = 0
+  let check: { total: number; outcome: string; messageId: string | null; difficulty: number | null; natural: number | null } | null = null
   if (how === 'taunt') {
+    const reach = tauntRangeFeet(tauntRank(helper.actor))
+    const away = feetBetween(helper, combat.combatants.get(declaration.mobCombatantId))
+    if (away !== null && away > reach && !(await foundry.applications.api.DialogV2.confirm({ window: { title: t('Taunt') }, content: `<p>${foundry.utils.escapeHTML(t('TauntOutOfRange', { mob: declaration.mobName, feet: away, reach }))}</p>`, rejectClose: false }))) return
     const mob = await fromUuid(declaration.mobActorUuid)
-    const result = await rollStatCheck(helper.actor, 'int', { difficulty: opposedDifficultyOf(mob, 'int', helper.actor), label: t('TauntLabel', { mob: declaration.mobName }), fast: false })
+    const difficulty = opposedDifficultyOf(mob, 'int', helper.actor)
+    // The check stays on the card (setting: Attack card rolls only on the card): the card shows its result.
+    const result: any = await rollTaunt(helper.actor, { difficulty, label: t('TauntLabel', { mob: declaration.mobName }), ...(rollsOnCard() ? { flags: { onCard: true } } : {}) })
     if (!result) return
-    success = result.success
-  }
+    success = !!result.outcome && SUCCESS_OUTCOMES.includes(result.outcome)
+    more = tauntedAttackCount(result.outcome) - 1
+    check = { total: Math.floor(Number(result.roll?.total) || 0), outcome: String(result.outcome ?? ''), messageId: result.message?.id ?? null, difficulty, natural: naturalD20(result.roll) ?? null }
+  } else await useCatcher(helper.actor)
   await useAction(helper.actor, { kind: 'interrupt', label: t(how === 'catch' ? 'Catch' : 'Taunt') })
   // Gameplay stats: the Catch or Taunt tried, whether or not a Taunt's check takes the attack.
   await addStats(helper.actor, { [`answers.${how}`]: 1 })
-  if (success) return combatAction(combat, 'redirectDeclaration', id, combatantId, helper.id, how)
+  // A failed Taunt leaves the attack where it was, with a line saying so.
+  if (!success) return combatAction(combat, 'noteTauntFailed', id, combatantId, helper.id, check)
+  await combatAction(combat, 'redirectDeclaration', id, combatantId, helper.id, how, check)
+  if (more > 0) await tauntMore(combat, helper, id, more, check)
+}
+
+/** Any client: Intervene on a failed Taunt (the line on the card the attack stayed on); a Success takes the attack after all. */
+export async function interveneOnTaunt(message: any, index: number, declarationId?: string) {
+  const flags = message.flags?.crawlspace ?? {}
+  const combat = game.combats.get(flags.combatId)
+  const id = declarationId ?? flags.declarationId
+  const failed = combat?.crawl.declarations.find((entry: any) => entry.id === id)?.tauntFailed?.[index]
+  const taunter = failed ? combat.combatants.get(failed.helperId) : null
+  if (!combat || !failed || !taunter?.actor) return
+  const rolled = await rollIntervene(taunter.actor.uuid, taunter.name, true)
+  if (!rolled) return
+  return combatAction(combat, 'interveneTaunt', id, index, rolled.helper.name, rolled.value)
+}
+
+/** Feet between two combatants' tokens, when both are on the scene in view (null otherwise). */
+function feetBetween(a: any, b: any): number | null {
+  const one = a?.token?.object
+  const two = b?.token?.object
+  if (!one || !two || !canvas?.grid || one.scene !== canvas.scene || two.scene !== canvas.scene) return null
+  return Math.floor(canvas.grid.measurePath([one.center, two.center]).distance)
+}
+
+/**
+ * Higher degrees of a Taunt's Success take more attacks: the taunter picks up to `count` more of this round's
+ * unanswered attacks on other crawlers, from mobs within Taunt's reach (30 feet, 60 from Rank 10).
+ */
+async function tauntMore(combat: any, helper: any, firstId: string, count: number, check: unknown) {
+  const reach = tauntRangeFeet(tauntRank(helper.actor))
+  const choices: { id: string; from: string; label: string }[] = []
+  for (const declaration of combat.crawl.declarations as any[]) {
+    if (declaration.id === firstId || declaration.round !== combat.round || declaration.damageRolled) continue
+    const away = feetBetween(helper, combat.combatants.get(declaration.mobCombatantId))
+    if (away !== null && away > reach) continue
+    for (const target of declaration.targets)
+      if (!target.response && target.combatantId !== helper.id)
+        choices.push({ id: declaration.id, from: target.combatantId, label: t('TauntMoreChoice', { mob: declaration.mobName, attack: declaration.attack.name, target: target.name }) })
+  }
+  if (!choices.length) return ui.notifications.info(t('TauntMoreNone', { count }))
+  const rows = choices.map((choice, index) => `<label class="checkbox"><input type="checkbox" name="pick" value="${index}"> ${foundry.utils.escapeHTML(choice.label)}</label>`).join('')
+  const picked = await foundry.applications.api.DialogV2.prompt({
+    window: { title: t('TauntMoreTitle') },
+    classes: ['crawlspace'],
+    rejectClose: false,
+    content: `<p>${foundry.utils.escapeHTML(t('TauntMoreHint', { count }))}</p><div class="taunt-more">${rows}</div>`,
+    ok: { label: t('Taunt'), callback: (_event: Event, button: any) => [...button.form.querySelectorAll('input[name="pick"]:checked')].map((input: any) => Number(input.value)) },
+  })
+  if (!Array.isArray(picked)) return
+  // One attack per pick, up to the Taunt's count; each attack once.
+  const taken = new Set<string>()
+  for (const index of picked) {
+    const choice = choices[index]
+    if (!choice || taken.has(choice.id)) continue
+    if (taken.size >= count) break
+    taken.add(choice.id)
+    await combatAction(combat, 'redirectDeclaration', choice.id, choice.from, helper.id, 'taunt', check)
+  }
 }

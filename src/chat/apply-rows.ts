@@ -16,13 +16,22 @@ export function applyRows(flags: any) {
       canBlock: !!block,
       blockAllowed: !!block && shieldBlockAllowed({ area: flags.area, types: flags.types }, block.rank),
       blocked: blocked.has(uuid),
-      note: flags.targetMods?.[uuid]?.note ?? '',
+      note: targetModOf(flags, uuid).note ?? '',
     }
   })
   // Always offer the controlled tokens too, so a GM can apply the card to someone else.
   const own = flags.kind === 'damage' ? shieldBlockFor(game.user.character) : null
   rows.push({ uuid: '', name: '', canBlock: !!own, blockAllowed: !!own && shieldBlockAllowed({ area: flags.area, types: flags.types }, own.rank), blocked: false })
   return rows
+}
+
+/**
+ * One target's extras on a damage card (a failed Evade's extra damage, a catcher's DR). They're keyed by the actor's
+ * UUID, whose dots Foundry turns into nested objects when it saves the flags, so read them back by path.
+ */
+export function targetModOf(flags: any, uuid: string): { bonus?: number; multiplier?: number; note?: string; dr?: number } {
+  const mods = flags?.targetMods ?? {}
+  return (uuid && (mods[uuid] ?? foundry.utils.getProperty(mods, uuid))) || {}
 }
 
 /** The apply rows' HTML for a damage or healing card's flags. */

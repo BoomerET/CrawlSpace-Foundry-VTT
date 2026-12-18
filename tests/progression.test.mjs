@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { bladeClapAllowed } from '../src/rules/blade-clap.ts'
 import { advancementCap } from '../src/rules/advancementCaps.ts'
-import { advancementCheck, pendingStatPoints } from '../src/rules/upkeep.ts'
+import { advancementCheck, followerSlotsAfterRest, pendingStatPoints } from '../src/rules/upkeep.ts'
 import { normalizeGrinding, creditGrindingHour, creditGrindingAid, allocateGrindingHours, nextGrindingDay, grindingOnDay, isUniqueLowestCrawler } from '../src/rules/grinding.ts'
 import { clockDay } from '../src/rules/time.ts'
 import { floorCheckDc } from '../src/rules/floor-checks.ts'
@@ -129,4 +129,13 @@ test('stat points count only the levels gained since they were last assigned', (
   // Assigned at level 10 (allocatedThroughLevel becomes 10), then two more levels.
   assert.equal(pendingStatPoints(10, 10), 0)
   assert.equal(pendingStatPoints(12, 10), 6)
+})
+
+test('pets and minions get back the slots their crawler does when it rests', () => {
+  assert.equal(followerSlotsAfterRest('long', 7), 0)
+  assert.equal(followerSlotsAfterRest('full', 3), 0)
+  assert.equal(followerSlotsAfterRest('short', 7), 2)
+  assert.equal(followerSlotsAfterRest('short', 3), 0)
+  assert.equal(followerSlotsAfterRest('hourly', 4, 3), 1)
+  assert.equal(followerSlotsAfterRest('hourly', 0, 2), 0)
 })

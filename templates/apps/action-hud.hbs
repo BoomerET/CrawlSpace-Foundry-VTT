@@ -60,6 +60,11 @@
         </span>
       </li>
       {{/each}}
+      {{#if followerEvade}}
+      <li class="hud-action follower-evade">
+        <button type="button" data-action="followerEvade" data-tooltip="{{localize 'CRAWLSPACE.Pet.EvadeAbility'}}"><img src="{{followerEvade.img}}" alt=""><span class="hud-name">{{localize "CRAWLSPACE.Pet.Evade"}} {{followerEvade.signed}}</span></button>
+      </li>
+      {{/if}}
       {{#each mobAbilities as |ability|}}
       <li class="hud-action" data-ability-index="{{ability.index}}">
         <button type="button" data-action="mobAbility" data-tooltip="{{localize 'CRAWLSPACE.Item.ToChat'}}"><i class="fa-solid fa-star-of-life"></i><span class="hud-name">{{ability.name}}</span></button>

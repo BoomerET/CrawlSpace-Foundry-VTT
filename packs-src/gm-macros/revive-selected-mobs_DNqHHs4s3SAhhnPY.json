@@ -1,0 +1,27 @@
+{
+  "_id": "DNqHHs4s3SAhhnPY",
+  "name": "Revive Selected Mobs",
+  "type": "script",
+  "img": "icons/magic/life/heart-cross-strong-flame-green.webp",
+  "scope": "global",
+  "command": "// Select dead mob tokens: each goes back to 1 health slot, and its dead status and defeated mark come off.\ngame.crawlspace.reviveSelected()",
+  "author": null,
+  "ownership": {
+    "default": 0
+  },
+  "sort": 200,
+  "folder": null,
+  "flags": {},
+  "_stats": {
+    "coreVersion": "14.370",
+    "systemId": "crawlspace",
+    "systemVersion": "0.9.9.48",
+    "createdTime": null,
+    "modifiedTime": null,
+    "lastModifiedBy": null,
+    "compendiumSource": null,
+    "duplicateSource": null,
+    "exportSource": null
+  },
+  "_key": "!macros!DNqHHs4s3SAhhnPY"
+}

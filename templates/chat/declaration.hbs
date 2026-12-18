@@ -1,5 +1,5 @@
 <div class="crawl-card declaration{{#if grouped}} grouped{{/if}}" data-declaration-id="{{declaration.id}}">
-  <h4 class="card-title"><span class="declaration-name"><i class="fa-solid fa-skull"></i> {{declaration.mobName}}: {{declaration.attack.name}}{{#if resolved}} <i class="fa-solid fa-check declaration-done" data-tooltip="{{localize 'CRAWLSPACE.Combat.Group.Resolved'}}"></i>{{/if}}</span>{{#if declaration.damage}}<span class="declaration-damage-badge" {{#if declaration.damage.secret}}data-gm-only{{/if}} data-tooltip="{{damageTip}}"><i class="fa-solid fa-burst"></i> {{declaration.damage.total}}</span>{{/if}}</h4>
+  <h4 class="card-title"><span class="declaration-name"><i class="fa-solid fa-skull"></i> {{declaration.mobName}}: {{declaration.attack.name}}{{#if resolved}} <i class="fa-solid fa-check declaration-done" data-tooltip="{{localize 'CRAWLSPACE.Combat.Group.Resolved'}}"></i>{{/if}}</span>{{#if declaration.damage}}<span class="declaration-damage-badge" {{#if declaration.damage.secret}}data-gm-only{{/if}} data-show-roll="{{declaration.damage.messageId}}" data-tooltip="{{localize 'CRAWLSPACE.Combat.ShowRoll'}}"><i class="fa-solid fa-burst"></i> {{declaration.damage.total}}</span>{{/if}}</h4>
   <p class="damage-tags">
     <span class="tag">{{localize "CRAWLSPACE.Mob.ToHitShort"}} {{toHit}}</span>
     {{#if mode}}<span class="tag">{{mode}}</span>{{/if}}
@@ -11,6 +11,8 @@
   {{#if declaration.attack.notes}}<p class="hint">{{declaration.attack.notes}}</p>{{/if}}
   {{#if declaration.attack.reachNote}}<p class="hint reach-note">{{declaration.attack.reachNote}}</p>{{/if}}
   {{#if freeEvade}}<p class="hint">{{localize "CRAWLSPACE.Combat.FreeEvadeHint"}}</p>{{/if}}
+  {{#each movedNotes}}<p class="declaration-moved"><span{{#if roll}} data-show-roll="{{roll}}" data-tooltip="{{localize 'CRAWLSPACE.Combat.ShowRoll'}}"{{/if}}><i class="fa-solid fa-bullhorn"></i> {{text}}</span>{{#if intervene}} <button type="button" data-crawl-action="intervene-taunt" data-index="{{interveneIndex}}" data-tooltip="{{localize 'CRAWLSPACE.Intervene.TauntInterveneHint'}}"><i class="fa-solid fa-hand-holding-hand"></i> {{localize "CRAWLSPACE.Intervene.Label"}} (1d6)</button>{{/if}}</p>{{/each}}
+  {{#if targets.length}}
   <ul class="declaration-targets">
     {{#each targets as |target|}}
     <li>
@@ -18,8 +20,9 @@
       {{#if target.own}}<span class="tag">{{target.own}}</span>{{/if}}
       {{#if target.sizeNote}}<span class="hint size-note">{{target.sizeNote}}</span>{{/if}}
       {{#if target.redirectNote}}<span class="hint redirect-note">{{target.redirectNote}}</span>{{/if}}
+      {{#if target.tauntCheck}}<span class="hint taunt-check"{{#if target.tauntCheck.roll}} data-show-roll="{{target.tauntCheck.roll}}" data-tooltip="{{localize 'CRAWLSPACE.Combat.ShowRoll'}}"{{/if}}><i class="fa-solid fa-bullhorn"></i> {{target.tauntCheck.text}}</span>{{/if}}
       {{#if target.response}}
-        <span class="outcome {{#if target.response.blocked}}success{{else if target.response.hit}}failure{{else}}success{{/if}}"{{#if target.rollTip}} data-tooltip="{{target.rollTip}}"{{/if}}>
+        <span class="outcome {{#if target.response.blocked}}success{{else if target.response.hit}}failure{{else}}success{{/if}}"{{#if target.response.rollMessageId}} data-show-roll="{{target.response.rollMessageId}}" data-tooltip="{{localize 'CRAWLSPACE.Combat.ShowRoll'}}"{{/if}}>
           {{#if (eq target.response.kind "tank")}}{{localize "CRAWLSPACE.Combat.Tanked"}}{{else if (eq target.response.kind "block")}}{{#if target.response.blocked}}{{localize "CRAWLSPACE.Combat.Blocked" total=target.response.total}}{{else}}{{localize "CRAWLSPACE.Combat.BlockFailed" total=target.response.total}}{{/if}}{{else if (eq target.response.kind "clap")}}{{localize "CRAWLSPACE.Combat.Clapped" total=target.response.total}} - {{target.response.outcome}}{{else}}{{localize "CRAWLSPACE.Combat.Evaded" total=target.response.total}} · {{target.response.outcome}}{{/if}}
           {{#if target.halfNote}} ({{localize "CRAWLSPACE.Combat.Half"}}){{/if}}
         </span>
@@ -43,4 +46,5 @@
     </li>
     {{/each}}
   </ul>
+  {{/if}}
 </div>
