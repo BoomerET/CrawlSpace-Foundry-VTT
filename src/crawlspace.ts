@@ -7,6 +7,7 @@ import { CrawlRoll } from './dice/crawl-roll'
 import { openGrinding } from './apps/grinding'
 import { openAwards, registerBossAwardsPrompt } from './apps/awards'
 import { registerExamine } from './actors/examine'
+import { registerJsonEditor } from './apps/json-editor'
 import { registerAwardSounds } from './apps/award-sounds'
 import { registerImmunity } from './effects/immunity'
 import { registerGrantedSkills } from './actors/granted-skills'
@@ -385,6 +386,7 @@ Hooks.once('init', () => {
   registerLooting()
   registerBossAwardsPrompt()
   registerExamine()
+  registerJsonEditor()
   registerTableAids()
   registerBuffs()
   registerTableTools()

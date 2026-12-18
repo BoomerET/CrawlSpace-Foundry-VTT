@@ -3518,6 +3518,28 @@
       "ChooseTitle": "Mark for Advancement",
       "ChooseHint": "A damage effect was used, so only one of these skills is marked for advancement. Pick one."
     },
+    "JsonEditor": {
+      "Open": "Edit JSON",
+      "Title": "Edit JSON",
+      "Actor": "actor",
+      "Item": "item",
+      "Hint": "Advanced: this {kind}'s data as JSON. Copy it or save it as a file, or paste or load another {kind}'s JSON and replace this one with it.",
+      "ReadOnly": "This {kind}'s data as JSON. You can copy or save it, but not change it.",
+      "Copy": "Copy",
+      "Export": "Save as file",
+      "Import": "Load file",
+      "Reload": "Undo changes",
+      "Apply": "Replace {kind}",
+      "Copied": "JSON copied to the clipboard.",
+      "Loaded": "Loaded {file}. Click Replace to use it.",
+      "BadJson": "That isn't valid JSON: {error}",
+      "NotADocument": "The JSON has to be one actor or item.",
+      "WrongKind": "\"{type}\" isn't a kind of {kind}.",
+      "ApplyTitle": "Replace with this JSON?",
+      "ApplyConfirm": "{name} will be replaced with this JSON: its name, picture, data, effects and (for an actor) items. It keeps its id, folder and ownership. This can't be undone.",
+      "Applied": "{name} was replaced from the JSON.",
+      "ApplyFailed": "Couldn't use that JSON: {error}"
+    },
     "Headshot": {
       "Title": "Make headshot",
       "Open": "Make headshot",

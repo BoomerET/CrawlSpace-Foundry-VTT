@@ -1,0 +1,14 @@
+{{!-- Edit JSON (json-editor.ts): the document's data, to copy, save, or replace with pasted or loaded JSON. --}}
+<section class="json-editor-body">
+  <p class="hint">{{#if editable}}{{localize "CRAWLSPACE.JsonEditor.Hint" kind=kind}}{{else}}{{localize "CRAWLSPACE.JsonEditor.ReadOnly" kind=kind}}{{/if}}</p>
+  <code-mirror language="json" class="json-editor-code" {{#unless editable}}disabled{{/unless}}>{{json}}</code-mirror>
+  <div class="json-editor-buttons">
+    <button type="button" data-action="copy"><i class="fa-solid fa-copy"></i> {{localize "CRAWLSPACE.JsonEditor.Copy"}}</button>
+    <button type="button" data-action="exportFile"><i class="fa-solid fa-file-export"></i> {{localize "CRAWLSPACE.JsonEditor.Export"}}</button>
+    {{#if editable}}
+    <button type="button" data-action="importFile"><i class="fa-solid fa-file-import"></i> {{localize "CRAWLSPACE.JsonEditor.Import"}}</button>
+    <button type="button" data-action="reload"><i class="fa-solid fa-rotate-left"></i> {{localize "CRAWLSPACE.JsonEditor.Reload"}}</button>
+    <button type="button" class="primary" data-action="apply"><i class="fa-solid fa-check"></i> {{localize "CRAWLSPACE.JsonEditor.Apply" kind=kind}}</button>
+    {{/if}}
+  </div>
+</section>

@@ -3798,6 +3798,73 @@
   .crawlspace.token-maker .window-content { overflow-y: auto; min-height: 0; }
   .crawlspace.token-maker .token-maker-body { display: flex; flex-direction: column; gap: 6px; }
   .crawlspace.headshot-maker .headshot-maker-body { display: flex; flex-direction: column; gap: 8px; }
+  /* Edit JSON: the code fills the window, buttons along the bottom. */
+  .crawlspace.json-editor .window-content { display: flex; flex-direction: column; }
+  .crawlspace.json-editor .json-editor-body { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+  .crawlspace.json-editor .json-editor-body .hint { margin: 0; }
+  .crawlspace.json-editor .json-editor-code { flex: 1; min-height: 0; overflow: auto; font-size: 12px; }
+  .crawlspace.json-editor .json-editor-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+  .crawlspace.json-editor .json-editor-buttons button { flex: 1 1 auto; width: auto; white-space: nowrap; }
+  /* CodeMirror's find / replace panel (Ctrl+F): one compact row each, clear of the system's form styles. */
+  .application.crawlspace.json-editor .window-content .cm-panels {
+    background: var(--dcc-blue-dark, #10243a);
+    color: #fff;
+    border-color: var(--dcc-blue-light);
+  }
+  .application.crawlspace.json-editor .window-content .cm-panel.cm-search {
+    display: block;
+    position: relative;
+    padding: 4px 28px 4px 6px;
+    font-size: 12px;
+    line-height: 26px;
+  }
+  .application.crawlspace.json-editor .window-content .cm-search :is(input.cm-textfield, button, label) {
+    display: inline-flex;
+    vertical-align: middle;
+    margin: 0 4px 0 0;
+  }
+  .application.crawlspace.json-editor .window-content .cm-search input.cm-textfield {
+    width: 170px;
+    height: 22px;
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  .application.crawlspace.json-editor .window-content .cm-search button {
+    width: auto;
+    height: 22px;
+    min-height: 0;
+    padding: 0 8px;
+    align-items: center;
+    font-size: 11px;
+    line-height: 1;
+    text-transform: capitalize;
+    box-shadow: none;
+  }
+  .application.crawlspace.json-editor .window-content .cm-search label {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    margin-right: 8px;
+    color: #fff;
+    font-size: 11px;
+    white-space: nowrap;
+    text-transform: capitalize;
+  }
+  .application.crawlspace.json-editor .window-content .cm-search input[type='checkbox'] {
+    --checkbox-size: 14px;
+    width: 14px;
+    height: 14px;
+    margin: 0 2px 0 4px;
+    flex: none;
+  }
+  .application.crawlspace.json-editor .window-content .cm-search button[name='close'] {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    margin: 0;
+    padding: 0 6px;
+    font-size: 14px;
+  }
   .crawlspace.headshot-maker .headshot-preview {
     align-self: center;
     width: 256px;
