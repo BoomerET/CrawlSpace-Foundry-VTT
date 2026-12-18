@@ -3518,6 +3518,17 @@
       "ChooseTitle": "Mark for Advancement",
       "ChooseHint": "A damage effect was used, so only one of these skills is marked for advancement. Pick one."
     },
+    "ItemCopies": {
+      "Open": "Update copies",
+      "Title": "Update copies",
+      "Confirm": "Update {count} copies of {name} on {actors} actors to match this item?",
+      "Token": "token on {scene}",
+      "Keeps": "Each copy takes this item's name, picture, data and effects, and keeps its own quantity, Rank, marks, equipped and held state, loaded ammo, broken state, cooldown, kill stacks, spell usage and a loot box's sealed contents. Only items with the same name and kind count. This can't be undone.",
+      "None": "No actor has a copy of {name}.",
+      "Done": "Updated {count} copies of {name}.",
+      "Failed": "Couldn't update the copies on: {actors}",
+      "GmOnly": "Only the GM can update copies."
+    },
     "JsonEditor": {
       "Open": "Edit JSON",
       "Title": "Edit JSON",

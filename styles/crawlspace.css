@@ -3798,6 +3798,8 @@
   .crawlspace.token-maker .window-content { overflow-y: auto; min-height: 0; }
   .crawlspace.token-maker .token-maker-body { display: flex; flex-direction: column; gap: 6px; }
   .crawlspace.headshot-maker .headshot-maker-body { display: flex; flex-direction: column; gap: 8px; }
+  /* Update copies: the actors that have a copy, in the confirm dialog. */
+  .crawl-copy-list { max-height: 240px; overflow-y: auto; margin: 4px 0; padding-left: 1.2rem; }
   /* Edit JSON: the code fills the window, buttons along the bottom. */
   .crawlspace.json-editor .window-content { display: flex; flex-direction: column; }
   .crawlspace.json-editor .json-editor-body { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
