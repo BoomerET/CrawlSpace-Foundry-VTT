@@ -1,5 +1,5 @@
 import { answerUpkeepRequest } from '../apps/upkeep'
-import { areaItemFor, placeArea } from '../effects/areas'
+import { areaItemFor, placeArea, splashMultiplier } from '../effects/areas'
 import { undoAward } from '../apps/awards'
 import { chooseForm } from '../actors/forms'
 import { rollDamage, withSizeDamage } from '../dice/rolls'
@@ -69,9 +69,12 @@ async function applyCardDamage(actor: any, flags: any, total: number, multiplier
   if (blocking && !shieldBlock && !quiet) ui.notifications.warn(game.i18n.format('CRAWLSPACE.Damage.CannotBlock', { name: actor.name }))
   // A failed Evade's extra damage for this target (a Major Fail's +Floor, a Critical Fail's ×2).
   const mod = targetModOf(flags, actor.uuid)
+  // Only in an area's Splash: half damage. Outside the placed area: none.
+  const splash = splashMultiplier(actor, flags)
+  if (!splash) return ui.notifications.warn(game.i18n.format('CRAWLSPACE.Area.OutsideArea', { name: actor.name }))
   await healthAction(actor, 'applyDamage', total + (Number(mod.bonus) || 0), {
     types: flags.types ?? [],
-    multiplier: multiplier * (Number(mod.multiplier) || 1),
+    multiplier: multiplier * (Number(mod.multiplier) || 1) * splash,
     ignoreDr: !!flags.ignoreDr,
     // A catcher's Catcher DR against the attack it caught (combat.ts).
     extraDr: Math.max(0, Math.floor(Number(mod.dr) || 0)) || undefined,

@@ -13,7 +13,7 @@ import { markForAdvancement } from '../documents/item'
 import { STATS, STAT_KEYS } from '../config'
 import { scrollSpellItem } from '../actors/scrolls'
 import { gearActionRows, useGearAbility } from '../actors/gear-abilities'
-import { cooldownFor, cooldownLabel } from '../effects/cooldowns'
+import { cooldownFor, cooldownLabel, cooldownProgress } from '../effects/cooldowns'
 import { actionBehavior } from './action-behaviors'
 
 const { HandlebarsApplicationMixin, ApplicationV2, DialogV2 } = foundry.applications.api
@@ -26,7 +26,13 @@ export const ACTION_PACKS: Record<string, string> = { action: 'crawlspace.action
 export function cooldownState(actor: any, key: string) {
   const effect = cooldownFor(actor, key)
   if (!effect) return null
-  return { effectId: effect.id as string, text: cooldownLabel(effect) || t('Hotlist.Cooling'), timed: effect.getFlag('crawlspace', 'cooldownEnd') != null }
+  return {
+    effectId: effect.id as string,
+    text: cooldownLabel(effect) || t('Hotlist.Cooling'),
+    timed: effect.getFlag('crawlspace', 'cooldownEnd') != null,
+    // The icon sweep: how much of it has come back (none for a cooldown that waits on an event).
+    done: `${Math.floor((cooldownProgress(effect) ?? 0) * 360)}deg`,
+  }
 }
 
 /** The crawler's hotlist as slots, ids only. */

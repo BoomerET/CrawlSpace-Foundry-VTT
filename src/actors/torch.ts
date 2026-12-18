@@ -7,7 +7,7 @@
  * orb along with them.
  */
 import { isTorch, orbInRange, orbReach, trailPosition } from '../rules/torch'
-import { actorOrb, orbTokensOf, ORB_LIGHT } from './light'
+import { actorOrb, orbLight, orbTokensOf } from './light'
 import { casterTokenOn } from './puddle-jumper'
 import { giveCondition, useConditions } from '../effects/use-conditions'
 
@@ -37,7 +37,7 @@ function orbData(actor: any, caster: any, x: number, y: number) {
     displayName: CONST.TOKEN_DISPLAY_MODES.HOVER,
     displayBars: CONST.TOKEN_DISPLAY_MODES.NONE,
     sight: { enabled: false },
-    light: { ...ORB_LIGHT, bright: orb?.bright ?? 20, dim: orb?.dim ?? 40 },
+    light: orbLight(orb),
     flags: { crawlspace: { torchOrb: { actor: actor.uuid, token: caster.id } } },
   }
 }

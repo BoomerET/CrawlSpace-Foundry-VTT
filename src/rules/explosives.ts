@@ -9,7 +9,10 @@ type BombItem = { type: string; name: string; system: any }
 export const THROWING_SKILL = 'Throwing'
 export const HANDLING_SKILLS = ['Explosives Handling', 'Goblin Explosives', 'Incendiary Device Handling'] as const
 
-export const isExplosive = (item: BombItem | null | undefined) => item?.type === 'consumable' && item.system?.consumableType === 'explosives'
+/** Is a consumable's Kind a bomb's: "explosives", or any kind naming an explosive, bomb or grenade (any capitals)? */
+export const isExplosiveKind = (kind: unknown) => /explos|bomb|grenade/i.test(String(kind ?? ''))
+
+export const isExplosive = (item: BombItem | null | undefined) => item?.type === 'consumable' && isExplosiveKind(item.system?.consumableType)
 
 /**
  * The handling skills that fit a bomb, best first: the one its details name, the goblin or incendiary one its name

@@ -197,7 +197,7 @@ export class CrawlItem extends Item {
     return useCountsAsAction({
       type: this.type,
       checkType: this.system?.checkType,
-      explosive: this.type === 'consumable' && this.system?.consumableType === 'explosives',
+      explosive: isExplosive(this as any),
       tome: !!tomeSpell(this),
       upgrade: !!tableUpgradeOf(this),
     })
@@ -249,7 +249,7 @@ export class CrawlItem extends Item {
         if (tomeSpell(this)) return learnFromTome(this)
         // A table upgrade goes on one of the crawler's crafting tables and is used up.
         if (tableUpgradeOf(this)) return applyTableUpgrade(actor, this)
-        if (this.system.consumableType === 'explosives') return attackWithRow(actor, rowForItem(this), options)
+        if (isExplosive(this as any)) return attackWithRow(actor, rowForItem(this), options)
         return this.#useConsumable().then((result) => {
           if (result) playItemAnimation(actor, this)
           return result

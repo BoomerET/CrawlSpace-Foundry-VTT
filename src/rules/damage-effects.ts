@@ -6,6 +6,7 @@
  */
 import { doubleDice, resolveFormulaTokens } from './core.ts'
 import { rankNumber, tierValue } from './rank-values.ts'
+import { isExplosiveKind } from './explosives.ts'
 
 export type RollModeName = 'normal' | 'advantage' | 'disadvantage'
 
@@ -58,7 +59,7 @@ export function automaticAttackItems<T extends { id: string; type: string; name:
   return items.filter((item) => {
     if (item.system.broken) return false
     if (item.type === 'weapon') return weapons.includes(item)
-    if (item.type === 'consumable') return item.system.consumableType === 'explosives' || (!!scrollAttack?.(item) && (!hotlisted || hotlisted.has(item.id)))
+    if (item.type === 'consumable') return isExplosiveKind(item.system.consumableType) || (!!scrollAttack?.(item) && (!hotlisted || hotlisted.has(item.id)))
     if (item.type === 'spell' && hotlisted && !hotlisted.has(item.id)) return false
     if (item.type === 'skill' || item.type === 'spell') return !!item.system.isAttack && usableAlone(item) && !replaced.has(item.id)
     return false

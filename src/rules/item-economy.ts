@@ -5,6 +5,7 @@
  *
  * Pure module: no Foundry globals. The Foundry side is actors/item-economy.ts.
  */
+import { isExplosiveKind } from './explosives.ts'
 
 export const ECONOMY_TIERS = ['Mundane', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Legendary', 'Celestial', 'Unique'] as const
 export type EconomyTier = (typeof ECONOMY_TIERS)[number]
@@ -206,7 +207,7 @@ export function suggestPrice(facts: PriceFacts): PriceSuggestion {
     if (/antidote|cure/i.test(name)) return done(ANTIDOTE_PRICE, 'Cure')
     const base = TIER_BASE[tier ?? 'Bronze'] ?? TIER_BASE.Bronze!
     if (facts.reusable) return done(cleanPrice(base * REUSABLE), 'Reusable', { tier: tier ?? 'Bronze' })
-    if (facts.consumableType === 'explosives' || String(facts.damageFormula ?? '').trim()) return done(cleanPrice(base * ONE_SHOT), 'Explosive', { tier: tier ?? 'Bronze' })
+    if (isExplosiveKind(facts.consumableType) || String(facts.damageFormula ?? '').trim()) return done(cleanPrice(base * ONE_SHOT), 'Explosive', { tier: tier ?? 'Bronze' })
     if (tier && TIER_BASE[tier]) return done(cleanPrice(base * ONE_SHOT), 'Consumable')
     return done(0, 'Unknown')
   }

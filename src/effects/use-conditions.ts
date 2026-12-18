@@ -9,6 +9,7 @@ import { effectDuration } from '../import/convert'
 import { standardDebuffNamed } from '../rules/debuffs'
 import { stripRankUpgradeText } from '../rules/rank-upgrade-text'
 import { inRankWindow } from '../rules/rank-values'
+import { zoneAffects, type ZoneAffects } from '../rules/area-zones'
 import { conditionAction } from '../socket'
 import { areaButton } from './areas'
 import { CUSTOM_CHANGE_TYPES } from './mapping'
@@ -22,9 +23,17 @@ function rankWindow(effect: any): { min: number; max: number } | null {
   return match ? { min: Number(match[1]), max: match[2] ? Number(match[2]) : Infinity } : null
 }
 
-/** The conditions this item gives when used, at its current Rank. */
+/** The conditions this item gives when used, at its current Rank (not the ones that work in its area). */
 export function useConditions(item: any): any[] {
-  return rankedEffects(item, false)
+  return rankedEffects(item, false).filter((effect: any) => !zoneAffects(effect, item.name))
+}
+
+/** The effects that work in this item's placed area at its current Rank, each with whom it affects. */
+export function areaConditions(item: any): { effect: any; affects: ZoneAffects }[] {
+  return rankedEffects(item, false).flatMap((effect: any) => {
+    const affects = zoneAffects(effect, item.name)
+    return affects && !effect.disabled ? [{ effect, affects }] : []
+  })
 }
 
 /** A spell's own effects ("Applies to the owner") that its caster gets when casting it, at its current Rank. */

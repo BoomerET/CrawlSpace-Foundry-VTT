@@ -155,6 +155,23 @@ const regenRule = (id: string) =>
     (v) => ({ target: '', value: String(v.value ?? '').trim(), interval: String(v.interval ?? ''), fastInterval: String(v.fastInterval ?? ''), fastStat: String(v.fastStat ?? '') }),
   )
 
+/** Light or Dark (actors/light.ts): the token shines (or darkens) with these radii; range is how far its orb may go. */
+const orbRule = (id: 'lightOrb' | 'darkOrb', inner: string): RuleType => ({
+  id,
+  label: `CRAWLSPACE.Rules.Type.${id}`,
+  fields: [
+    { name: 'bright', label: `CRAWLSPACE.Rules.Field.${inner}`, kind: 'number' },
+    { name: 'dim', label: 'CRAWLSPACE.Rules.Field.dimFeet', kind: 'number' },
+    { name: 'range', label: 'CRAWLSPACE.Rules.Field.rangeFeet', kind: 'number' },
+  ],
+  match: (c) => c.type === CUSTOM_CHANGE_TYPES.special && c.key === id,
+  read: (c) => {
+    const data = json(c.value)
+    return { bright: num(data.target), dim: num(data.dimFeet), range: num(data.value) }
+  },
+  write: (v) => make(id, CUSTOM_CHANGE_TYPES.special, JSON.stringify({ target: String(num(v.bright)), value: String(num(v.range)), dimFeet: String(Math.max(num(v.dim), num(v.bright))) })),
+})
+
 const SPLIT_SPECIALS: RuleType[] = [
   specialRule('armorPiercing', [], () => ({}), () => ({ target: '', value: '' })),
   specialRule(
@@ -245,7 +262,7 @@ const CATEGORIES: { id: string; rules: string[] }[] = [
   { id: 'damageResponse', rules: ['dr', 'resistance', 'vulnerability', 'immunity', 'conditionImmunity', 'magicDamageCap', 'areaDamageHalf'] },
   { id: 'health', rules: ['healthBonus', 'conditionShield', 'regenPerRound'] },
   { id: 'mana', rules: ['mana', 'manaPerRound'] },
-  { id: 'special', rules: ['applyCondition', 'reduceCondition', 'rollCheck', 'reward', 'note', 'adoptForm', 'hotlist', 'extraActions', 'cleanupDamage', 'lightOrb', 'raiseMinion', 'clockworkCopies', 'custom'] },
+  { id: 'special', rules: ['applyCondition', 'reduceCondition', 'rollCheck', 'reward', 'note', 'adoptForm', 'hotlist', 'extraActions', 'cleanupDamage', 'lightOrb', 'darkOrb', 'raiseMinion', 'clockworkCopies', 'custom'] },
 ]
 
 export const RULE_TYPES: RuleType[] = [
@@ -338,22 +355,9 @@ export const RULE_TYPES: RuleType[] = [
     write: (v) =>
       make('inherentSpell', CUSTOM_CHANGE_TYPES.special, JSON.stringify({ target: String(v.target ?? '').trim(), value: String(num(v.value) || 1), cooldown: String(v.cooldown ?? '') })),
   },
-  {
-    id: 'lightOrb',
-    label: 'CRAWLSPACE.Rules.Type.lightOrb',
-    fields: [
-      { name: 'bright', label: 'CRAWLSPACE.Rules.Field.brightFeet', kind: 'number' },
-      { name: 'dim', label: 'CRAWLSPACE.Rules.Field.dimFeet', kind: 'number' },
-      { name: 'range', label: 'CRAWLSPACE.Rules.Field.rangeFeet', kind: 'number' },
-    ],
-    match: (c) => c.type === CUSTOM_CHANGE_TYPES.special && c.key === 'lightOrb',
-    read: (c) => {
-      const data = json(c.value)
-      return { bright: num(data.target), dim: num(data.dimFeet), range: num(data.value) }
-    },
-    write: (v) =>
-      make('lightOrb', CUSTOM_CHANGE_TYPES.special, JSON.stringify({ target: String(num(v.bright)), value: String(num(v.range)), dimFeet: String(Math.max(num(v.dim), num(v.bright))) })),
-  },
+  orbRule('lightOrb', 'brightFeet'),
+  // The same as Light, as darkness (actors/light.ts): the token, or its placed orb, gives off darkness.
+  orbRule('darkOrb', 'darkFeet'),
   {
     id: 'raiseMinion',
     label: 'CRAWLSPACE.Rules.Type.raiseMinion',
@@ -582,6 +586,9 @@ function namedItems(types: string[]) {
 
 /** Every spell's name in the world and the Item compendia, sorted (a scroll's Casts spell list). */
 export const spellNames = () => [...namedItems(['spell']).keys()].sort((a, b) => a.localeCompare(b))
+
+/** Every skill's name in the world and the Item compendia, sorted (a weapon's or consumable's Skill list). */
+export const skillItemNames = () => [...namedItems(['skill']).keys()].sort((a, b) => a.localeCompare(b))
 
 /** The world or compendium item a named field points at, if there is one. */
 function linkedUuid(name: string, types: string[]) {

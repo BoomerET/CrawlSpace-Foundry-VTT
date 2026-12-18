@@ -3,8 +3,22 @@ import { effectDuration } from '../import/convert'
 import { bindRulesEditor, rulesContext, rulesDatalists, ruleTypeChoices } from '../effects/rules'
 import { documentIds } from './ids'
 import { CHOICE_KINDS } from '../effects/benefit-rules'
+import { ZONE_AFFECTS, applyStateOf, applyUpdate, zoneAffects } from '../rules/area-zones'
 
 const { HandlebarsApplicationMixin, DocumentSheetV2 } = foundry.applications.api
+
+/** The Applies and Affects choices for an item's effect. */
+function appliesContext(effect: any) {
+  const itemName = effect.parent?.name ?? ''
+  const state = applyStateOf(effect, itemName)
+  const self = effect.parent?.type === 'spell' ? 'CRAWLSPACE.Effect.OnCast' : 'CRAWLSPACE.Effect.OnSelf'
+  const label: Record<string, string> = { self, target: 'CRAWLSPACE.Effect.OnTarget', area: 'CRAWLSPACE.Effect.InArea' }
+  const affects = zoneAffects(effect, itemName)
+  return {
+    states: ['self', 'target', 'area'].map((value) => ({ value, label: game.i18n.localize(label[value]), selected: value === state })),
+    affects: affects ? ZONE_AFFECTS.map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Aura.Targets.${value}`), selected: value === affects })) : null,
+  }
+}
 
 export class CrawlEffectSheet extends HandlebarsApplicationMixin(DocumentSheetV2) {
   static DEFAULT_OPTIONS: any = {
@@ -37,6 +51,8 @@ export class CrawlEffectSheet extends HandlebarsApplicationMixin(DocumentSheetV2
       source: effect._source,
       systemSource: effect._source.system ?? {},
       onItem: effect.parent?.documentName === 'Item',
+      // On an item: where it applies (on the owner, on a target, in the item's area), and whom it affects in the area.
+      applies: effect.parent?.documentName === 'Item' ? appliesContext(effect) : null,
       benefit: benefitContext(effect),
       conditionChoices: { '': 'CRAWLSPACE.Effect.Plain', buff: 'CRAWLSPACE.Effect.Buff', debuff: 'CRAWLSPACE.Effect.Debuff' },
       shieldLeft: shieldLeft(effect),
@@ -51,6 +67,17 @@ export class CrawlEffectSheet extends HandlebarsApplicationMixin(DocumentSheetV2
   async _onRender(context: any, options: any) {
     await super._onRender(context, options)
     bindRulesEditor(this.element, () => this.effect, this.isEditable)
+    if (!this.isEditable) return
+    const root = this.element as HTMLElement
+    const itemName = this.effect.parent?.name ?? ''
+    root.querySelector<HTMLSelectElement>('select[data-applies]')?.addEventListener('change', (event) => {
+      event.stopPropagation()
+      this.effect.update(applyUpdate((event.target as HTMLSelectElement).value as any, itemName))
+    })
+    root.querySelector<HTMLSelectElement>('select[data-area-affects]')?.addEventListener('change', (event) => {
+      event.stopPropagation()
+      this.effect.update(applyUpdate('area', itemName, (event.target as HTMLSelectElement).value as any))
+    })
   }
 
   _processFormData(event: any, form: any, formData: any) {

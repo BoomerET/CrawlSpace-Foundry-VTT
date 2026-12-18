@@ -19,8 +19,9 @@
       <label><span>{{localize "CRAWLSPACE.Effect.RequiredRank"}}</span><input type="number" name="system.requiredRank" value="{{crawlNumberOrBlank systemSource.requiredRank}}" placeholder="—"></label>
       <label data-tooltip="{{localize 'CRAWLSPACE.Effect.UntilRankHint'}}"><span>{{localize "CRAWLSPACE.Effect.UntilRank"}}</span><input type="number" name="system.untilRank" value="{{crawlNumberOrBlank systemSource.untilRank}}" placeholder="—"></label>
       <label><span>{{localize "CRAWLSPACE.Effect.CastRank"}}</span><input type="number" name="system.rank" value="{{crawlNumberOrBlank systemSource.rank}}" placeholder="—"></label>
-      {{#if onItem}}
-      <label class="check"><input type="checkbox" name="transfer" {{checked source.transfer}}> {{localize "CRAWLSPACE.Effect.Transfer"}}</label>
+      {{#if applies}}
+      <label data-tooltip="{{localize 'CRAWLSPACE.Effect.ApplyHint'}}"><span>{{localize "CRAWLSPACE.Effect.Applies"}}</span><select data-applies {{#unless editable}}disabled{{/unless}}>{{#each applies.states}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      {{#if applies.affects}}<label data-tooltip="{{localize 'CRAWLSPACE.Effect.AreaAffectsHint'}}"><span>{{localize "CRAWLSPACE.Effect.AreaAffects"}}</span><select data-area-affects {{#unless editable}}disabled{{/unless}}>{{#each applies.affects}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
       {{/if}}
       {{#if benefit}}
       <label data-tooltip="{{localize 'CRAWLSPACE.Build.BenefitHint'}}"><span>{{localize "CRAWLSPACE.Build.Benefit"}}</span><select name="flags.crawlspace.benefit">{{selectOptions benefit.benefits selected=benefit.current}}</select></label>

@@ -435,6 +435,8 @@
       "IsShield": "Shield",
       "Location": "Location",
       "ConsumableType": "Type",
+      "DropSkill": "Drop a skill here.",
+      "ConsumableTypeHint": "Pick one or type your own. Explosives (or any kind with explosive, bomb or grenade in it) are thrown with Throwing and ask for a handling check; a potion or scroll works as one.",
       "Healing": "Healing",
       "HealSlots": "Heals in slots",
       "ManaRestore": "Mana restored",
@@ -458,7 +460,7 @@
       "ArmorPiercing": "Armor piercing",
       "Magic": "Magic",
       "Area": "Area",
-      "AreaHint": "Hits an area. Targets with a halve-area-damage effect take half.",
+      "AreaHint": "Hits an area. Targets with a halve-area-damage effect take half. Its shape and size are set in the Area block below, and it is placed from the card.",
       "HealingHint": "Health slots restored. RANK and RANK_DIE (Core Rulebook p.176) use the current Rank.",
       "HealingBlockHint": "Heals instead of dealing damage: the formula and its Rank upgrades are health slots restored. RANK and RANK_DIE (Core Rulebook p.176) use the current Rank.",
       "HealingAtRank": "From Rank {rank}",
@@ -509,7 +511,11 @@
       "AtRank": "Rank {rank}+",
       "BelowRank": "Below Rank {rank}",
       "OnTarget": "On target",
-      "ApplyHint": "Click to switch. On self: the owner has it while holding the item. On target: it is listed on the item's attack or use card (a weapon's, its ammunition's, a skill's or a spell's), to apply to the targets or drag onto a token.",
+      "InArea": "In area",
+      "Applies": "Applies",
+      "AreaAffects": "Affects",
+      "AreaAffectsHint": "Who carries this effect while inside the placed area: friendly tokens, hostile ones (mobs), neutral ones, or everyone. Leaving the area takes it away.",
+      "ApplyHint": "Click to switch. On self: the owner has it while holding the item. On target: it is listed on the item's attack or use card (a weapon's, its ammunition's, a skill's or a spell's), to apply to the targets or drag onto a token. In area: it goes on the item's placed area, and the tokens inside it that it affects carry it while they stay.",
       "ItemHint": "Effects that apply to the owner are active while the item is held (weapons, equipment and tattoos must be equipped). Effects with a rank requirement switch on when the skill or spell reaches that rank.",
       "Buff": "Buff",
       "Debuff": "Debuff",
@@ -2347,6 +2353,7 @@
         "key": "Key",
         "changeType": "Change type",
         "brightFeet": "Bright (ft)",
+        "darkFeet": "Dark (ft)",
         "dimFeet": "Dim (ft)",
         "rangeFeet": "Range (ft)",
         "shieldSlots": "Slots",
@@ -2417,6 +2424,7 @@
         "dieSize": "Die Size",
         "inherentSpell": "Inherent Spell",
         "lightOrb": "Light",
+        "darkOrb": "Dark",
         "raiseMinion": "Raise as Minion",
         "clockworkCopies": "Copies of a pet or minion",
         "adoptForm": "Adopt a race or class",
@@ -2468,6 +2476,7 @@
         "rankCap": "Rank cap",
         "shield": "Shield",
         "lightOrb": "Light orb",
+        "darkOrb": "Dark orb",
         "raiseMinion": "Raise minion",
         "adoptForm": "Adopt a race or class"
       },
@@ -3277,6 +3286,7 @@
       "Kinddeity": "deity"
     },
     "Area": {
+      "OutsideArea": "{name} is outside the placed area, so takes no damage from it. Move the token or place the area again to change that.",
       "Title": "Area",
       "Enabled": "Use area templates",
       "Base": "Base",
@@ -3311,12 +3321,17 @@
       "Kind": {
         "none": "No aura",
         "aura": "Aura",
-        "dread": "Dread"
+        "dread": "Dread",
+        "zone": "Area effect"
       },
       "Targets": {
         "allies": "Allies",
         "enemies": "Enemies",
-        "everyone": "Everyone"
+        "everyone": "Everyone",
+        "friendly": "Friendly",
+        "hostile": "Hostile (mobs)",
+        "neutral": "Neutral",
+        "all": "Everyone"
       },
       "FIELDS": {
         "effects": {

@@ -9,6 +9,7 @@ import { openAwards, registerBossAwardsPrompt } from './apps/awards'
 import { registerExamine } from './actors/examine'
 import { registerJsonEditor } from './apps/json-editor'
 import { registerItemCopies } from './apps/item-copies'
+import { registerSuggestions } from './sheets/suggest'
 import { registerAwardSounds } from './apps/award-sounds'
 import { registerImmunity } from './effects/immunity'
 import { registerGrantedSkills } from './actors/granted-skills'
@@ -389,6 +390,7 @@ Hooks.once('init', () => {
   registerExamine()
   registerJsonEditor()
   registerItemCopies()
+  registerSuggestions()
   registerTableAids()
   registerBuffs()
   registerTableTools()

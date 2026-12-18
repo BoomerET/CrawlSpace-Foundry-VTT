@@ -7,7 +7,8 @@
     {{#if slot.item}}<img src="{{slot.item.img}}" alt="" draggable="false">{{/if}}
     <span class="slot-key">{{slot.number}}</span>
     {{#if slot.hasQuantity}}<span class="slot-qty">{{slot.quantity}}</span>{{/if}}
-    {{#if slot.cooldown}}<span class="slot-cooldown"><i class="fa-solid fa-hourglass-half"></i>{{#if slot.cooldown.timed}}<span data-cooldown-short="{{slot.cooldown.effectId}}">{{slot.cooldown.short}}</span>{{/if}}</span>{{/if}}
+    {{!-- On cooldown: the icon darkened, with a clockwise sweep of it coming back; the time left is in the hover text. --}}
+    {{#if slot.cooldown}}<span class="slot-cooldown" {{#if slot.cooldown.timed}}data-cooldown-sweep="{{slot.cooldown.effectId}}"{{/if}} style="--cooldown-done: {{slot.cooldown.done}}"></span>{{/if}}
   </li>
   {{/each}}
 </ol>

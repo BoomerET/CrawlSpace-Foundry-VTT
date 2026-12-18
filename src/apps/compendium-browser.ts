@@ -113,7 +113,7 @@ function openerTarget(opener: Opener | null) {
   const app = document.getElementById(opener.appId)
   const button = opener.button.isConnected ? opener.button : ((app?.querySelectorAll<HTMLElement>(opener.selector)[opener.index] ?? null) as HTMLElement | null)
   // A field that takes drops on itself (a scroll's spell) is named by data-browse-target, beside the button.
-  const field = button?.dataset.browseTarget ? button.parentElement?.querySelector<HTMLElement>(button.dataset.browseTarget) : null
+  const field = button?.dataset.browseTarget ? (button.closest('label') ?? button.parentElement)?.querySelector<HTMLElement>(button.dataset.browseTarget) : null
   return field ?? button
 }
 

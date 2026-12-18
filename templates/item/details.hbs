@@ -47,7 +47,7 @@
 
   {{#if (eq type "weapon")}}
     <label>{{localize "CRAWLSPACE.Item.WeaponType"}}<select name="system.weaponType">{{selectOptions weaponTypeChoices selected=systemSource.weaponType localize=true}}</select></label>
-    <label>{{localize "CRAWLSPACE.Item.Skill"}}<input type="text" name="system.skill" value="{{systemSource.skill}}" list="skills-{{item.id}}" placeholder="{{localize 'CRAWLSPACE.Item.SkillHint'}}"></label>
+    <label class="browse-field"><span class="browse-label">{{localize "CRAWLSPACE.Item.Skill"}}{{#if editable}}<a class="crawl-browse" data-browse="skills" data-browse-target="input[data-item-drop]" data-tooltip="{{localize 'CRAWLSPACE.Browser.Open'}}"><i class="fa-solid fa-magnifying-glass"></i></a>{{/if}}</span><input type="text" name="system.skill" value="{{systemSource.skill}}" list="skills-{{item.id}}" placeholder="{{localize 'CRAWLSPACE.Item.SkillHint'}}" data-item-drop="skill"></label>
     <datalist id="skills-{{item.id}}">{{#each skillSuggestions}}<option value="{{this}}"></option>{{/each}}</datalist>
     <label data-tooltip="{{localize 'CRAWLSPACE.Ammo.WeaponTypeHint'}}">{{localize "CRAWLSPACE.Ammo.WeaponType"}}<input type="text" name="system.ammunition" value="{{systemSource.ammunition}}" list="ammo-{{item.id}}" placeholder="—"></label>
     <datalist id="ammo-{{item.id}}">{{#each ammoSuggestions}}<option value="{{this}}"></option>{{/each}}</datalist>
@@ -66,8 +66,10 @@
 
   {{#if (eq type "consumable")}}
     {{!-- Three to a row: what it is, what it restores, the spell a scroll casts. --}}
-    <label>{{localize "CRAWLSPACE.Item.Skill"}}<input name="system.skill" value="{{systemSource.skill}}"></label>
-    <label>{{localize "CRAWLSPACE.Item.ConsumableType"}}<input type="text" name="system.consumableType" value="{{systemSource.consumableType}}"></label>
+    <label class="browse-field"><span class="browse-label">{{localize "CRAWLSPACE.Item.Skill"}}{{#if editable}}<a class="crawl-browse" data-browse="skills" data-browse-target="input[data-item-drop]" data-tooltip="{{localize 'CRAWLSPACE.Browser.Open'}}"><i class="fa-solid fa-magnifying-glass"></i></a>{{/if}}</span><input type="text" name="system.skill" value="{{systemSource.skill}}" list="consumable-skills-{{item.id}}" data-item-drop="skill"></label>
+    <datalist id="consumable-skills-{{item.id}}">{{#each skillSuggestions}}<option value="{{this}}"></option>{{/each}}</datalist>
+    <label data-tooltip="{{localize 'CRAWLSPACE.Item.ConsumableTypeHint'}}">{{localize "CRAWLSPACE.Item.ConsumableType"}}<input type="text" name="system.consumableType" value="{{systemSource.consumableType}}" list="consumable-kinds-{{item.id}}"></label>
+    <datalist id="consumable-kinds-{{item.id}}"><option value="explosives"></option><option value="potion"></option><option value="scroll"></option><option value="tome"></option><option value="food"></option><option value="other"></option></datalist>
     <label>{{localize "CRAWLSPACE.Craft.RarityLabel"}}<select name="system.rarity">{{selectOptions rarityChoices selected=systemSource.rarity localize=true}}</select></label>
     {{#if rankPotion.skill}}
     <label>{{localize "CRAWLSPACE.RankPotion.ModeLabel"}}<select name="system.potionTarget.mode">{{selectOptions rankPotion.modes selected=systemSource.potionTarget.mode blank=(localize "CRAWLSPACE.RankPotion.NotSet")}}</select></label>
@@ -81,7 +83,7 @@
     <label class="check"><input type="checkbox" name="system.healing.slots" {{checked systemSource.healing.slots}}> {{localize "CRAWLSPACE.Item.HealSlots"}}</label>
     <label>{{localize "CRAWLSPACE.Item.Healing"}}<input type="text" name="system.healing.formula" value="{{systemSource.healing.formula}}"></label>
     <label>{{localize "CRAWLSPACE.Item.ManaRestore"}}<input type="text" name="system.manaRestore" value="{{systemSource.manaRestore}}"></label>
-    <label class="scroll-spell" data-tooltip="{{localize 'CRAWLSPACE.Scroll.SpellHint'}}">{{localize "CRAWLSPACE.Scroll.Spell"}}<input type="text" name="system.spell.name" value="{{systemSource.spell.name}}" list="spell-names-{{item.id}}" placeholder="{{localize 'CRAWLSPACE.Scroll.SpellPlaceholder'}}" data-spell-drop>{{#if editable}}<a class="crawl-browse" data-browse="spells" data-browse-target="input[data-spell-drop]" data-tooltip="{{localize 'CRAWLSPACE.Browser.Open'}}"><i class="fa-solid fa-magnifying-glass"></i></a>{{/if}}</label>
+    <label class="browse-field scroll-spell" data-tooltip="{{localize 'CRAWLSPACE.Scroll.SpellHint'}}"><span class="browse-label">{{localize "CRAWLSPACE.Scroll.Spell"}}{{#if editable}}<a class="crawl-browse" data-browse="spells" data-browse-target="input[data-item-drop]" data-tooltip="{{localize 'CRAWLSPACE.Browser.Open'}}"><i class="fa-solid fa-magnifying-glass"></i></a>{{/if}}</span><input type="text" name="system.spell.name" value="{{systemSource.spell.name}}" list="spell-names-{{item.id}}" placeholder="{{localize 'CRAWLSPACE.Scroll.SpellPlaceholder'}}" data-item-drop="spell"></label>
     <datalist id="spell-names-{{item.id}}">{{#each spellSuggestions}}<option value="{{this}}"></option>{{/each}}</datalist>
     <label>{{localize "CRAWLSPACE.Scroll.Rank"}}<input type="number" name="system.spell.rank" value="{{systemSource.spell.rank}}" min="1"></label>
     <label class="check" data-tooltip="{{localize 'CRAWLSPACE.Scroll.LearnHint'}}"><input type="checkbox" name="system.spell.learn" {{checked systemSource.spell.learn}}> {{localize "CRAWLSPACE.Scroll.Learn"}}</label>

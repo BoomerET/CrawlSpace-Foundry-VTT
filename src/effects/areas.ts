@@ -12,6 +12,7 @@
  * timed by the spell's Duration. The two go together: when the marker ends or is removed, so is the Region, and
  * removing the Region removes the marker.
  */
+import { coversRect, type Rect } from '../rules/area-cover'
 import {
   normalizeAbilityTemplate,
   rankAbilityTemplate,
@@ -24,8 +25,8 @@ import {
 import { STAT_KEYS, statKeyFromCode } from '../config'
 import { effectDuration } from '../import/convert'
 import { endTriggers } from './end-triggers'
-import { conditionData, useConditions } from './use-conditions'
-import { withAreaAura } from '../rules/area-auras'
+import { areaConditions, conditionData, useConditions } from './use-conditions'
+import { zoneAffects, zoneIncludes } from '../rules/area-zones'
 import { isExplosive } from '../rules/explosives'
 
 const STATS = ['STR', 'INT', 'CON', 'DEX', 'CHA'] as const
@@ -42,12 +43,14 @@ function statTotals(actor: any) {
 }
 
 /**
- * Special ammunition (an explosive round) and bombs have an area of their own: one, with no Rank tiers. A bomb has
- * it while its Damage block's Area box is ticked, a 10 ft circle until edited.
+ * Special ammunition (an explosive round), bombs, and any weapon or consumable whose Damage block has Area ticked
+ * have an area of their own: one, with no Rank tiers. Bombs, weapons and consumables have it while the Area box is
+ * ticked, a 10 ft circle until edited.
  */
-const isAreaAmmo = (item: any) => (item?.type === 'ammunition' && !!item.system?.special) || isExplosive(item)
+const isAreaGear = (item: any) => isExplosive(item) || (['weapon', 'consumable'].includes(item?.type) && !!item.system?.damage?.area)
+const isAreaAmmo = (item: any) => (item?.type === 'ammunition' && !!item.system?.special) || isAreaGear(item)
 
-/** Items that can have an area: skills, spells, special ammunition and bombs. */
+/** Items that can have an area: skills, spells, special ammunition, bombs, and weapons and consumables with Area ticked. */
 export const hasAreas = (item: any) => ['skill', 'spell'].includes(item?.type) || isAreaAmmo(item)
 
 const NEW_AREA: AbilityTemplateArea = { type: 'circle', distance: 10, width: 5, angle: 60 }
@@ -56,7 +59,7 @@ const NEW_AREA: AbilityTemplateArea = { type: 'circle', distance: 10, width: 5, 
 export function areaFields(item: any): AbilityTemplateFields {
   if (!hasAreas(item)) return {}
   const own = (item.system?.areas ?? {}) as AbilityTemplateFields
-  if (isExplosive(item) && own.template === undefined) return { ...own, template: { areas: [{ ...NEW_AREA }] } as any }
+  if (isAreaGear(item) && own.template === undefined) return { ...own, template: { areas: [{ ...NEW_AREA }] } as any }
   if (isAreaAmmo(item)) return { ...own }
   return withPublishedAbilityTemplates({ name: item.name, ...own }, item.type)
 }
@@ -64,9 +67,9 @@ export function areaFields(item: any): AbilityTemplateFields {
 /** The area this item has at its current Rank, or null. */
 export function itemArea(item: any): AbilityTemplate | null {
   if (!hasAreas(item)) return null
-  if (isExplosive(item) && !item.system?.damage?.area) return null
+  if (isAreaGear(item) && !item.system?.damage?.area && !hasZoneEffects(item)) return null
   const rank = Math.floor(Number(item.system?.rank?.total) || 0)
-  return withAreaAura(item.name, rankAbilityTemplate(areaFields(item), rank, statTotals(item.actor)))
+  return rankAbilityTemplate(areaFields(item), rank, statTotals(item.actor))
 }
 
 const COLORS = { aura: '#3fa9f5', dread: '#c0392b', splash: '#ff9e62', area: '#71c9ff' }
@@ -96,17 +99,40 @@ function shapeFor(area: AbilityTemplateArea, token: any = null) {
 
 /** When a placed area ends: world time from its duration text, or the end of combat. */
 function areaExpiry(item: any) {
-  const text = String(item.system?.duration ?? '')
-  if (!text) return {}
-  if (endTriggers(text).includes('combatEnd')) return { combat: true }
-  const timed = effectDuration(text)
-  return timed?.value ? { expires: game.time.worldTime + Number(timed.value) } : {}
+  const rank = Math.floor(Number(item.system?.rank?.total) || 0) || null
+  // The item's own Duration; without one, its area effects' (Confusing Fog's mist lasts as long as its cover).
+  const own = String(item.system?.duration ?? '').trim()
+  const texts = own ? [own] : areaConditions(item).map(({ effect }) => String(effect.system?.durationText ?? '').trim()).filter(Boolean)
+  if (!texts.length) return {}
+  const seconds = texts.map((text) => Number(effectDuration(text, rank)?.value) || 0)
+  const longest = Math.max(...seconds)
+  if (longest > 0) return { expires: game.time.worldTime + longest }
+  return texts.some((text) => endTriggers(text).includes('combatEnd')) ? { combat: true } : {}
 }
 
-/** The Region for one of the item's areas. */
-function regionData(item: any, area: AbilityTemplateArea, token: any = null, caster: any = token) {
+/** Does the item have effects that work in its area (a smoke bomb's cloud)? */
+export const hasZoneEffects = (item: any) => (item?.effects?.contents ?? []).some((effect: any) => zoneAffects(effect, item.name))
+
+/**
+ * The item's area effects as they land in its placed Region, grouped by whom they affect. Kept whole on the Region,
+ * so the cloud still works after the smoke bomb that made it is used up.
+ */
+function zoneData(item: any) {
+  const groups = new Map<string, any[]>()
+  for (const { effect, affects } of areaConditions(item)) {
+    const condition = conditionData(effect, { origin: item })
+    groups.set(affects, [...(groups.get(affects) ?? []), condition])
+  }
+  return [...groups].map(([affects, conditions]) => ({ affects, conditions }))
+}
+
+/** Is this area a Splash (its label says so, "Splash" or "+5ft Splash")? Splash deals half damage. */
+export const isSplashArea = (area: { label?: string } | null | undefined) => /splash/i.test(String(area?.label ?? ''))
+
+/** The Region for one of the item's areas. `placement` ties together the areas placed by one click. */
+function regionData(item: any, area: AbilityTemplateArea, token: any = null, caster: any = token, placement = '') {
   const aura = area.aura ?? null
-  const color = aura ? COLORS[aura.kind] : area.label === 'Splash' ? COLORS.splash : COLORS.area
+  const color = aura ? COLORS[aura.kind] : isSplashArea(area) ? COLORS.splash : COLORS.area
   return {
     name: area.label ? `${item.name} (${area.label})` : item.name,
     color,
@@ -120,8 +146,11 @@ function regionData(item: any, area: AbilityTemplateArea, token: any = null, cas
         area: {
           item: item.uuid,
           source: caster?.uuid ?? '',
+          ...(placement ? { placement, placedAt: Date.now(), splash: isSplashArea(area) } : {}),
           aura: aura ? { kind: aura.kind, targets: aura.targets, includeSource: aura.includeSource } : null,
           effects: aura ? useConditions(item).map((effect: any) => effect.uuid) : [],
+          // Effects that work in the area itself: whoever is inside carries them (not on a Splash).
+          ...(!aura && !isSplashArea(area) ? { zone: zoneData(item) } : {}),
           // An aura on the caster lasts while they keep it; a placed area runs out with the spell.
           ...(token ? {} : areaExpiry(item)),
         },
@@ -169,8 +198,73 @@ export async function placeArea(item: any, speakerToken = '') {
   }
   if (placed.length) {
     ui.notifications.info(game.i18n.localize('CRAWLSPACE.Area.PlaceHint'))
-    await canvas.regions.placeRegions(placed.map((entry) => regionData(item, entry, null, token)))
+    const placement = foundry.utils.randomID()
+    // A Splash goes with its main area: only the main ones are placed by hand, and each Splash lands on the first,
+    // from the same point and facing the same way (a ring round a blast, a longer cone or line).
+    const main = placed.filter((entry) => !isSplashArea(entry))
+    const splashes = main.length ? placed.filter((entry) => isSplashArea(entry)) : []
+    const regions = await canvas.regions.placeRegions(main.length ? main.map((entry) => regionData(item, entry, null, token, placement)) : placed.map((entry) => regionData(item, entry, null, token, placement)))
+    const anchor = regions?.[0]?.shapes?.[0]
+    if (anchor && splashes.length) {
+      const scene = regions[0].parent
+      const data = splashes.map((entry) => {
+        const region: any = regionData(item, entry, null, token, placement)
+        region.shapes = region.shapes.map((shape: any) => ({ ...shape, x: anchor.x, y: anchor.y, ...('rotation' in shape ? { rotation: anchor.rotation ?? 0 } : {}) }))
+        if (regions[0].levels?.size) region.levels = [...regions[0].levels]
+        return region
+      })
+      await scene.createEmbeddedDocuments('Region', data)
+    }
   }
+}
+
+/**
+ * The squares a token stands in, as rectangles in canvas pixels; on a gridless scene, the token's own footprint.
+ */
+function tokenSquares(token: any): Rect[] {
+  const grid = token.parent?.grid ?? canvas.grid
+  const offsets: any[] = grid.isGridless ? [] : (token.getOccupiedGridSpaceOffsets?.() ?? [])
+  if (offsets.length)
+    return offsets.map((offset: any) => {
+      const corner = grid.getTopLeftPoint(offset)
+      return { x: corner.x, y: corner.y, width: grid.sizeX, height: grid.sizeY }
+    })
+  return [{ x: token.x, y: token.y, width: token.width * grid.sizeX, height: token.height * grid.sizeY }]
+}
+
+/** Whether a placed area reaches any square the token stands in, by any real part of it (not just its center). */
+function areaReaches(region: any, token: any) {
+  const polygons = (region.polygons ?? []).map((polygon: any) => Array.from(polygon.points ?? []) as number[])
+  return tokenSquares(token).some((square) => coversRect(polygons, square))
+}
+
+/**
+ * Splash damage: the factor for area damage reaching `actor` (1, 0.5 in the splash, 0 outside the area). Looks at the
+ * latest placement of the damaging item's areas (else the attacker's latest, for an explosive round), on the token's
+ * scene: a token in any square a main area reaches (even partly) takes full damage, one only reached by a Splash takes
+ * half, and one outside all of them takes none. With no placed area to go by, it's full.
+ */
+export function splashMultiplier(actor: any, flags: { area?: boolean; itemId?: string; attacker?: string }) {
+  if (!flags?.area || !actor) return 1
+  const tokens: any[] = actor.getActiveTokens?.(false, true) ?? []
+  if (!tokens.length) return 1
+  const attacker = String(flags.attacker ?? '')
+  const itemId = String(flags.itemId ?? '')
+  const placedBy = (region: any) => region.flags?.crawlspace?.area
+  let outside = false
+  for (const token of tokens) {
+    const regions = (token.parent?.regions?.contents ?? []).filter((region: any) => placedBy(region)?.placement)
+    const own = regions.filter((region: any) => itemId && String(placedBy(region).item).endsWith(`.Item.${itemId}`))
+    const pool = own.length ? own : regions.filter((region: any) => attacker && String(placedBy(region).item).startsWith(`${attacker}.Item.`))
+    if (!pool.length) continue
+    const latest = pool.reduce((best: any, region: any) => ((placedBy(region).placedAt ?? 0) > (placedBy(best).placedAt ?? 0) ? region : best))
+    const group = pool.filter((region: any) => placedBy(region).placement === placedBy(latest).placement)
+    const inside = (region: any) => areaReaches(region, token)
+    if (group.some((region: any) => !placedBy(region).splash && inside(region))) return 1
+    if (group.some((region: any) => placedBy(region).splash && inside(region))) return 0.5
+    outside = true
+  }
+  return outside ? 0 : 1
 }
 
 /** The card's "place area" button, when the item has an area at its Rank. */
@@ -180,8 +274,9 @@ export function areaButton(item: any) {
   const aura = area.areas.find((entry) => entry.aura)?.aura
   const label = game.i18n.localize(aura ? `CRAWLSPACE.Area.Place${aura.kind === 'dread' ? 'Dread' : 'Aura'}` : 'CRAWLSPACE.Area.Place')
   const esc = foundry.utils.escapeHTML
-  // A thrown bomb carries its area on the button: the last one is gone from the inventory by the time it is clicked.
-  const kept = isExplosive(item) ? ` data-item-source="${esc(JSON.stringify({ name: item.name, img: item.img, type: item.type, system: { consumableType: item.system.consumableType, damage: item.system.damage, areas: item.system.areas } }))}"` : ''
+  // A thrown bomb (or any used-up consumable) carries its area on the button: the last one may be gone from the inventory
+  // by the time it is clicked.
+  const kept = item.type === 'consumable' ? ` data-item-source="${esc(JSON.stringify({ name: item.name, img: item.img, type: item.type, system: { consumableType: item.system.consumableType, damage: item.system.damage, areas: item.system.areas } }))}"` : ''
   return `<div class="card-area"><button type="button" data-crawl-action="place-area" data-item-uuid="${esc(item.uuid)}"${kept}><i class="fa-solid fa-draw-circle"></i> ${esc(label)}</button></div>`
 }
 
@@ -214,6 +309,8 @@ const isCorpse = (token: any) => !!token?.actor?.statuses?.has?.(CONFIG.specialS
 /** Is this token one the aura works on (proximityAuras.ts)? */
 export function auraAffects(aura: { targets: string; includeSource: boolean }, source: any, token: any) {
   if (isCorpse(token)) return false
+  // An area effect goes by the token's own disposition, the caster's included.
+  if (['friendly', 'hostile', 'neutral', 'all'].includes(aura.targets)) return zoneIncludes(aura.targets, Number(token?.disposition))
   if (source && token.id === source.id) return aura.includeSource
   if (aura.targets === 'everyone') return true
   const own: Side = source ? sideOf(source) : 'opposition'
@@ -235,11 +332,25 @@ export function createAuraBehavior() {
     static defineSchema() {
       return {
         effects: new fields.SetField(new fields.DocumentUUIDField({ type: 'ActiveEffect', nullable: false })),
-        kind: new fields.StringField({ required: true, initial: 'aura', choices: { aura: 'CRAWLSPACE.Aura.Kind.aura', dread: 'CRAWLSPACE.Aura.Kind.dread' } }),
+        // Conditions kept whole on the behavior (an area effect's, so it outlasts the item that made it).
+        conditions: new fields.ArrayField(new fields.ObjectField()),
+        kind: new fields.StringField({
+          required: true,
+          initial: 'aura',
+          choices: { aura: 'CRAWLSPACE.Aura.Kind.aura', dread: 'CRAWLSPACE.Aura.Kind.dread', zone: 'CRAWLSPACE.Aura.Kind.zone' },
+        }),
         targets: new fields.StringField({
           required: true,
           initial: 'allies',
-          choices: { allies: 'CRAWLSPACE.Aura.Targets.allies', enemies: 'CRAWLSPACE.Aura.Targets.enemies', everyone: 'CRAWLSPACE.Aura.Targets.everyone' },
+          choices: {
+            allies: 'CRAWLSPACE.Aura.Targets.allies',
+            enemies: 'CRAWLSPACE.Aura.Targets.enemies',
+            everyone: 'CRAWLSPACE.Aura.Targets.everyone',
+            friendly: 'CRAWLSPACE.Aura.Targets.friendly',
+            hostile: 'CRAWLSPACE.Aura.Targets.hostile',
+            neutral: 'CRAWLSPACE.Aura.Targets.neutral',
+            all: 'CRAWLSPACE.Aura.Targets.all',
+          },
         }),
         includeSource: new fields.BooleanField(),
         source: new fields.StringField({ required: true, blank: true }),
@@ -257,15 +368,19 @@ export function createAuraBehavior() {
       const marker = this.behavior.uuid
       const have = new Set(actor.effects.filter((effect: any) => auraMarker(effect)?.behavior === marker).map((effect: any) => auraMarker(effect).effect))
       const effects = (await Promise.all([...this.effects].map((uuid: string) => fromUuid(uuid)))).filter((effect: any) => effect && !have.has(effect.uuid))
-      if (!effects.length) return
-      const data = effects.map((effect: any) => {
-        const condition: any = conditionData(effect)
-        // Inside the aura it lasts; leaving takes it away.
+      const kept = (this.conditions ?? []).map((condition: any, index: number) => ({ key: `${marker}#${index}`, condition })).filter((entry: any) => !have.has(entry.key))
+      if (!effects.length && !kept.length) return
+      // Inside the aura it lasts; leaving takes it away.
+      const lasting = (condition: any, key: string) => {
         delete condition.duration
         condition.showIcon = CONST.ACTIVE_EFFECT_SHOW_ICON.ALWAYS
-        foundry.utils.setProperty(condition, 'flags.crawlspace.aura', { behavior: marker, effect: effect.uuid })
+        foundry.utils.setProperty(condition, 'flags.crawlspace.aura', { behavior: marker, effect: key })
         return condition
-      })
+      }
+      const data = [
+        ...effects.map((effect: any) => lasting(conditionData(effect), effect.uuid)),
+        ...kept.map((entry: any) => lasting(foundry.utils.deepClone(entry.condition), entry.key)),
+      ]
       await actor.createEmbeddedDocuments('ActiveEffect', data)
     }
 
@@ -345,6 +460,31 @@ export function registerAreas() {
         },
       ])
       .catch((error: any) => console.error('CrawlSpace | aura behavior', error))
+  })
+
+  // An area with effects that work inside it (a smoke cloud): one behavior for each kind of token they affect.
+  Hooks.on('createRegion', (region: any) => {
+    const area = region.flags?.crawlspace?.area
+    if (!game.user.isActiveGM || area?.aura || !area?.zone?.length || region.behaviors.size) return
+    region
+      .createEmbeddedDocuments(
+        'RegionBehavior',
+        area.zone.map((group: any) => ({
+          type: 'aura',
+          name: `${game.i18n.localize('CRAWLSPACE.Aura.Kind.zone')}: ${game.i18n.localize(`CRAWLSPACE.Aura.Targets.${group.affects}`)}`,
+          system: { kind: 'zone', targets: group.affects, conditions: group.conditions ?? [], source: area.source ?? '' },
+        })),
+      )
+      .catch((error: any) => console.error('CrawlSpace | area effect behavior', error))
+  })
+  // A deleted area takes its effects off whoever was inside.
+  Hooks.on('deleteRegion', (region: any) => {
+    if (!game.user.isActiveGM || !region.flags?.crawlspace?.area?.zone?.length) return
+    for (const token of region.parent?.tokens ?? []) {
+      const actor = token.actor
+      const ids = (actor?.effects ?? []).filter((effect: any) => String(auraMarker(effect)?.behavior ?? '').startsWith(`${region.uuid}.`)).map((effect: any) => effect.id)
+      if (ids.length) actor.deleteEmbeddedDocuments('ActiveEffect', ids)
+    }
   })
 
   // The caster's marker for an aura or dread area, and the Region and marker ending together.

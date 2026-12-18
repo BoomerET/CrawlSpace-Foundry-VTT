@@ -7,7 +7,7 @@ import { lootTiers, lootTypes } from '../crawlspace-shared/shared/lootData'
 import { REWARD_TYPES } from '../actors/achievement-rewards'
 import { linkSpec, type BuildLink, type LinkKind } from '../rules/build-links'
 import { benefitTemplates, benefitTiers, createBuildEntry, detrimentTemplates, detrimentTiers, getRaceClassBuild } from '../crawlspace-shared/shared/raceClassRules'
-import { bindRulesEditor, rulesContext, rulesDatalists, ruleTypeChoices, spellNames } from '../effects/rules'
+import { bindRulesEditor, rulesContext, rulesDatalists, ruleTypeChoices, skillItemNames, spellNames } from '../effects/rules'
 import { isEmptyScroll, pickedSpellUpdate, pickScrollSpell } from '../actors/scrolls'
 import { documentIds } from './ids'
 import { bindRecipeEditor, recipeEditorContext } from './recipe-editor'
@@ -30,6 +30,7 @@ import { itemEconomyOn } from '../settings/item-economy'
 import { potionLimitChoices, potionLimitOn } from '../effects/potion-limit'
 import { rankPotionContext } from '../effects/rank-potions'
 import { examineRoleOf } from '../actors/examine'
+import { ZONE_AFFECTS, applyUpdate, nextApplyState, zoneAffects } from '../rules/area-zones'
 
 /** The Compendium Browser tab a benefit's link search opens, by the first kind it links (apps/compendium-browser.ts). */
 const LINK_BROWSE_TABS: Record<string, string> = { skill: 'skills', spell: 'spells', item: 'items', effect: 'effects', actor: 'bestiary' }
@@ -204,8 +205,9 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         item._source.system.species === 'animal'
           ? Object.fromEntries(['childhood', 'adolescence', 'hobby', 'career'].map((s) => [s, `CRAWLSPACE.Build.AnimalStage.${s}`]))
           : Object.fromEntries(['childhood', 'adolescence', 'career', 'hobby'].map((s) => [s, `CRAWLSPACE.Crawler.${s[0].toUpperCase()}${s.slice(1)}`])),
-      // Weapon Skill / Ammunition: free text, with the owner's skills and items offered as suggestions.
-      skillSuggestions: actorItems.filter((i: any) => i.type === 'skill').map((i: any) => i.name),
+      // Weapon and consumable Skill / Ammunition: free text, with the owner's skills first, then every skill in the world
+      // and the compendia, offered as suggestions.
+      skillSuggestions: ['weapon', 'consumable'].includes(item.type) ? [...new Set([...actorItems.filter((i: any) => i.type === 'skill').map((i: any) => i.name), ...skillItemNames()])] : [],
       spellSuggestions: item.type === 'consumable' ? spellNames() : [],
       // Kinds of ammunition: the usual ones and any the world's or the owner's ammunition names.
       ammoSuggestions: [
@@ -397,6 +399,9 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
           img: effect.img,
           disabled: effect.disabled,
           transfer: effect.transfer,
+          // "In area": the effect goes on the item's placed area, for the tokens inside it of this kind.
+          inArea: zoneAffects(effect, item.name),
+          areaChoices: ZONE_AFFECTS.map((value) => ({ value, label: game.i18n.localize(`CRAWLSPACE.Aura.Targets.${value}`), selected: value === zoneAffects(effect, item.name) })),
           requiredRank: effect.system?.requiredRank,
           untilRank: effect.system?.untilRank,
           // A gear set's bonus needs this many pieces equipped.
@@ -418,6 +423,14 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         zone.addEventListener('dragover', (event) => event.preventDefault())
         zone.addEventListener('drop', (event) => this.#onBuildDrop(event, (zone as HTMLElement).dataset.dropList as string))
       }
+    // Whom an In area effect works on.
+    if (this.isEditable)
+      for (const select of (this.element as HTMLElement).querySelectorAll<HTMLSelectElement>('select[data-area-affects]'))
+        select.addEventListener('change', (event) => {
+          event.stopPropagation()
+          const effect = this.item.effects.get((select.closest('[data-effect-id]') as HTMLElement | null)?.dataset.effectId)
+          effect?.update(applyUpdate('area', this.item.name, select.value as any))
+        })
     if (this.isEditable && this.item.type === 'gearSet') {
       const zone = this.element.querySelector('[data-set-members]')
       zone?.addEventListener('dragover', (event) => event.preventDefault())
@@ -431,18 +444,20 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     }
     if (this.isEditable && this.item.type === 'lootBox' && game.user.isGM) this.#bindLootContents(this.element as HTMLElement)
     if (this.isEditable && this.item.type === 'achievement') this.#bindRewards(this.element as HTMLElement)
-    // A spell dropped on a scroll's Casts spell field fills it in.
-    const spellInput = this.isEditable ? (this.element as HTMLElement).querySelector<HTMLInputElement>('input[data-spell-drop]') : null
-    spellInput?.addEventListener('dragover', (event) => event.preventDefault())
-    spellInput?.addEventListener('drop', async (event) => {
-      const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event as DragEvent)
-      if (data?.type !== 'Item') return
-      event.preventDefault()
-      event.stopPropagation()
-      const spell: any = await fromUuid(data.uuid)
-      if (spell?.type !== 'spell') return ui.notifications.warn(game.i18n.localize('CRAWLSPACE.Scroll.DropSpell'))
-      await this.item.update({ 'system.spell.name': spell.name })
-    })
+    // A spell dropped on a scroll's Spell field, or a skill on a Skill field (or added from the browser), fills it in.
+    for (const input of this.isEditable ? (this.element as HTMLElement).querySelectorAll<HTMLInputElement>('input[data-item-drop]') : []) {
+      const kind = input.dataset.itemDrop
+      input.addEventListener('dragover', (event) => event.preventDefault())
+      input.addEventListener('drop', async (event) => {
+        const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event as DragEvent)
+        if (data?.type !== 'Item') return
+        event.preventDefault()
+        event.stopPropagation()
+        const dropped: any = await fromUuid(data.uuid)
+        if (dropped?.type !== kind) return ui.notifications.warn(game.i18n.localize(kind === 'spell' ? 'CRAWLSPACE.Scroll.DropSpell' : 'CRAWLSPACE.Item.DropSkill'))
+        await this.item.update({ [input.name]: dropped.name })
+      })
+    }
     if (this.isEditable)
       for (const zone of this.element.querySelectorAll('[data-link-list]')) {
         const { linkList, index } = (zone as HTMLElement).dataset
@@ -711,7 +726,9 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   }
   static async #onToggleTransfer(this: CrawlItemSheet, _event: PointerEvent, target: HTMLElement) {
     const effect = CrawlItemSheet.#effect(this, target)
-    if (effect) await effect.update({ transfer: !effect.transfer })
+    if (!effect) return
+    // On self → on target → in area → on self.
+    await effect.update(applyUpdate(nextApplyState({ transfer: effect.transfer, affects: zoneAffects(effect, this.item.name) }), this.item.name))
   }
   /** Everything the Build tab shows: the point budget, rule checks and each build list. */
   async #buildContext() {

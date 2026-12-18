@@ -43,7 +43,7 @@
       <li class="crawl-row {{#if spell.expanded}}expanded{{/if}} {{#if spell.missing}}missing{{/if}}" data-expand-key="{{spell.expandKey}}" {{#if spell.itemId}}data-item-id="{{spell.itemId}}"{{else}}data-inherent-key="{{spell.key}}" data-inherent-name="{{spell.name}}" data-inherent-rank="{{spell.rank}}"{{/if}}
           data-filter-row data-f-name="{{crawlLower spell.name}}" data-f-stat="{{spell.stat}}" data-f-check="{{spell.checkType}}">
         <div class="row-main">
-          <img class="row-img" src="{{spell.img}}" alt="" data-action="{{#if spell.itemId}}useItem{{else}}castInherent{{/if}}" data-tooltip="{{localize 'CRAWLSPACE.Spell.CastInherent'}}">
+          {{#if spell.running}}<span class="row-img-cooling">{{/if}}<img class="row-img" src="{{spell.img}}" alt="" data-action="{{#if spell.itemId}}useItem{{else}}castInherent{{/if}}" data-tooltip="{{localize 'CRAWLSPACE.Spell.CastInherent'}}">{{#if spell.running}}<span class="cooldown-sweep" {{#if spell.running.timed}}data-cooldown-sweep="{{spell.running.effectId}}"{{/if}} style="--cooldown-done: {{spell.running.done}}"></span></span>{{/if}}
           <a class="row-name" data-action="toggleExpand">{{spell.name}}{{#if spell.missing}} <i class="fa-solid fa-triangle-exclamation" data-tooltip="{{localize 'CRAWLSPACE.Spell.NotFound'}}"></i>{{/if}}</a>
           <span class="col">{{spell.rank}}</span>
           <span class="col">{{spell.stat}}</span>

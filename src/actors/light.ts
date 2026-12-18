@@ -6,36 +6,14 @@
  * there instead of the caster, and it goes away with the condition. Gear with a Light rule shines while it is
  * equipped, and a torch (a Light rule with a time limit) once it is lit (actors/torches.ts). The active GM's client
  * makes the change, since players can't always update every token.
+ *
+ * A Dark rule (darkOrb) works the same way with a darkness source (Foundry's negative light): its token, or its
+ * placed orb, gives off darkness instead. A token has one light, so an active Dark rule wins over a Light rule.
  */
-import { CUSTOM_CHANGE_TYPES } from '../effects/mapping'
 
-type Orb = { bright: number; dim: number; range: number }
-
-export const ORB_LIGHT = { color: '#fff2c2', alpha: 0.35, animation: { type: 'torch', speed: 2, intensity: 2 } }
-
-const parse = (value: unknown) => {
-  try {
-    return typeof value === 'string' ? JSON.parse(value) : (value ?? {})
-  } catch {
-    return {}
-  }
-}
-
-/** The brightest active light on the actor, or null. Doubled orbs double their bright radius. */
-export function actorOrb(actor: any): Orb | null {
-  let best: Orb | null = null
-  for (const effect of actor.appliedEffects ?? [])
-    for (const change of effect.system?.changes ?? effect.changes ?? []) {
-      if (change.type !== CUSTOM_CHANGE_TYPES.special || change.key !== 'lightOrb') continue
-      const data = parse(change.value)
-      const bright = Math.max(0, Math.floor(Number(data.target) || 0)) * (data.doubled ? 2 : 1)
-      const dim = Math.max(bright, Math.floor(Number(data.dimFeet) || 0))
-      // How far the orb may be moved from its caster ("value"; Torch: 20 ft at Rank 5, 60 at 10, 100 at 15).
-      const range = Math.max(0, Math.floor(Number(data.value) || 0))
-      if (dim > 0 && (!best || dim > best.dim || (dim === best.dim && bright > best.bright))) best = { bright, dim, range }
-    }
-  return best
-}
+import { actorOrb, orbLight, sameLight } from '../rules/light-orb'
+export { actorOrb, orbLight, ORB_DARK, ORB_LIGHT } from '../rules/light-orb'
+type Orb = NonNullable<ReturnType<typeof actorOrb>>
 
 /** Every placed token showing this actor: its own synthetic token, or every linked token in every scene. */
 const tokensOf = (actor: any): any[] =>
@@ -47,8 +25,8 @@ export const orbTokensOf = (actorUuid: string, scene?: any): any[] =>
 
 /** The orb token's light, matched to the caster's orb. */
 async function lightOrbToken(token: any, orb: Orb) {
-  if (token.light.bright === orb.bright && token.light.dim === orb.dim) return
-  await token.update({ light: { ...ORB_LIGHT, bright: orb.bright, dim: orb.dim } })
+  if (sameLight(token.light, orb)) return
+  await token.update({ light: orbLight(orb) })
 }
 
 /** Match a token's light to its actor's orb: light it, change it, or put back the light it had. */
@@ -56,9 +34,9 @@ async function refreshToken(token: any, orb: Orb | null) {
   const saved = token.flags?.crawlspace?.light
   if (orb) {
     const current = token.light
-    if (saved && current.bright === orb.bright && current.dim === orb.dim) return
+    if (saved && sameLight(current, orb)) return
     await token.update({
-      light: { ...ORB_LIGHT, bright: orb.bright, dim: orb.dim },
+      light: orbLight(orb),
       ...(saved ? {} : { 'flags.crawlspace.light': token.light.toObject() }),
     })
   } else if (saved) await token.update({ light: saved, 'flags.crawlspace.-=light': null })

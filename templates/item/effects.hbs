@@ -10,9 +10,10 @@
       {{#if effect.setPieces}}<label class="pf-tag set-pieces" data-tooltip="{{localize 'CRAWLSPACE.GearSet.PiecesHint'}}">{{localize "CRAWLSPACE.GearSet.Pieces"}} <input type="number" min="1" value="{{effect.setPieces}}" data-set-pieces {{#unless @root.editable}}disabled{{/unless}}></label>{{/if}}
       {{#if effect.requiredRank}}<span class="pf-tag">{{localize "CRAWLSPACE.Effect.AtRank" rank=effect.requiredRank}}</span>{{/if}}
       {{#if effect.untilRank}}<span class="pf-tag">{{localize "CRAWLSPACE.Effect.BelowRank" rank=effect.untilRank}}</span>{{/if}}
-      <a class="pf-tag {{#unless effect.transfer}}on-target{{/unless}}" {{#if @root.editable}}data-action="toggleTransfer"{{/if}} data-tooltip="{{localize 'CRAWLSPACE.Effect.ApplyHint'}}">
-        {{#if effect.transfer}}{{localize (ifThen (eq @root.item.type "spell") "CRAWLSPACE.Effect.OnCast" "CRAWLSPACE.Effect.OnSelf")}}{{else}}{{localize "CRAWLSPACE.Effect.OnTarget"}}{{/if}}
+      <a class="pf-tag {{#unless effect.transfer}}on-target{{/unless}} {{#if effect.inArea}}in-area{{/if}}" {{#if @root.editable}}data-action="toggleTransfer"{{/if}} data-tooltip="{{localize 'CRAWLSPACE.Effect.ApplyHint'}}">
+        {{#if effect.transfer}}{{localize (ifThen (eq @root.item.type "spell") "CRAWLSPACE.Effect.OnCast" "CRAWLSPACE.Effect.OnSelf")}}{{else if effect.inArea}}{{localize "CRAWLSPACE.Effect.InArea"}}{{else}}{{localize "CRAWLSPACE.Effect.OnTarget"}}{{/if}}
       </a>
+      {{#if effect.inArea}}<select class="area-affects" data-area-affects data-tooltip="{{localize 'CRAWLSPACE.Effect.AreaAffectsHint'}}" {{#unless @root.editable}}disabled{{/unless}}>{{#each effect.areaChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>{{/if}}
       <span class="controls">
         <a data-action="toggleEffect" data-tooltip="{{localize (ifThen effect.disabled 'CRAWLSPACE.Effect.Enable' 'CRAWLSPACE.Effect.Disable')}}"><i class="fa-solid {{#if effect.disabled}}fa-toggle-off{{else}}fa-toggle-on{{/if}}"></i></a>
         <a data-action="editEffect" data-tooltip="{{localize 'CRAWLSPACE.Effect.Edit'}}"><i class="fa-solid fa-pen-to-square"></i></a>

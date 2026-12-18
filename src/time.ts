@@ -2,7 +2,7 @@ import { expireKillingBlows } from './effects/killing-blows'
 /** World-time coordination: Foundry owns the clock, durations and expiry; upkeep advances it once. */
 import { regenAdvance, hasRegen } from './effects/specials'
 import { effectDuration } from './import/convert'
-import { cooldownLabel } from './effects/cooldowns'
+import { refreshCooldowns } from './effects/cooldowns'
 import { fireEvent } from './effects/triggers'
 import { endConditionsOn, type EndTrigger } from './effects/end-triggers'
 
@@ -75,10 +75,7 @@ export function registerTime() {
     const actors = timedActors()
     for (const actor of actors) {
       if (!actor.sheet?.rendered) continue
-      for (const label of actor.sheet.element.querySelectorAll('[data-cooldown-id]')) {
-        const effect = actor.effects.get(label.dataset.cooldownId)
-        if (effect) label.textContent = cooldownLabel(effect)
-      }
+      refreshCooldowns(actor.sheet.element, actor)
     }
     if (!game.user.isActiveGM || !(delta > 0)) return
     const snapshots = actors.filter(hasRegen).map((actor) => ({

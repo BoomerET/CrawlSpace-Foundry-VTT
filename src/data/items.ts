@@ -356,6 +356,8 @@ export class WeaponData extends foundry.abstract.TypeDataModel {
       /** Has on-use abilities: shows the list on the sheet, and the abilities work only while it is on. */
       abilitiesOn: new fields.BooleanField(),
       abilities: gearAbilities(),
+      /** Its area while its Damage block's Area box is ticked (a grenade launcher, a flail's sweep), placed from its attack card (effects/areas.ts). */
+      areas: new fields.ObjectField(),
     }
   }
 }

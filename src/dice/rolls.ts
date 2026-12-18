@@ -640,6 +640,8 @@ export async function rollDamage(
           killingBlowSpell: damage.killingBlowSpell,
           tier: options.tier ?? null,
           attacker: actor?.uuid ?? '',
+          // The item that dealt it: an area's Splash halves it for tokens only in the splash (effects/areas.ts splashMultiplier).
+          itemId: options.itemId ?? '',
           sources: options.sources ?? [],
           targets: options.targets ?? [],
           blocked: options.blocked ?? [],

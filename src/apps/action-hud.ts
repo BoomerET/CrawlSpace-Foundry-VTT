@@ -7,8 +7,8 @@
  * buttons that open floating tables of the sheet's own attack and action rows.
  */
 import { actionRowsOf, addToHotlist, ActorPopup, cooldownState, droppedItem, hotlistOf, HotlistConfig, runAction } from './actions-config'
-import { clearSlot, shortTime } from '../rules/hotlist'
-import { cooldownLabel, itemCooldown } from '../effects/cooldowns'
+import { clearSlot } from '../rules/hotlist'
+import { itemCooldown, refreshCooldowns } from '../effects/cooldowns'
 import { attackRows, attackWithRow, damageWithRow, displayFormula, findAttackRow, previewAttack } from '../actors/attacks'
 import { gearCooldown, gearCooldownState } from '../actors/gear-abilities'
 import { penaltyModifiers, rollAttack, rollDamage } from '../dice/rolls'
@@ -88,7 +88,6 @@ export function hotbarContext(actor: any) {
     const item = id ? actor.items.get(id) : null
     if (!item) return { index, number: index + 1, item: null }
     const cooldown = cooldownState(actor, itemCooldown(item).key)
-    const end = cooldown?.timed ? actor.effects.get(cooldown.effectId)?.getFlag('crawlspace', 'cooldownEnd') : null
     const quantity = item.system.quantity
     return {
       index,
@@ -96,7 +95,7 @@ export function hotbarContext(actor: any) {
       item: { id: item.id, uuid: item.uuid, name: item.name, img: item.img, broken: !!item.system.broken, spent: item.type === 'consumable' && !(Number(quantity) > 0) },
       hasQuantity: quantity !== undefined && item.type !== 'skill' && item.type !== 'spell',
       quantity: Number(quantity) || 0,
-      cooldown: cooldown && { ...cooldown, short: end != null ? shortTime(end - game.time.worldTime) : '' },
+      cooldown,
       tooltip: hotlistTip(tipItem(actor, item), cooldown),
     }
   })
@@ -636,16 +635,21 @@ function tickCooldowns() {
     const actor = app.actor ?? app.document
     if (!app.rendered || !actor?.effects) continue
     const element = app.element as HTMLElement
-    for (const label of element.querySelectorAll<HTMLElement>('[data-cooldown-short]')) {
-      const end = actor.effects.get(label.dataset.cooldownShort)?.getFlag('crawlspace', 'cooldownEnd')
-      if (end != null) label.textContent = shortTime(end - game.time.worldTime)
+    // Hotlist buttons' sweep and hover text everywhere; the full labels in the pop-out and the HUD.
+    for (const slot of element.querySelectorAll<HTMLElement>('[data-slot][data-cooldown-effect]')) refreshSlotTip(slot, actor)
+    if (!(app instanceof ActorPopup) && !(app instanceof ActionHud)) {
+      for (const sweep of element.querySelectorAll<HTMLElement>('[data-cooldown-sweep]')) refreshCooldowns(sweep.parentElement as HTMLElement, actor)
+      continue
     }
-    if (!(app instanceof ActorPopup) && !(app instanceof ActionHud)) continue
-    for (const label of element.querySelectorAll<HTMLElement>('[data-cooldown-id]')) {
-      const effect = actor.effects.get(label.dataset.cooldownId)
-      if (effect) label.textContent = cooldownLabel(effect)
-    }
+    refreshCooldowns(element, actor)
   }
+}
+
+/** A hotlist button's hover text, with the cooldown's time left as it is now. */
+function refreshSlotTip(slot: HTMLElement, actor: any) {
+  const item = actor.items.get(slot.dataset.itemId)
+  const cooldown = item ? cooldownState(actor, itemCooldown(item).key) : null
+  if (item && cooldown) slot.dataset.tooltipHtml = hotlistTip(tipItem(actor, item), cooldown)
 }
 
 /** Called from the system's init hook. */

@@ -100,6 +100,13 @@ export function formatTime(value: number, hoursPerDay = dayHours): string {
     .map((part) => String(part).padStart(2, '0')).join(':')
 }
 
+/** Time left in short form, leaving out the units that are zero: "1m", "2h 5m", "1d 3s" ("0s" when it's up). */
+export function compactTime(value: number, hoursPerDay = dayHours): string {
+  const { days, hours, minutes, seconds } = timeParts(value, hoursPerDay)
+  const parts = [days && `${days}d`, hours && `${hours}h`, minutes && `${minutes}m`, seconds && `${seconds}s`].filter(Boolean)
+  return parts.length ? parts.join(' ') : '0s'
+}
+
 /**
  * Duration text for a number of seconds, which durationSeconds reads back to the same seconds: "1 day 2 hours" with
  * thirty-hour display days, and whole hours with twenty-four ("30 hours", since "1 day" in rules text means thirty).

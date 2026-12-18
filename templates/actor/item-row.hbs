@@ -2,7 +2,7 @@
 <li class="crawl-row draggable {{item.type}} {{#if item.expanded}}expanded{{/if}}" data-item-id="{{item.id}}" data-uuid="{{item.uuid}}" data-expand-key="{{item.id}}"
     data-filter-row data-f-name="{{crawlLower item.name}}" data-f-stat="{{item.system.stat}}" data-f-check="{{item.system.checkType}}" data-f-category="{{item.category}}" data-f-subtype="{{item.subtype}}">
   <div class="row-main">
-    <img class="row-img" src="{{item.img}}" alt="" data-action="useItem" data-tooltip="{{localize 'CRAWLSPACE.Item.Use'}}">
+    {{#if item.cooldown}}<span class="row-img-cooling">{{/if}}<img class="row-img" src="{{item.img}}" alt="" data-action="useItem" data-tooltip="{{localize 'CRAWLSPACE.Item.Use'}}">{{#if item.cooldown}}<span class="cooldown-sweep" {{#if item.cooldown.timed}}data-cooldown-sweep="{{item.cooldown.effectId}}"{{/if}} style="--cooldown-done: {{item.cooldown.done}}"></span></span>{{/if}}
     <a class="row-name" data-action="toggleExpand">{{#if item.system.broken}}<i class="fa-solid fa-heart-crack row-broken" data-tooltip="{{localize 'CRAWLSPACE.Item.Broken'}}"></i> {{/if}}{{item.name}}{{> "systems/crawlspace/templates/actor/cooldown-badge.hbs" cooldown=item.cooldown}}</a>
 
     {{#if (or (eq mode "skill") (eq mode "spell"))}}
