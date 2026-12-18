@@ -237,7 +237,7 @@ export function resolveAttack(actor: any, row: AttackRow, sourceItem?: any): Att
     ranged,
     // Made at range, for the reach and Cover rules: a ranged weapon, or a spell whose Range is beyond melee.
     // An area from the caster (a cone, line, burst or aura) is not at range.
-    atRange: attackAtRange({ ranged, spell: !!spell, spellRange: spell?.system?.range, areas: spell ? (itemArea(spell)?.areas ?? []) : [] }),
+    atRange: attackAtRange({ ranged, spell: !!spell, spellRange: spell?.system?.rangeAtRank ?? spell?.system?.range, areas: spell ? (itemArea(spell)?.areas ?? []) : [] }),
     skills: skill ? [{ name: skill.name, rank: Number(skill.system?.rank?.total) || 0 }] : [],
     // The weapon, spell or consumable used (or the skill for an unarmed attack): animation modules key on its name.
     item: source ?? skill ?? null,

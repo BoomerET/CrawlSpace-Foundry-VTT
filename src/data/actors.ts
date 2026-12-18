@@ -56,7 +56,7 @@ abstract class CrawlActorData extends foundry.abstract.TypeDataModel {
       attribute.modLost = false
       attribute.modLostFor = []
     }
-    this.bonuses = { skillRanks: {}, spellRanks: {}, baseSkillRanks: {}, baseSpellRanks: {}, healthSlots: {} }
+    this.bonuses = { skillRanks: {}, spellRanks: {}, baseSkillRanks: {}, baseSpellRanks: {}, healthSlots: {}, range: {} }
     this.rollModes = []
     this.dieSizes = []
     this.specials = []

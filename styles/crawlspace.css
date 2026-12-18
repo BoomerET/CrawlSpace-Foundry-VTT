@@ -464,16 +464,16 @@
     border-radius: 6px;
     margin-top: 0.6rem;
   }
-  /* Each Rank upgrade: its damage (or multiplier), trigger and cooldown boxes under the captions, then what changes. */
+  /* Each Rank upgrade: its damage (or multiplier), trigger, cooldown and range boxes under the captions, then what changes. */
   .crawlspace .upgrade-row {
     display: grid;
-    grid-template-columns: 4rem repeat(2, minmax(0, 1fr));
+    grid-template-columns: 4rem repeat(3, minmax(0, 1fr));
     gap: 0.25rem 0.35rem;
     align-items: center;
     margin-bottom: 0.4rem;
   }
   .crawlspace .upgrade-row.with-trigger {
-    grid-template-columns: 4rem repeat(3, minmax(0, 1fr));
+    grid-template-columns: 4rem repeat(4, minmax(0, 1fr));
   }
   /* The Rank label sits beside the first row (its damage and cooldown), not centred on the whole block. */
   .crawlspace .upgrade-row > .rank-label { grid-row: 1 / span 2; align-self: start; line-height: var(--input-height, 28px); }
@@ -1959,6 +1959,9 @@
     color: var(--hud-cyan);
     font-weight: 700;
   }
+  /* A range a Rank upgrade or Range rule changes: the box keeps the written range, its tooltip gives the one in use. */
+  .crawlspace .crawl-table .col.boosted:not(.enhanced):not(:has(input)) { color: var(--hud-cyan); font-weight: 700; }
+  .crawlspace .crawl-table .col.boosted:not(.enhanced) input { color: #006b75; font-weight: 700; outline: 2px solid #006b75; outline-offset: -2px; }
   .crawlspace .crawl-table .col.mark {
     display: flex;
     justify-content: center;

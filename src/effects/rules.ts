@@ -240,7 +240,7 @@ export const ALWAYS_TRIGGERED: Record<string, string> = { applyCondition: 'rollA
 /** Rule categories, in the order the New Rule list shows them. */
 const CATEGORIES: { id: string; rules: string[] }[] = [
   { id: 'stats', rules: ['statBonus', 'baseStatBonus', 'statModifier', 'statPercent', 'modLoss', 'evade', 'move', 'step', 'movementLimit'] },
-  { id: 'skillsSpells', rules: ['skillRank', 'baseSkillRank', 'spellRank', 'baseSpellRank', 'rankCap', 'rollMode', 'dieSize', 'inherentSpell'] },
+  { id: 'skillsSpells', rules: ['skillRank', 'baseSkillRank', 'spellRank', 'baseSpellRank', 'range', 'rankCap', 'rollMode', 'dieSize', 'inherentSpell'] },
   { id: 'attacks', rules: ['damageBonus', 'armorPiercing'] },
   { id: 'damageResponse', rules: ['dr', 'resistance', 'vulnerability', 'immunity', 'conditionImmunity', 'magicDamageCap', 'areaDamageHalf'] },
   { id: 'health', rules: ['healthBonus', 'conditionShield', 'regenPerRound'] },
@@ -294,6 +294,7 @@ export const RULE_TYPES: RuleType[] = [
   namedRule('spellRank', { name: 'target', label: 'CRAWLSPACE.Rules.Field.spell', kind: 'spell' }),
   namedRule('baseSkillRank', { name: 'target', label: 'CRAWLSPACE.Rules.Field.skill', kind: 'skill' }),
   namedRule('baseSpellRank', { name: 'target', label: 'CRAWLSPACE.Rules.Field.spell', kind: 'spell' }),
+  { ...namedRule('range', { name: 'target', label: 'CRAWLSPACE.Rules.Field.skillOrSpell', kind: 'skillOrSpell' }), fields: [{ name: 'target', label: 'CRAWLSPACE.Rules.Field.skillOrSpell', kind: 'skillOrSpell' }, { name: 'value', label: 'CRAWLSPACE.Rules.Field.rangeFeet', kind: 'number' }] },
   namedRule('healthBonus', { name: 'target', label: 'CRAWLSPACE.Rules.Field.slots', kind: 'text' }),
   {
     id: 'rollMode',

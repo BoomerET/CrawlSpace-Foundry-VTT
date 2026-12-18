@@ -7,9 +7,9 @@
     <label>{{localize "CRAWLSPACE.Item.ModOverride"}}<input type="number" name="system.rank.modOverride" value="{{crawlNumberOrBlank systemSource.rank.modOverride}}" placeholder="—"></label>
     <label>{{localize "CRAWLSPACE.Item.CheckType"}}<select name="system.checkType">{{selectOptions checkTypes selected=systemSource.checkType}}</select></label>
     <label>{{localize "CRAWLSPACE.Item.Cooldown"}}<span class="time-input"><input type="text" name="system.cooldown" value="{{systemSource.cooldown}}"><a class="time-picker" data-time-picker data-tooltip="{{localize 'CRAWLSPACE.Time.PickDuration'}}"><i class="fa-solid fa-clock"></i></a></span></label>
+    <label>{{localize "CRAWLSPACE.Item.Range"}}<input type="text" name="system.range" value="{{systemSource.range}}"></label>
     {{#if (eq type "spell")}}
     <label>{{localize "CRAWLSPACE.Stat.Mana"}}<input type="text" name="system.mana" value="{{systemSource.mana}}"></label>
-    <label>{{localize "CRAWLSPACE.Item.Range"}}<input type="text" name="system.range" value="{{systemSource.range}}"></label>
     <label>{{localize "CRAWLSPACE.Item.Duration"}}<span class="time-input"><input type="text" name="system.duration" value="{{systemSource.duration}}"><a class="time-picker" data-time-picker="effect" data-tooltip="{{localize 'CRAWLSPACE.Time.PickDuration'}}"><i class="fa-solid fa-clock"></i></a></span></label>
     <label>{{localize "CRAWLSPACE.Item.Usage"}}<select name="system.usage">{{selectOptions usageChoices selected=systemSource.usage localize=true}}</select></label>
     {{/if}}
@@ -365,6 +365,7 @@
       <span>{{#if damageEffect.multiplies}}{{localize "CRAWLSPACE.DamageEffect.Multiplier"}}{{else if healsBlock}}{{localize "CRAWLSPACE.Item.Healing"}}{{else}}{{localize "CRAWLSPACE.Item.Damage"}}{{/if}}</span>
       {{#if damageEffect.trigger}}<span>{{localize "CRAWLSPACE.DamageEffect.Threshold"}}</span>{{/if}}
       <span>{{localize "CRAWLSPACE.Item.Cooldown"}}</span>
+      <span>{{localize "CRAWLSPACE.Item.Range"}}</span>
     </div>
     {{#each upgradeRows as |row|}}
     <div class="upgrade-row{{#if @root.damageEffect.trigger}} with-trigger{{/if}}">
@@ -377,6 +378,7 @@
       {{/if}}
       {{#if @root.damageEffect.trigger}}<input type="text" name="system.damageEffect.condition.{{row.key}}" value="{{row.trigger}}" placeholder="{{localize 'CRAWLSPACE.DamageEffect.Threshold'}}" data-tooltip="{{localize 'CRAWLSPACE.DamageEffect.RankTriggerHint'}}">{{/if}}
       <input type="text" name="system.upgrades.{{row.key}}Cooldown" value="{{row.cooldown}}" placeholder="{{localize 'CRAWLSPACE.Item.Cooldown'}}" data-tooltip="{{localize 'CRAWLSPACE.Item.RankCooldownHint'}}">
+      <input type="text" name="system.upgrades.{{row.key}}Range" value="{{row.range}}" placeholder="{{localize 'CRAWLSPACE.Item.Range'}}" data-tooltip="{{localize 'CRAWLSPACE.Item.RankRangeHint'}}">
       {{#unless @root.damageEffect.multiplies}}{{#unless @root.healsBlock}}
       <label class="upgrade-types" data-tooltip="{{localize 'CRAWLSPACE.Item.RankDamageTypesHint'}}">{{localize "CRAWLSPACE.Item.DamageTypes"}}<multi-select name="system.upgrades.{{row.key}}DamageTypes">{{selectOptions @root.damageTypeChoices selected=row.types}}</multi-select></label>
       {{/unless}}{{/unless}}

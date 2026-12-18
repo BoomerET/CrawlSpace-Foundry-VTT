@@ -4,6 +4,7 @@
  * the world and in compendia, then cast as a temporary item at the granted Rank. They never cost mana.
  */
 import { withCooldowns } from '../effects/cooldowns'
+import { rangeAt } from '../rules/rank-values'
 const cache = new Map<string, any>()
 
 export async function findSpellData(name: string) {
@@ -68,7 +69,7 @@ export async function inherentSpellRows(actor: any): Promise<InherentRow[]> {
       img: item.img,
       rank: item.system.rank.total,
       stat: item.system.stat,
-      range: item.system.range,
+      range: item.system.rangeAtRank ?? item.system.range,
       checkType: item.system.checkType,
       cooldown: item.system.cooldownAtRank ?? item.system.cooldown,
       source: '',
@@ -84,7 +85,7 @@ export async function inherentSpellRows(actor: any): Promise<InherentRow[]> {
       img: data?.img ?? 'icons/svg/book.svg',
       rank: Number(special.value) || 1,
       stat: data?.system?.stat ?? 'INT',
-      range: data?.system?.range ?? '',
+      range: rangeAt(data?.system, Number(special.value) || 1, actor.system.bonuses?.range, data?.name ?? name),
       checkType: data?.system?.checkType ?? '',
       cooldown: String(special.cooldown ?? data?.system?.cooldown ?? ''),
       source: special.source ?? '',

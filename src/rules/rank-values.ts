@@ -66,3 +66,26 @@ export function inRankWindow(rank: number, from: number | null | undefined, unti
   if (until !== null && until !== undefined && rank >= until) return false
   return true
 }
+
+/**
+ * A skill's or spell's range with `feet` more (a Range rule): "60 ft" becomes "90 ft", "60 ft / 120 ft" "90 ft / 120 ft".
+ * Only a range that starts with a distance grows: Melee, Touch, Self, Sight and blank stay as they are. Never below 0.
+ */
+export function extendRange(range: unknown, feet: number): string {
+  const text = filled(range)
+  const add = Math.floor(Number(feet) || 0)
+  if (!add) return text
+  return text.replace(/^(\d+)(?=\s*(?:ft\b|ft\.|feet\b|foot\b|'|$))/i, (distance) => String(Math.max(0, Number(distance) + add)))
+}
+
+/** The feet a Range rule adds to this skill or spell: its own name's, plus All's. */
+export function rangeBonus(bonuses: Record<string, number> | undefined, name: unknown): number {
+  const key = filled(name).toLowerCase()
+  return Math.floor((Number(bonuses?.[key]) || 0) + (key === 'all' ? 0 : Number(bonuses?.all) || 0))
+}
+
+/** A skill's or spell's range at this Rank: its Rank upgrades' (else its own), lengthened by the Range rules for it. */
+export function rangeAt(system: any, rank: number, bonuses: Record<string, number> | undefined, name: unknown): string {
+  const up = system?.upgrades ?? {}
+  return extendRange(tierValue(rank, { base: system?.range, rank5: up.rank5Range, rank10: up.rank10Range, rank15: up.rank15Range }), rangeBonus(bonuses, name))
+}

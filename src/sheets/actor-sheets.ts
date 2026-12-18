@@ -249,9 +249,9 @@ class CrawlActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     if (item.type === 'skill' || item.type === 'spell') {
       add('CRAWLSPACE.Item.CheckType', system.checkType)
       add('CRAWLSPACE.Item.Cooldown', system.cooldownAtRank ?? system.cooldown)
+      add('CRAWLSPACE.Item.Range', system.rangeAtRank ?? system.range)
       if (item.type === 'spell') {
         add('CRAWLSPACE.Stat.Mana', system.mana)
-        add('CRAWLSPACE.Item.Range', system.range)
         add('CRAWLSPACE.Item.Duration', system.duration)
       }
     }
@@ -327,6 +327,16 @@ class CrawlActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         // A Base rank shown with race/class ranks included stores only the crawler's own ranks.
         if (typeof value === 'number' && target.dataset.rankOffset) value = Math.max(0, value - (Number(target.dataset.rankOffset) || 0))
         await item.update({ [target.dataset.itemField as string]: value })
+      })
+    }
+    // A range shown lengthened (Rank upgrades, Range rules) edits the range as written: it shows while focused.
+    for (const input of (this.element as HTMLElement).querySelectorAll<HTMLInputElement>('input[data-written]')) {
+      const shown = input.value
+      input.addEventListener('focus', () => {
+        if (input.value === shown) input.value = input.dataset.written ?? ''
+      })
+      input.addEventListener('blur', () => {
+        if (input.value === input.dataset.written) input.value = shown
       })
     }
     // Search boxes filter as you type.

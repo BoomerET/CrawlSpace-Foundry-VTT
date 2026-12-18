@@ -48,6 +48,8 @@ export const CUSTOM_CHANGE_TYPES = {
   triggered: 'crawlspace.triggered',
   /** A movement limit for the action economy (rules/action-economy.ts MOVEMENT_RULES): noStep, noMove... */
   movement: 'crawlspace.movement',
+  /** Feet added to the range of the skills or spells its key names, or All (rules/rank-values.ts extendRange). */
+  range: 'crawlspace.range',
 } as const
 
 /** Returns the changes for one effect property, or null when it carries no mechanics. */

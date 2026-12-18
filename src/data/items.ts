@@ -3,7 +3,7 @@ import { rankBenefitCap } from '../rules/crb-rules'
 import { followerRank, ranksFollowFloor } from '../rules/pets'
 import { GEAR_SLOTS } from '../config'
 import { rankDie, splitRankDice } from '../rules/core'
-import { damageTypesAtRank, stepsToTiers, tierValue } from '../rules/rank-values.ts'
+import { damageTypesAtRank, rangeAt, stepsToTiers, tierValue } from '../rules/rank-values.ts'
 import { healingFormulaAtRank, migrateHealingBlock } from '../rules/healing-block.ts'
 import { normalizeCheckType } from '../rules/opposed.ts'
 import { parseAiFavor } from '../rules/ai-favor.ts'
@@ -70,6 +70,8 @@ const rankedSchema = () => {
     }),
     checkType: text('Unopposed'),
     cooldown: text(),
+    /** How far it reaches ("60 ft", "Touch"); Rank upgrades can replace it and Range rules lengthen it (`rangeAtRank`). */
+    range: text(),
     marked: new fields.BooleanField(),
     isAttack: new fields.BooleanField(),
     isUnarmed: new fields.BooleanField(),
@@ -95,6 +97,10 @@ const rankedSchema = () => {
       rank5Cooldown: text(),
       rank10Cooldown: text(),
       rank15Cooldown: text(),
+      /** Ranges that replace the item's from Rank 5, 10 and 15 (blank keeps the one before). */
+      rank5Range: text(),
+      rank10Range: text(),
+      rank15Range: text(),
     }),
     /** Area templates by Rank tier (abilityTemplates.ts); empty uses the published ones for the name. */
     areas: new fields.ObjectField(),
@@ -161,6 +167,8 @@ function prepareRanked(model: any, kind: 'skill' | 'spell') {
   model.checkBonus = rank + model.rank.mod
   // The cooldown at this Rank: a Rank upgrade's, else the item's.
   model.cooldownAtRank = tierValue(rank, { base: model.cooldown, rank5: up.rank5Cooldown, rank10: up.rank10Cooldown, rank15: up.rank15Cooldown })
+  // The range at this Rank (a Rank upgrade's, else the item's), lengthened by the actor's Range rules for it.
+  model.rangeAtRank = rangeAt(model, rank, bonuses?.range, name)
   // An Attack check is an attack, flagged or not (compendium attack spells and skills often aren't), so its rolls
   // carry damage and hotlisted attack spells join the Attacks table.
   if (String(model.checkType ?? '').trim().toLowerCase() === 'attack') model.isAttack = true
@@ -246,7 +254,6 @@ export class SpellData extends foundry.abstract.TypeDataModel {
       ...rankedSchema(),
       stat: text('INT'),
       mana: text(),
-      range: text(),
       duration: text(),
       cooldownUntil: optionalNumber(),
       killingBlowStacking: new fields.BooleanField(),

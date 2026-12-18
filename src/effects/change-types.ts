@@ -33,6 +33,16 @@ export const CHANGE_TYPE_HANDLERS: Record<string, { label: string; defaultPriori
   [CUSTOM_CHANGE_TYPES.spellRank]: { label: 'Spell Rank (key: spell name)', defaultPriority: 20, handler: addRank('spellRanks') },
   [CUSTOM_CHANGE_TYPES.baseSkillRank]: { label: 'Base Skill Rank (key: skill name)', defaultPriority: 15, handler: addRank('baseSkillRanks') },
   [CUSTOM_CHANGE_TYPES.baseSpellRank]: { label: 'Base Spell Rank (key: spell name)', defaultPriority: 15, handler: addRank('baseSpellRanks') },
+  [CUSTOM_CHANGE_TYPES.range]: {
+    label: 'Range in feet (key: skill or spell names, or All)',
+    defaultPriority: 20,
+    handler: (actor, change) => {
+      const bonuses = actor.system?.bonuses
+      if (!bonuses) return
+      bonuses.range ??= {}
+      for (const name of String(change.key).split(/,(?![^()]*\))/).map(nameKey).filter(Boolean)) bonuses.range[name] = (bonuses.range[name] ?? 0) + amount(change.value)
+    },
+  },
   [CUSTOM_CHANGE_TYPES.healthBonus]: {
     label: 'Health Slot Bonus (key: slots, e.g. 1,2,3)',
     defaultPriority: 20,

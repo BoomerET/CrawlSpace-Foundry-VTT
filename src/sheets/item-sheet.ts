@@ -220,6 +220,7 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
         text: item._source.system.upgrades?.[key] ?? '',
         damage: item._source.system.upgrades?.[`${key}Damage`] ?? '',
         cooldown: item._source.system.upgrades?.[`${key}Cooldown`] ?? '',
+        range: item._source.system.upgrades?.[`${key}Range`] ?? '',
         types: item._source.system.upgrades?.[`${key}DamageTypes`] ?? [],
         trigger: item._source.system.damageEffect?.condition?.[key] ?? '',
       })),
@@ -316,11 +317,11 @@ export class CrawlItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
           row('CRAWLSPACE.Item.Stat', system.stat)
           if (item.actor) row('CRAWLSPACE.Item.Check', Handlebars.helpers.crawlSigned(system.checkBonus))
           row('CRAWLSPACE.Item.Cooldown', system.cooldownAtRank ?? system.cooldown)
+          row('CRAWLSPACE.Item.Range', system.rangeAtRank ?? system.range)
           if (system.aiFavor?.value)
             row('CRAWLSPACE.AiFavor.Label', game.i18n.format(system.aiFavor.noDamageEffect ? 'CRAWLSPACE.AiFavor.RatingNoEffect' : 'CRAWLSPACE.AiFavor.Rating', { value: system.aiFavor.value }))
           if (item.type === 'spell') {
             row('CRAWLSPACE.Stat.Mana', system.mana)
-            row('CRAWLSPACE.Item.Range', system.range)
             row('CRAWLSPACE.Item.Duration', system.duration)
           }
         }
